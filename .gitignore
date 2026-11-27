@@ -1,0 +1,27 @@
+node_modules
+dist
+.DS_Store
+server/public
+vite.config.ts.*
+*.tar.gz
+
+# ── Environment / Secrets ──────────────────────────────────────────
+# Echte Zugangsdaten gehören NICHT ins Repository.
+# Vorlagen: .env.example, config/*.example.json
+.env
+.env.php
+config/smtp-config.json
+config/plesk-config.json
+config/license_private.pem
+*.pem
+!config/license_public.pem
+
+# ── Laufzeitdaten (Kundendaten, Cache, Logs) ───────────────────────
+uploads/**
+!uploads/project-files/
+!uploads/tickets/
+!uploads/message-attachments/
+!uploads/**/.gitkeep
+cache/*
+!cache/.gitkeep
+*.log

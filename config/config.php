@@ -1,0 +1,133 @@
+<?php
+// Load environment variables
+if (file_exists('.env')) {
+    $lines = file('.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        if (strpos(trim($line), '#') === 0) continue;
+        list($name, $value) = explode('=', $line, 2);
+        $name = trim($name);
+        $value = trim($value);
+        if (!array_key_exists($name, $_SERVER) && !array_key_exists($name, $_ENV)) {
+            putenv(sprintf('%s=%s', $name, $value));
+            $_ENV[$name] = $value;
+            $_SERVER[$name] = $value;
+        }
+    }
+}
+
+// Plesk Obsidian configuration (Webspace Hosting)
+//define('PLESK_HOST',     $_ENV['PLESK_HOST']     ?? 'https://vweb01.hostdesk.eu:8443');  // e.g. https://plesk.example.com:8443
+//define('PLESK_USERNAME', $_ENV['PLESK_USERNAME'] ?? 'admin');
+//define('PLESK_API_KEY',  $_ENV['PLESK_API_KEY']  ?? '02032716-bea3-8992-d16a-7370c352f9e2');  // Admin password or secret key
+//define('WEBSPACE_SUBDOMAIN_BASE', $_ENV['WEBSPACE_SUBDOMAIN_BASE'] ?? 'dohmeyer-systems.de');
+
+// Load from JSON file if exists (Admin Panel settings), otherwise use .env
+$pleskConfigFile = __DIR__ . '/plesk-config.json';
+if (file_exists($pleskConfigFile)) {
+    $pleskConfig = json_decode(file_get_contents($pleskConfigFile), true);
+    define('PLESK_HOST',              $pleskConfig['host']             ?? '');
+    define('PLESK_API_KEY',           $pleskConfig['api_key']          ?? '');
+    define('WEBSPACE_SUBDOMAIN_BASE', $pleskConfig['subdomain_base']   ?? 'dohmeyer-systems.de');
+} else {
+    define('PLESK_HOST',              $_ENV['PLESK_HOST']              ?? '');
+    define('PLESK_API_KEY',           $_ENV['PLESK_API_KEY']           ?? '');
+    define('WEBSPACE_SUBDOMAIN_BASE', $_ENV['WEBSPACE_SUBDOMAIN_BASE'] ?? 'dohmeyer-systems.de');
+}
+
+// Site configuration
+define('SITE_NAME', 'Dohmeyer Systems');
+define('SITE_URL', $_ENV['SITE_URL'] ?? 'https://dohmeyer-systems.de');
+define('SITE_EMAIL', 'vertrieb@dohmeyer-systems.de');
+
+// Database configuration
+define('DB_HOST', $_ENV['MYSQL_HOST'] ?? 'localhost');
+define('DB_NAME', $_ENV['MYSQL_DATABASE'] ?? 'dohmeyer_systems');
+define('DB_USER', $_ENV['MYSQL_USER'] ?? 'root');
+define('DB_PASS', $_ENV['MYSQL_PASSWORD'] ?? '');
+define('DB_PORT', $_ENV['MYSQL_PORT'] ?? '3306');
+
+// Session configuration
+define('SESSION_LIFETIME', 7 * 24 * 60 * 60); // 7 days
+define('SESSION_SECRET', $_ENV['SESSION_SECRET'] ?? 'change-this-secret-key');
+
+// Mollie configuration
+define('MOLLIE_API_KEY', $_ENV['MOLLIE_API_KEY'] ?? 'live_uJsAh9Kmqm2MFb3tJcF2Mv2snsAJsx');
+define('MOLLIE_WEBHOOK_URL', SITE_URL . '/api/webhook/mollie.php');
+
+// Cron job secret for external HTTP calls
+define('CRON_SECRET', $_ENV['CRON_SECRET'] ?? ')@ZC{_Fj{dX96}BGU#}.RMA=Dhtn}(6~');
+
+// GitHub API (for private repo access, e.g. HostDesk changelog)
+define('GITHUB_API_TOKEN', $_ENV['GITHUB_API_TOKEN'] ?? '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');
+
+// Lexware Office configuration
+define('LEXWARE_API_KEY', $_ENV['LEXWARE_API_KEY'] ?? 'o.doJY4UBPhCJ8lXhfGf_CD0Gert5d_.X_8usnl5.tL6csbF');
+define('LEXWARE_API_URL', 'https://api.lexware.io/v1');
+
+define('SKRIME_API_KEY', $_ENV['SKRIME_API_KEY'] ?? 'sKfbkxHJNOys1ul6RZrdcGRYXCHBIaKA0ZfX1FQZ5tLjm9xG29yWY6GxG2TVHtx97OkVrdqUk8IivaKxVSGEk4VJ2fnQ57rr3WwDwvBsPBaRf2ElmpDWKnl3aor2fzgQ');
+define('SKRIME_API_URL', 'https://skrime.eu/api');
+
+// Discord Webhook configuration
+define('ADMIN_EMAIL', $_ENV['ADMIN_EMAIL'] ?? 'vertrieb@dohmeyer-systems.de');
+define('DISCORD_WEBHOOK_URL', $_ENV['DISCORD_WEBHOOK_URL'] ?? 'https://discord.com/api/webhooks/1467138310001524879/w6FncMo9kTJDl1yDWj-hvfzDgSTd7JIX2O22qsizxa-QoyFbjlbDEe18EjD-fU0LBt3E');
+
+// Pterodactyl Panel configuration (Discord Bot Hosting)
+define('PTERODACTYL_PANEL_URL', $_ENV['PTERODACTYL_PANEL_URL'] ?? 'https://game01.dohmeyer-systems.de');
+define('PTERODACTYL_API_KEY', $_ENV['PTERODACTYL_API_KEY'] ?? 'ptla_Z0CGdFp17fqlKy5kt5eF7ZEgskOn214248e601diecT'); // Application API key
+define('PTERODACTYL_CLIENT_API_KEY', $_ENV['PTERODACTYL_CLIENT_API_KEY'] ?? 'ptlc_rOqSSaZz9nwiLIvkUnkMZyeIRW7wPb2Blrj1m3UwIIy'); // Client API key (optional)
+define('PTERODACTYL_DEFAULT_LOCATION_ID', $_ENV['PTERODACTYL_DEFAULT_LOCATION_ID'] ?? 1);
+define('PTERODACTYL_DEFAULT_NEST_ID', $_ENV['PTERODACTYL_DEFAULT_NEST_ID'] ?? 5); // Nest ID for bot eggs
+
+// SMTP Email configuration
+// Load from JSON file if exists (Admin Panel settings), otherwise use .env
+$smtpConfigFile = __DIR__ . '/smtp-config.json';
+if (file_exists($smtpConfigFile)) {
+    $smtpConfig = json_decode(file_get_contents($smtpConfigFile), true);
+    define('SMTP_HOST', $smtpConfig['host'] ?? 'smtp.office365.com');
+    define('SMTP_PORT', $smtpConfig['port'] ?? 587);
+    define('SMTP_USERNAME', $smtpConfig['username'] ?? 'p.dohmeyer@dohmeyer-systems.de');
+    define('SMTP_PASSWORD', $smtpConfig['password'] ?? 'HeikoCindy-8');
+    define('SMTP_FROM_EMAIL', $smtpConfig['from_email'] ?? 'no-reply@dohmeyer-systems.de');
+    define('SMTP_FROM_NAME', $smtpConfig['from_name'] ?? 'Dohmeyer-Systems');
+    define('SMTP_ENCRYPTION', $smtpConfig['encryption'] ?? 'tls');
+} else {
+    define('SMTP_HOST', $_ENV['SMTP_HOST'] ?? 'smtp.office365.com');
+    define('SMTP_PORT', $_ENV['SMTP_PORT'] ?? 587);
+    define('SMTP_USERNAME', $_ENV['SMTP_USERNAME'] ?? 'p.dohmeyer@dohmeyer-systems.de');
+    define('SMTP_PASSWORD', $_ENV['SMTP_PASSWORD'] ?? 'HeikoCindy-8');
+    define('SMTP_FROM_EMAIL', $_ENV['SMTP_FROM_EMAIL'] ?? 'no-reply@dohmeyer-systems.de');
+    define('SMTP_FROM_NAME', $_ENV['SMTP_FROM_NAME'] ?? 'Dohmeyer-Systems');
+    define('SMTP_ENCRYPTION', $_ENV['SMTP_ENCRYPTION'] ?? 'tls'); // 'tls' or 'ssl'
+}
+
+// Application settings
+define('ENVIRONMENT', $_ENV['ENVIRONMENT'] ?? 'development');
+define('DEBUG', ENVIRONMENT === 'development');
+
+// Cloudflare Turnstile (bot protection for login/register)
+// Site Key is public (used in HTML), Secret Key is private (server-side verify).
+// Leave empty to disable Turnstile (e.g. local development).
+define('TURNSTILE_SITE_KEY',   $_ENV['TURNSTILE_SITE_KEY']   ?? '0x4AAAAAADJBWhE0knA5TVS3');
+define('TURNSTILE_SECRET_KEY', $_ENV['TURNSTILE_SECRET_KEY'] ?? '0x4AAAAAADJBWpXfq3E2-49yBMEQWtLu0aM');
+
+
+// Error reporting
+if (DEBUG) {
+    error_reporting(E_ALL);
+    ini_set('display_errors', 1);
+} else {
+    error_reporting(0);
+    ini_set('display_errors', 0);
+}
+
+// Timezone
+date_default_timezone_set('Europe/Berlin');
+
+// Session settings (nur wenn keine Session aktiv ist)
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.cookie_lifetime', SESSION_LIFETIME);
+    ini_set('session.cookie_httponly', 1);
+    ini_set('session.cookie_secure', !DEBUG);
+    ini_set('session.use_strict_mode', 1);
+}
+?>

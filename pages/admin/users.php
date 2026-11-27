@@ -1,0 +1,526 @@
+
+<?php
+require_once __DIR__ . '/../../config/config.php';
+require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../includes/functions.php';
+require_once __DIR__ . '/../../includes/TwoFactorAuthExtended.php';
+
+if (!isLoggedIn() || $_SESSION['user_role'] !== 'admin') {
+    header('Location: /login');
+    exit;
+}
+
+$pageTitle = 'Benutzerverwaltung - Admin';
+$pageDescription = 'Verwalten Sie Benutzerkonten und 2FA-Einstellungen.';
+
+$db = getDB();
+$twoFactorAuth = new TwoFactorAuthExtended($db->getConnection());
+
+$message = '';
+$error = '';
+
+// Handle AJAX requests
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    header('Content-Type: application/json');
+    
+    $action = $_POST['action'] ?? '';
+    
+    switch ($action) {
+        case 'toggle_2fa':
+            $userId = $_POST['user_id'] ?? 0;
+            $enabled = $_POST['enabled'] === 'true';
+            
+            try {
+                $result = $twoFactorAuth->adminToggleTwoFactor($userId, $enabled);
+                echo json_encode(['success' => $result]);
+            } catch (Exception $e) {
+                echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+            }
+            exit;
+            
+        case 'reset_2fa':
+            $userId = $_POST['user_id'] ?? 0;
+            
+            try {
+                // Disable 2FA and remove secret
+                $db->execute("DELETE FROM two_factor_auth WHERE user_id = ?", [$userId]);
+                echo json_encode(['success' => true]);
+            } catch (Exception $e) {
+                echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+            }
+            exit;
+            
+        case 'impersonate':
+            $targetId = trim($_POST['user_id'] ?? '');
+            if ($targetId === '') {
+                echo json_encode(['success' => false, 'error' => 'Ungültige Benutzer-ID']);
+                exit;
+            }
+            $target = $db->fetch("SELECT id, email, first_name, last_name, role FROM users WHERE id = ?", [$targetId]);
+            if (!$target) {
+                echo json_encode(['success' => false, 'error' => 'Benutzer nicht gefunden']);
+                exit;
+            }
+            if ($target['role'] === 'admin') {
+                echo json_encode(['success' => false, 'error' => 'Admins können nicht imitiert werden.']);
+                exit;
+            }
+            // Store original admin session
+            $_SESSION['admin_impersonating'] = [
+                'user_id'    => $_SESSION['user_id'],
+                'user_email' => $_SESSION['user_email'],
+                'user_role'  => $_SESSION['user_role'],
+                'user_name'  => $_SESSION['user_name'],
+            ];
+            // Switch session to target user
+            $_SESSION['user_id']    = $target['id'];
+            $_SESSION['user_email'] = $target['email'];
+            $_SESSION['user_role']  = $target['role'];
+            $_SESSION['user_name']  = trim($target['first_name'] . ' ' . $target['last_name']);
+            echo json_encode(['success' => true, 'redirect' => '/dashboard']);
+            exit;
+
+        case 'stop_impersonate':
+            if (!empty($_SESSION['admin_impersonating'])) {
+                $admin = $_SESSION['admin_impersonating'];
+                $_SESSION['user_id']    = $admin['user_id'];
+                $_SESSION['user_email'] = $admin['user_email'];
+                $_SESSION['user_role']  = $admin['user_role'];
+                $_SESSION['user_name']  = $admin['user_name'];
+                unset($_SESSION['admin_impersonating']);
+            }
+            echo json_encode(['success' => true, 'redirect' => '/admin/users']);
+            exit;
+
+        case 'update_role':
+            $userId = $_POST['user_id'] ?? 0;
+            $role = $_POST['role'] ?? 'user';
+
+            error_log("update_role: user_id=$userId, role=$role");
+
+            try {
+                $rowsAffected = $db->execute("UPDATE users SET role = ? WHERE id = ?", [$role, $userId]);
+                error_log("update_role: Rows affected: $rowsAffected");
+
+                if ($rowsAffected > 0) {
+                    echo json_encode(['success' => true, 'debug' => "Updated $rowsAffected rows"]);
+                } else {
+                    echo json_encode(['success' => false, 'error' => 'Keine Zeilen aktualisiert - User ID nicht gefunden?']);
+                }
+            } catch (Exception $e) {
+                error_log("update_role ERROR: " . $e->getMessage());
+                echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+            }
+            exit;
+    }
+}
+
+// Get all users with their 2FA status
+$users = $db->fetchAll("
+    SELECT u.id, u.email, u.first_name, u.last_name, u.role, u.created_at,
+           tfa.is_enabled as tfa_enabled, tfa.created_at as tfa_created_at,
+           (SELECT COUNT(*) FROM orders WHERE user_id = u.id) as order_count
+    FROM users u
+    LEFT JOIN two_factor_auth tfa ON u.id = tfa.user_id
+    ORDER BY u.created_at DESC
+");
+
+ob_start();
+?>
+
+<div class="max-w-7xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-3xl font-bold text-gray-900">Benutzerverwaltung</h1>
+        <div class="text-sm text-gray-500">
+            Gesamt: <?= count($users) ?> Benutzer
+        </div>
+    </div>
+
+    <?php if ($message): ?>
+        <div class="mb-6 p-4 bg-green-50 border border-green-200 rounded-md">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-check-circle text-green-400"></i>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm font-medium text-green-800"><?= htmlspecialchars($message) ?></p>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($error): ?>
+        <div class="mb-6 p-4 bg-red-50 border border-red-200 rounded-md">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-exclamation-circle text-red-400"></i>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm font-medium text-red-800"><?= htmlspecialchars($error) ?></p>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <!-- Users Table -->
+    <div class="bg-white shadow rounded-lg overflow-hidden">
+        <div class="p-4 border-b border-gray-200">
+            <h2 class="text-lg font-medium text-gray-900">Benutzerkonten</h2>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Benutzer
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Rolle
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            2FA Status
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Bestellungen
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Registriert
+                        </th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Aktionen
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <?php foreach ($users as $user): ?>
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="flex-shrink-0 h-10 w-10">
+                                        <div class="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
+                                            <span class="text-sm font-medium text-gray-700">
+                                                <?= strtoupper(substr($user['first_name'] ?: $user['email'], 0, 1)) ?>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900">
+                                            <?= htmlspecialchars($user['first_name'] . ' ' . $user['last_name']) ?>
+                                        </div>
+                                        <div class="text-sm text-gray-500">
+                                            <?= htmlspecialchars($user['email']) ?>
+                                        </div>
+                                        <div class="text-xs text-gray-400">
+                                            ID: <?= htmlspecialchars($user['id']) ?>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <select onchange="updateUserRole('<?= $user['id'] ?>', this.value, this)" data-original="<?= $user['role'] ?>"
+                                        class="text-sm border border-gray-300 rounded-md px-2 py-1 <?php
+                                            if ($user['role'] === 'admin') {
+                                                echo 'bg-red-50 text-red-800';
+                                            } elseif ($user['role'] === 'project_manager') {
+                                                echo 'bg-green-50 text-green-800';
+                                            } else {
+                                                echo 'bg-gray-50 text-gray-800';
+                                            }
+                                        ?>">
+                                    <option value="user" <?= $user['role'] === 'user' ? 'selected' : '' ?>>Benutzer</option>
+                                    <option value="project_manager" <?= $user['role'] === 'project_manager' ? 'selected' : '' ?>>Projekt-Manager</option>
+                                    <option value="admin" <?= $user['role'] === 'admin' ? 'selected' : '' ?>>Administrator</option>
+                                </select>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center space-x-2">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                        <?= $user['tfa_enabled'] ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' ?>">
+                                        <?= $user['tfa_enabled'] ? 'Aktiviert' : 'Deaktiviert' ?>
+                                    </span>
+                                    
+                                    <div class="flex space-x-1">
+                                        <?php if ($user['tfa_enabled']): ?>
+                                            <button onclick="toggle2FA('<?= $user['id'] ?>', false)"
+                                                    class="text-xs bg-red-100 text-red-600 px-2 py-1 rounded hover:bg-red-200"
+                                                    title="2FA deaktivieren">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        <?php else: ?>
+                                            <button onclick="toggle2FA('<?= $user['id'] ?>', true)"
+                                                    class="text-xs bg-green-100 text-green-600 px-2 py-1 rounded hover:bg-green-200"
+                                                    title="2FA aktivieren">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                        <?php endif; ?>
+
+                                        <button onclick="reset2FA('<?= $user['id'] ?>')"
+                                                class="text-xs bg-yellow-100 text-yellow-600 px-2 py-1 rounded hover:bg-yellow-200"
+                                                title="2FA zurücksetzen">
+                                            <i class="fas fa-redo"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <?php if ($user['tfa_created_at']): ?>
+                                    <div class="text-xs text-gray-500 mt-1">
+                                        Eingerichtet: <?= date('d.m.Y', strtotime($user['tfa_created_at'])) ?>
+                                    </div>
+                                <?php endif; ?>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                    <?= $user['order_count'] ?> Bestellungen
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                <?= date('d.m.Y H:i', strtotime($user['created_at'])) ?>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <div class="flex items-center justify-end space-x-2">
+                                    <a href="/admin/orders?user_id=<?= $user['id'] ?>"
+                                       class="text-blue-600 hover:text-blue-900 text-xs">
+                                        Bestellungen
+                                    </a>
+                                    <?php if ($user['role'] !== 'admin'): ?>
+                                    <button onclick="impersonateUser('<?= htmlspecialchars($user['id']) ?>', <?= htmlspecialchars(json_encode(trim($user['first_name'].' '.$user['last_name']))) ?>)"
+                                            class="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded hover:bg-orange-200"
+                                            title="Als dieser Benutzer anmelden">
+                                        <i class="fas fa-user-secret mr-1"></i>Anmelden
+                                    </button>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="mt-8 grid grid-cols-1 md:grid-cols-5 gap-6">
+        <?php
+        $totalUsers = count($users);
+        $adminUsers = count(array_filter($users, function($u) { return $u['role'] === 'admin'; }));
+        $pmUsers = count(array_filter($users, function($u) { return $u['role'] === 'project_manager'; }));
+        $tfa2Enabled = count(array_filter($users, function($u) { return $u['tfa_enabled']; }));
+        $activeUsers = count(array_filter($users, function($u) { return $u['order_count'] > 0; }));
+        ?>
+
+        <div class="bg-white p-6 rounded-lg shadow">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-users text-2xl text-blue-600"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Gesamt Benutzer</p>
+                    <p class="text-2xl font-bold text-gray-900"><?= $totalUsers ?></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-user-shield text-2xl text-red-600"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Administratoren</p>
+                    <p class="text-2xl font-bold text-gray-900"><?= $adminUsers ?></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-user-tie text-2xl text-green-600"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Projekt-Manager</p>
+                    <p class="text-2xl font-bold text-gray-900"><?= $pmUsers ?></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-shield-alt text-2xl text-purple-600"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">2FA Aktiviert</p>
+                    <p class="text-2xl font-bold text-gray-900"><?= $tfa2Enabled ?></p>
+                    <p class="text-xs text-gray-500"><?= $totalUsers > 0 ? round(($tfa2Enabled / $totalUsers) * 100, 1) : 0 ?>%</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-shopping-cart text-2xl text-orange-600"></i>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Aktive Kunden</p>
+                    <p class="text-2xl font-bold text-gray-900"><?= $activeUsers ?></p>
+                    <p class="text-xs text-gray-500"><?= $totalUsers > 0 ? round(($activeUsers / $totalUsers) * 100, 1) : 0 ?>%</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function toggle2FA(userId, enabled) {
+    const action = enabled ? 'aktivieren' : 'deaktivieren';
+    const confirmed = await customModal.confirm(
+        `2FA für diesen Benutzer wirklich ${action}?`,
+        '2FA-Status ändern',
+        { confirmText: action.charAt(0).toUpperCase() + action.slice(1), cancelText: 'Abbrechen' }
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('action', 'toggle_2fa');
+    formData.append('user_id', userId);
+    formData.append('enabled', enabled);
+
+    fetch('/admin/users', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            customModal.success('2FA-Status erfolgreich geändert!').then(() => {
+                location.reload();
+            });
+        } else {
+            customModal.error('Fehler beim Ändern des 2FA-Status: ' + (data.error || 'Unbekannter Fehler'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        customModal.error('Fehler beim Ändern des 2FA-Status');
+    });
+}
+
+async function reset2FA(userId) {
+    const confirmed = await customModal.confirm(
+        '2FA-Einstellungen für diesen Benutzer wirklich zurücksetzen? Der Benutzer muss 2FA erneut einrichten.',
+        '2FA zurücksetzen',
+        { confirmText: 'Zurücksetzen', cancelText: 'Abbrechen' }
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('action', 'reset_2fa');
+    formData.append('user_id', userId);
+
+    fetch('/admin/users', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            customModal.success('2FA erfolgreich zurückgesetzt!').then(() => {
+                location.reload();
+            });
+        } else {
+            customModal.error('Fehler beim Zurücksetzen der 2FA: ' + (data.error || 'Unbekannter Fehler'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        customModal.error('Fehler beim Zurücksetzen der 2FA');
+    });
+}
+
+async function updateUserRole(userId, role, selectElement) {
+    const roleNames = {
+        'user': 'Benutzer',
+        'project_manager': 'Projekt-Manager',
+        'admin': 'Administrator'
+    };
+
+    const originalValue = selectElement.dataset.original;
+
+    const confirmed = await customModal.confirm(
+        `Benutzerrolle wirklich zu "${roleNames[role] || role}" ändern?`,
+        'Rolle ändern',
+        { confirmText: 'Ändern', cancelText: 'Abbrechen' }
+    );
+
+    if (!confirmed) {
+        selectElement.value = originalValue;
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('action', 'update_role');
+    formData.append('user_id', userId);
+    formData.append('role', role);
+
+    fetch('/admin/users', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            customModal.success('Benutzerrolle erfolgreich geändert!').then(() => {
+                location.reload();
+            });
+        } else {
+            customModal.error('Fehler beim Ändern der Benutzerrolle: ' + (data.error || 'Unbekannter Fehler')).then(() => {
+                location.reload();
+            });
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        customModal.error('Fehler beim Ändern der Benutzerrolle').then(() => {
+            location.reload();
+        });
+    });
+}
+
+async function impersonateUser(userId, userName) {
+    const confirmed = await customModal.confirm(
+        `Wirklich als "${userName}" anmelden? Du wirst zum Kunden-Dashboard weitergeleitet. Über den orangenen Banner kannst du zurück zum Admin wechseln.`,
+        'Als Kunde anmelden',
+        { confirmText: 'Anmelden', cancelText: 'Abbrechen' }
+    );
+    if (!confirmed) return;
+
+    const formData = new FormData();
+    formData.append('action', 'impersonate');
+    formData.append('user_id', userId);
+
+    fetch('/admin/users', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                window.location.href = data.redirect || '/dashboard';
+            } else {
+                customModal.error('Fehler: ' + (data.error || 'Unbekannt'));
+            }
+        })
+        .catch(() => customModal.error('Netzwerkfehler'));
+}
+</script>
+
+<?php
+$content = ob_get_clean();
+include __DIR__ . '/../../templates/admin-layout.php';
+?>

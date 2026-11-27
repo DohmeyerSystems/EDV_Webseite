@@ -1,0 +1,5 @@
+{
+  "host": "https://plesk.example.com:8443",
+  "api_key": "",
+  "subdomain_base": "example.com"
+}
