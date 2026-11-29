@@ -19,341 +19,116 @@ $plans = $db->query("
 
 $pageTitle = 'Discord Bot Hosting - ' . SITE_NAME;
 $pageDescription = t('discord_bots.page_description');
+$hideFooterCta = true; // eigenes Schluss-Band
 
 ob_start();
 ?>
 
-<!-- Hero Section -->
-<section class="bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-900 text-white py-20 relative overflow-hidden">
-    <canvas id="dbCanvas" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;"></canvas>
-    <div class="db-blob" style="width:280px;height:280px;top:10%;left:8%;background:radial-gradient(circle,rgba(167,139,250,.55),transparent 70%);animation-delay:0s;"></div>
-    <div class="db-blob" style="width:380px;height:380px;bottom:5%;right:6%;background:radial-gradient(circle,rgba(236,72,153,.45),transparent 70%);animation-delay:-4s;"></div>
+<?php
+$dsCode = '<span style="color:#8FB4F0">const</span> { Client } = require(<span style="color:#E2C487">\'discord.js\'</span>);
+<span style="color:#8FB4F0">const</span> bot = <span style="color:#8FB4F0">new</span> Client({ intents: [<span style="color:#E2C487">\'Guilds\'</span>] });
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative" style="z-index:2;">
-        <div class="text-center">
-            <div class="inline-flex items-center px-4 py-2 bg-white/10 rounded-full mb-6 backdrop-blur-sm">
-                <i class="fab fa-discord text-2xl mr-2"></i>
-                <span class="font-semibold"><?php echo t('discord_bots.hero_badge'); ?></span>
-            </div>
+bot.once(<span style="color:#E2C487">\'ready\'</span>, () =&gt; console.log(<span style="color:#E2C487">\'online\'</span>));
+bot.login(process.env.TOKEN);
 
-            <h1 class="text-5xl md:text-6xl font-bold mb-6">
-                <?php echo t('discord_bots.hero_h1_line1'); ?><br>
-                <span class="bg-gradient-to-r from-purple-400 to-pink-400 text-transparent bg-clip-text"><?php echo t('discord_bots.hero_h1_line2'); ?></span>
-            </h1>
+<span style="color:#6F7D93">// läuft 24/7 – auch wenn du schläfst</span>';
+$dsAside = '<div class="relative pt-6 pb-10">' . ds_code_window('bot.js', $dsCode)
+    . '<div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:#0E1A2B;box-shadow:0 16px 40px rgba(0,0,0,.35);">'
+    . '<span class="ds-live" style="background:#E7F8EE;color:#15803D">ONLINE</span><span class="text-sm font-semibold">Uptime-Monitor</span></div>'
+    . '<div class="absolute left-0 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:#16284A;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
+    . '<i class="fas fa-terminal" style="color:#E2C487"></i><span class="text-sm text-white">Live-Konsole · Dateimanager · Backups</span></div></div>';
 
-            <div class="flex items-center justify-center gap-2 text-xl md:text-2xl font-semibold text-purple-200 mb-6" style="min-height:2.25rem;">
-                <span><?php echo t('discord_bots.hero_tw_prefix'); ?></span>
-                <span id="db-tw" class="text-white font-bold"></span><span id="db-cursor"></span>
-            </div>
+echo ds_hero([
+    'eyebrow' => t('discord_bots.hero_badge'),
+    'title'   => t('discord_bots.hero_h1_line1') . ' <span class="text-gold-300">' . t('discord_bots.hero_h1_line2') . '</span>',
+    'text'    => t('discord_bots.hero_desc'),
+    'buttons' => [
+        ['label' => t('discord_bots.hero_cta_start'), 'href' => '#plans', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
+        ['label' => t('discord_bots.hero_cta_more'), 'href' => '#features', 'variant' => 'ghost-dark'],
+    ],
+    'chips' => [
+        ['icon' => 'fab fa-node-js', 'label' => 'Node.js'],
+        ['icon' => 'fab fa-python', 'label' => 'Python'],
+        ['icon' => 'fab fa-java', 'label' => 'Java'],
+    ],
+    'aside' => $dsAside,
+]);
+?>
 
-            <p class="text-xl text-gray-300 max-w-2xl mx-auto mb-10">
-                <?php echo t('discord_bots.hero_desc'); ?>
-            </p>
-
-            <div class="flex flex-wrap justify-center gap-4">
-                <a href="#plans" class="db-mag inline-flex items-center px-8 py-4 bg-white text-indigo-900 font-bold rounded-xl shadow-lg hover:shadow-xl">
-                    <i class="fas fa-rocket mr-2"></i>
-                    <?php echo t('discord_bots.hero_cta_start'); ?>
-                </a>
-                <a href="#features" class="db-mag inline-flex items-center px-8 py-4 bg-white/10 backdrop-blur-sm text-white font-bold rounded-xl border border-white/20">
-                    <i class="fas fa-info-circle mr-2"></i>
-                    <?php echo t('discord_bots.hero_cta_more'); ?>
-                </a>
-            </div>
-        </div>
-
-        <div class="db-scroll-indicator">
-            <span></span><span></span><span></span>
-        </div>
-
-        <!-- Language Badges -->
-        <div class="flex justify-center gap-8 mt-16">
-            <div class="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-lg">
-                <i class="fab fa-node-js text-2xl text-green-400"></i>
-                <span>Node.js</span>
-            </div>
-            <div class="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-lg">
-                <i class="fab fa-python text-2xl text-yellow-400"></i>
-                <span>Python</span>
-            </div>
-            <div class="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-lg">
-                <i class="fab fa-java text-2xl text-red-400"></i>
-                <span>Java</span>
-            </div>
-        </div>
+<!-- Features -->
+<section id="features" class="py-16 md:py-24">
+    <div class="ds-container">
+        <?php echo ds_section_head('Funktionen', t('discord_bots.features_h2'), t('discord_bots.features_sub')); ?>
+        <?php echo ds_feature_grid([
+            ['icon' => 'fa-power-off',         'title' => t('discord_bots.feat_power_title'),   'text' => t('discord_bots.feat_power_desc')],
+            ['icon' => 'fa-terminal',          'title' => t('discord_bots.feat_console_title'), 'text' => t('discord_bots.feat_console_desc')],
+            ['icon' => 'fa-folder-open',       'title' => t('discord_bots.feat_files_title'),   'text' => t('discord_bots.feat_files_desc')],
+            ['icon' => 'fa-cloud-arrow-down',  'title' => t('discord_bots.feat_backup_title'),  'text' => t('discord_bots.feat_backup_desc')],
+            ['icon' => 'fa-chart-line',        'title' => t('discord_bots.feat_monitor_title'), 'text' => t('discord_bots.feat_monitor_desc')],
+            ['icon' => 'fa-headset',           'title' => t('discord_bots.feat_support_title'), 'text' => t('discord_bots.feat_support_desc')],
+        ]); ?>
     </div>
 </section>
 
-<!-- Features Section -->
-<section id="features" class="py-20 bg-gray-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-16" data-reveal>
-            <h2 class="text-4xl font-bold text-gray-900 mb-4"><?php echo t('discord_bots.features_h2'); ?></h2>
-            <p class="text-xl text-gray-600"><?php echo t('discord_bots.features_sub'); ?></p>
-        </div>
+<?php echo ds_stats([
+    ['value' => '50+',   'label' => t('discord_bots.counter_bots')],
+    ['value' => '3',     'label' => t('discord_bots.counter_languages')],
+    ['value' => '99,9 %', 'label' => t('discord_bots.counter_uptime')],
+    ['value' => '24/7',  'label' => t('discord_bots.counter_support')],
+]); ?>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <!-- Feature 1 -->
-            <div class="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow db-shine" data-reveal data-reveal-delay="0">
-                <div class="w-14 h-14 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center mb-6">
-                    <i class="fas fa-power-off text-2xl text-white"></i>
-                </div>
-                <h3 class="text-xl font-bold text-gray-900 mb-3"><?php echo t('discord_bots.feat_power_title'); ?></h3>
-                <p class="text-gray-600"><?php echo t('discord_bots.feat_power_desc'); ?></p>
-            </div>
-
-            <!-- Feature 2 -->
-            <div class="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow db-shine" data-reveal data-reveal-delay="0.1">
-                <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center mb-6">
-                    <i class="fas fa-terminal text-2xl text-white"></i>
-                </div>
-                <h3 class="text-xl font-bold text-gray-900 mb-3"><?php echo t('discord_bots.feat_console_title'); ?></h3>
-                <p class="text-gray-600"><?php echo t('discord_bots.feat_console_desc'); ?></p>
-            </div>
-
-            <!-- Feature 3 -->
-            <div class="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow db-shine" data-reveal data-reveal-delay="0.2">
-                <div class="w-14 h-14 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center mb-6">
-                    <i class="fas fa-folder-open text-2xl text-white"></i>
-                </div>
-                <h3 class="text-xl font-bold text-gray-900 mb-3"><?php echo t('discord_bots.feat_files_title'); ?></h3>
-                <p class="text-gray-600"><?php echo t('discord_bots.feat_files_desc'); ?></p>
-            </div>
-
-            <!-- Feature 4 -->
-            <div class="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow db-shine" data-reveal data-reveal-delay="0.3">
-                <div class="w-14 h-14 bg-gradient-to-br from-orange-500 to-red-600 rounded-xl flex items-center justify-center mb-6">
-                    <i class="fas fa-cloud-download-alt text-2xl text-white"></i>
-                </div>
-                <h3 class="text-xl font-bold text-gray-900 mb-3"><?php echo t('discord_bots.feat_backup_title'); ?></h3>
-                <p class="text-gray-600"><?php echo t('discord_bots.feat_backup_desc'); ?></p>
-            </div>
-
-            <!-- Feature 5 -->
-            <div class="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow db-shine" data-reveal data-reveal-delay="0.4">
-                <div class="w-14 h-14 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center mb-6">
-                    <i class="fas fa-chart-line text-2xl text-white"></i>
-                </div>
-                <h3 class="text-xl font-bold text-gray-900 mb-3"><?php echo t('discord_bots.feat_monitor_title'); ?></h3>
-                <p class="text-gray-600"><?php echo t('discord_bots.feat_monitor_desc'); ?></p>
-            </div>
-
-            <!-- Feature 6 -->
-            <div class="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition-shadow db-shine" data-reveal data-reveal-delay="0.5">
-                <div class="w-14 h-14 bg-gradient-to-br from-yellow-500 to-orange-600 rounded-xl flex items-center justify-center mb-6">
-                    <i class="fas fa-headset text-2xl text-white"></i>
-                </div>
-                <h3 class="text-xl font-bold text-gray-900 mb-3"><?php echo t('discord_bots.feat_support_title'); ?></h3>
-                <p class="text-gray-600"><?php echo t('discord_bots.feat_support_desc'); ?></p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Counter Strip -->
-<section class="py-16 bg-gradient-to-r from-indigo-700 via-purple-800 to-indigo-900 text-white">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            <div data-reveal>
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="db-counter" data-target="50" data-suffix="+">50+</span>
-                </div>
-                <div class="text-indigo-200 font-medium"><?php echo t('discord_bots.counter_bots'); ?></div>
-            </div>
-            <div data-reveal data-reveal-delay="0.1">
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="db-counter" data-target="3" data-suffix="">3</span>
-                </div>
-                <div class="text-indigo-200 font-medium"><?php echo t('discord_bots.counter_languages'); ?></div>
-            </div>
-            <div data-reveal data-reveal-delay="0.2">
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="db-counter" data-target="99" data-suffix=".9%">99.9%</span>
-                </div>
-                <div class="text-indigo-200 font-medium"><?php echo t('discord_bots.counter_uptime'); ?></div>
-            </div>
-            <div data-reveal data-reveal-delay="0.3">
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="db-counter" data-target="24" data-suffix="/7">24/7</span>
-                </div>
-                <div class="text-indigo-200 font-medium"><?php echo t('discord_bots.counter_support'); ?></div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Pricing Section -->
-<section id="plans" class="py-20 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-16" data-reveal>
-            <h2 class="text-4xl font-bold text-gray-900 mb-4"><?php echo t('discord_bots.plans_h2'); ?></h2>
-            <p class="text-xl text-gray-600"><?php echo t('discord_bots.plans_sub'); ?></p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <?php foreach ($plans as $index => $plan): ?>
-                <?php
-                $isPopular = $index === 1; // Middle plan is popular
-                $features = json_decode($plan['features'], true) ?? [];
+<!-- Tarife -->
+<section id="plans" class="py-16 md:py-24 bg-white" style="border-bottom:1px solid #E1E6EE;">
+    <div class="ds-container">
+        <?php echo ds_section_head('Tarife', t('discord_bots.plans_h2'), t('discord_bots.plans_sub'), true); ?>
+        <div class="grid gap-6 items-stretch max-w-5xl mx-auto" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));">
+            <?php foreach ($plans as $index => $plan):
+                $features  = json_decode($plan['features'], true) ?? [];
                 $languages = json_decode($plan['supported_languages'], true) ?? [];
-                ?>
-                <div class="relative bg-white rounded-2xl border-2 <?= $isPopular ? 'border-purple-500 shadow-2xl scale-105' : 'border-gray-200 shadow-lg' ?> overflow-hidden db-shine" data-reveal data-reveal-delay="<?= $index * 0.1 ?>">
-                    <?php if ($isPopular): ?>
-                        <div class="absolute top-0 right-0 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-sm font-bold px-4 py-1 rounded-bl-xl">
-                            <?php echo t('discord_bots.plan_popular_badge'); ?>
-                        </div>
-                    <?php endif; ?>
-
-                    <div class="p-8">
-                        <h3 class="text-2xl font-bold text-gray-900 mb-2"><?= htmlspecialchars($plan['name']) ?></h3>
-                        <p class="text-gray-600 mb-6"><?= htmlspecialchars($plan['description']) ?></p>
-
-                        <div class="mb-6">
-                            <span class="text-5xl font-bold text-gray-900"><?= number_format($plan['monthly_price'], 2, ',', '.') ?></span>
-                            <span class="text-gray-500"><?php echo t('discord_bots.plan_price_suffix'); ?></span>
-                        </div>
-
-                        <!-- Resources -->
-                        <div class="grid grid-cols-3 gap-4 mb-6 p-4 bg-gray-50 rounded-xl">
-                            <div class="text-center">
-                                <div class="text-2xl font-bold text-indigo-600"><?= $plan['ram_mb'] ?></div>
-                                <div class="text-xs text-gray-500">MB RAM</div>
-                            </div>
-                            <div class="text-center border-x border-gray-200">
-                                <div class="text-2xl font-bold text-indigo-600"><?= $plan['cpu_percent'] ?>%</div>
-                                <div class="text-xs text-gray-500">CPU</div>
-                            </div>
-                            <div class="text-center">
-                                <div class="text-2xl font-bold text-indigo-600"><?= round($plan['disk_mb'] / 1024, 1) ?></div>
-                                <div class="text-xs text-gray-500">GB SSD</div>
-                            </div>
-                        </div>
-
-                        <!-- Languages -->
-                        <div class="flex justify-center gap-3 mb-6">
-                            <?php if (in_array('nodejs', $languages)): ?>
-                                <span class="inline-flex items-center px-3 py-1 rounded-full bg-green-100 text-green-800 text-sm">
-                                    <i class="fab fa-node-js mr-1"></i> Node.js
-                                </span>
-                            <?php endif; ?>
-                            <?php if (in_array('python', $languages)): ?>
-                                <span class="inline-flex items-center px-3 py-1 rounded-full bg-yellow-100 text-yellow-800 text-sm">
-                                    <i class="fab fa-python mr-1"></i> Python
-                                </span>
-                            <?php endif; ?>
-                            <?php if (in_array('java', $languages)): ?>
-                                <span class="inline-flex items-center px-3 py-1 rounded-full bg-red-100 text-red-800 text-sm">
-                                    <i class="fab fa-java mr-1"></i> Java
-                                </span>
-                            <?php endif; ?>
-                        </div>
-
-                        <!-- Features -->
-                        <ul class="space-y-3 mb-8">
-                            <?php foreach ($features as $feature): ?>
-                                <li class="flex items-center text-gray-700">
-                                    <i class="fas fa-check text-green-500 mr-3"></i>
-                                    <?= htmlspecialchars($feature) ?>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-
-                        <a href="<?= isLoggedIn() ? '/dashboard/discord-bots/order?plan=' . $plan['slug'] : '/register?redirect=/dashboard/discord-bots/order?plan=' . $plan['slug'] ?>"
-                           class="block w-full text-center py-4 px-6 rounded-xl font-bold transition-all <?= $isPopular
-                                ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:from-purple-700 hover:to-pink-700 shadow-lg hover:shadow-xl'
-                                : 'bg-gray-100 text-gray-900 hover:bg-gray-200' ?>">
-                            <i class="fas fa-shopping-cart mr-2"></i>
-                            <?php echo t('discord_bots.plan_order_btn'); ?>
-                        </a>
-                    </div>
-                </div>
-            <?php endforeach; ?>
+                $langLabels = ['nodejs' => '<i class="fab fa-node-js"></i> Node.js', 'python' => '<i class="fab fa-python"></i> Python', 'java' => '<i class="fab fa-java"></i> Java'];
+                $langHtml = '<div class="flex flex-wrap gap-1.5">';
+                foreach ($languages as $lng) {
+                    if (isset($langLabels[$lng])) $langHtml .= '<span class="text-xs px-2 py-1 rounded-md" style="background:' . ($index === 1 ? 'rgba(255,255,255,.08);color:#DCE3EE' : '#F2F5FA;color:#3A4A63') . '">' . $langLabels[$lng] . '</span>';
+                }
+                $langHtml .= '</div>';
+                $orderUrl = isLoggedIn() ? '/dashboard/discord-bots/order?plan=' . $plan['slug'] : '/register?redirect=/dashboard/discord-bots/order?plan=' . $plan['slug'];
+                echo ds_price_card([
+                    'name'     => $plan['name'],
+                    'desc'     => $plan['description'],
+                    'price'    => $plan['monthly_price'],
+                    'unit'     => trim(str_replace('€', '', t('discord_bots.plan_price_suffix'))),
+                    'featured' => $index === 1,
+                    'badge'    => $index === 1 ? t('discord_bots.plan_popular_badge') : '',
+                    'specs'    => [[$plan['ram_mb'], 'MB RAM'], [$plan['cpu_percent'] . '%', 'CPU'], [round($plan['disk_mb'] / 1024, 1), 'GB SSD']],
+                    'extra'    => $langHtml,
+                    'features' => array_map(fn($x) => htmlspecialchars(is_array($x) ? implode(' ', $x) : (string) $x), is_array($features) ? array_values($features) : []),
+                    'cta'      => ['label' => t('discord_bots.plan_order_btn'), 'href' => $orderUrl],
+                ]);
+            endforeach; ?>
         </div>
 
         <?php if (empty($plans)): ?>
             <div class="text-center py-16">
-                <div class="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <i class="fas fa-robot text-4xl text-gray-400"></i>
-                </div>
-                <h3 class="text-2xl font-bold text-gray-900 mb-2"><?php echo t('discord_bots.plans_empty_h3'); ?></h3>
-                <p class="text-gray-600"><?php echo t('discord_bots.plans_empty_desc'); ?></p>
+                <i class="fas fa-robot text-4xl mb-4" style="color:#A8B3C5" aria-hidden="true"></i>
+                <h3 class="font-display text-2xl font-bold mb-2"><?php echo t('discord_bots.plans_empty_h3'); ?></h3>
+                <p style="color:#556274"><?php echo t('discord_bots.plans_empty_desc'); ?></p>
             </div>
         <?php endif; ?>
     </div>
 </section>
 
-<!-- FAQ Section -->
-<section class="py-20 bg-gray-50">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-16" data-reveal>
-            <h2 class="text-4xl font-bold text-gray-900 mb-4"><?php echo t('discord_bots.faq_h2'); ?></h2>
-        </div>
-
-        <div class="space-y-4">
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                <button class="w-full px-6 py-4 text-left font-bold flex justify-between items-center" onclick="this.nextElementSibling.classList.toggle('hidden')">
-                    <?php echo t('discord_bots.faq_1_q'); ?>
-                    <i class="fas fa-chevron-down"></i>
-                </button>
-                <div class="px-6 pb-4 hidden">
-                    <p class="text-gray-600">
-                        <?php echo t('discord_bots.faq_1_a'); ?>
-                    </p>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                <button class="w-full px-6 py-4 text-left font-bold flex justify-between items-center" onclick="this.nextElementSibling.classList.toggle('hidden')">
-                    <?php echo t('discord_bots.faq_2_q'); ?>
-                    <i class="fas fa-chevron-down"></i>
-                </button>
-                <div class="px-6 pb-4 hidden">
-                    <p class="text-gray-600">
-                        <?php echo t('discord_bots.faq_2_a'); ?>
-                    </p>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                <button class="w-full px-6 py-4 text-left font-bold flex justify-between items-center" onclick="this.nextElementSibling.classList.toggle('hidden')">
-                    <?php echo t('discord_bots.faq_3_q'); ?>
-                    <i class="fas fa-chevron-down"></i>
-                </button>
-                <div class="px-6 pb-4 hidden">
-                    <p class="text-gray-600">
-                        <?php echo t('discord_bots.faq_3_a'); ?>
-                    </p>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-                <button class="w-full px-6 py-4 text-left font-bold flex justify-between items-center" onclick="this.nextElementSibling.classList.toggle('hidden')">
-                    <?php echo t('discord_bots.faq_4_q'); ?>
-                    <i class="fas fa-chevron-down"></i>
-                </button>
-                <div class="px-6 pb-4 hidden">
-                    <p class="text-gray-600">
-                        <?php echo t('discord_bots.faq_4_a'); ?>
-                    </p>
-                </div>
-            </div>
-        </div>
+<!-- FAQ -->
+<section class="py-16 md:py-24">
+    <div class="ds-container">
+        <?php echo ds_section_head('FAQ', t('discord_bots.faq_h2'), '', true); ?>
+        <?php echo ds_faq(array_map(fn($n) => ['q' => t("discord_bots.faq_{$n}_q"), 'a' => t("discord_bots.faq_{$n}_a")], [1, 2, 3, 4])); ?>
     </div>
 </section>
 
-<!-- CTA Section -->
-<section class="py-20 bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <h2 class="text-4xl font-bold mb-6" data-reveal><?php echo t('discord_bots.cta_h2'); ?></h2>
-        <p class="text-xl text-indigo-100 mb-10" data-reveal data-reveal-delay="0.1">
-            <?php echo t('discord_bots.cta_desc'); ?>
-        </p>
-        <a href="#plans" class="db-mag inline-flex items-center px-10 py-5 bg-white text-indigo-600 font-bold rounded-xl shadow-xl text-lg" data-reveal data-reveal-delay="0.2">
-            <i class="fas fa-rocket mr-3"></i>
-            <?php echo t('discord_bots.cta_btn'); ?>
-        </a>
-    </div>
-</section>
+<?php echo ds_cta_band(t('discord_bots.cta_h2'), t('discord_bots.cta_desc'), [
+    ['label' => t('discord_bots.cta_btn'), 'href' => '#plans', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
+]); ?>
+
 
 <style>
 [data-reveal]{opacity:0;transform:translateY(30px);transition:opacity .6s ease,transform .6s ease;}

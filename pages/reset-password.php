@@ -73,8 +73,8 @@ $pageDescription = 'Setzen Sie ein neues Passwort';
 ob_start();
 ?>
 
-<div class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-md w-full space-y-8">
+<?php echo ds_auth_open('Kundenkonto', 'Neues Passwort festlegen.'); ?>
+    <div class="ds-card max-w-md w-full space-y-7 p-7 md:p-9">
         <div>
             <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
                 Neues Passwort erstellen
@@ -190,7 +190,7 @@ ob_start();
             <?php endif; ?>
         </form>
     </div>
-</div>
+<?php echo ds_auth_close(); ?>
 
 <?php
 $content = ob_get_clean();

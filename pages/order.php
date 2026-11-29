@@ -92,47 +92,16 @@ $extraHead = defined('TURNSTILE_SITE_KEY') && !empty(TURNSTILE_SITE_KEY)
 ob_start();
 ?>
 
-<!-- Hero Section -->
-<section class="hero-gradient text-white py-16 md:py-20 relative overflow-hidden">
-    <!-- Decorative top gradient line -->
-    <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700"></div>
-
-    <!-- Animated background shapes -->
-    <div class="absolute inset-0 overflow-hidden opacity-10">
-        <div class="absolute -top-1/2 -right-1/2 w-full h-full bg-gradient-to-br from-primary-400 to-transparent rounded-full blur-3xl animate-pulse"></div>
-        <div class="absolute -bottom-1/2 -left-1/2 w-full h-full bg-gradient-to-tr from-primary-600 to-transparent rounded-full blur-3xl animate-pulse" style="animation-delay: 2s;"></div>
-    </div>
-
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div class="text-center">
-            <!-- Badge -->
-            <div class="inline-flex items-center px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full text-sm font-semibold mb-4 border border-white/20 shadow-lg">
-                <svg class="w-4 h-4 mr-2 text-yellow-300" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3zM16 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path>
-                </svg>
-                <?php echo t('order.hero_badge'); ?>
-            </div>
-
-            <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 leading-tight">
-                <?php echo t('order.hero_title_1'); ?>
-                <span class="block mt-2 bg-gradient-to-r from-yellow-300 via-yellow-200 to-yellow-300 bg-clip-text text-transparent">
-                    <?php echo t('order.hero_title_2'); ?>
-                </span>
-            </h1>
-
-            <p class="text-lg md:text-xl text-gray-200 max-w-2xl mx-auto">
-                <?php echo t('order.hero_subtitle'); ?>
-            </p>
-        </div>
-    </div>
-
-    <!-- Decorative bottom wave -->
-    <div class="absolute bottom-0 left-0 right-0">
-        <svg class="w-full h-8 md:h-12" viewBox="0 0 1440 120" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
-            <path d="M0,64L48,69.3C96,75,192,85,288,80C384,75,480,53,576,48C672,43,768,53,864,58.7C960,64,1056,64,1152,58.7C1248,53,1344,43,1392,37.3L1440,32L1440,120L1392,120C1344,120,1248,120,1152,120C1056,120,960,120,864,120C768,120,672,120,576,120C480,120,384,120,288,120C192,120,96,120,48,120L0,120Z" fill="white" fill-opacity="1"></path>
-        </svg>
-    </div>
-</section>
+<?php echo ds_hero([
+    'eyebrow' => t('order.hero_badge'),
+    'title'   => t('order.hero_title_1') . ' <span class="text-gold-300">' . t('order.hero_title_2') . '</span>',
+    'text'    => t('order.hero_subtitle'),
+    'chips'   => [
+        ['icon' => 'fas fa-1', 'label' => 'Service wählen'],
+        ['icon' => 'fas fa-2', 'label' => 'Projekt beschreiben'],
+        ['icon' => 'fas fa-3', 'label' => 'Rechnungsdaten'],
+    ],
+]); ?>
 
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
 
@@ -158,7 +127,7 @@ ob_start();
         </div>
     <?php endif; ?>
 
-    <form method="POST" class="space-y-8">
+    <form method="POST" class="ds-form space-y-8">
         <!-- Service Selection -->
         <div class="bg-white shadow-xl rounded-2xl p-8 border border-gray-100 relative overflow-hidden group">
             <!-- Decorative gradient background -->
@@ -217,11 +186,11 @@ ob_start();
         <!-- Project Details -->
         <div class="bg-white shadow-xl rounded-2xl p-8 border border-gray-100 relative overflow-hidden group">
             <!-- Decorative gradient background -->
-            <div class="absolute inset-0 bg-gradient-to-br from-green-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+            <div class="absolute inset-0 bg-gradient-to-br from-primary-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
 
             <div class="relative z-10">
                 <div class="flex items-center mb-6">
-                    <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-700 rounded-xl flex items-center justify-center mr-4 shadow-lg">
+                    <div class="w-12 h-12 bg-gradient-to-br from-primary-700 to-primary-800 rounded-xl flex items-center justify-center mr-4 shadow-lg">
                         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>

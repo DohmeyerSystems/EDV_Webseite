@@ -66,4 +66,13 @@ return [
         'why_text'    => 'A small, specialised team from Germany – no corporation, no full-service agency. Most of us have been coding since our teens, and we only take on projects we can deliver really well.',
         'projects_eyebrow' => 'References',
     ],
+    // Fehlende Schlüssel der Registrierung (vorher als Rohschlüssel sichtbar)
+    'register' => [
+        'address_section' => 'Billing address',
+        'company_label' => 'Company',
+        'street_label' => 'Street and number',
+        'zip_label' => 'Postcode',
+        'city_label' => 'City',
+        'country_label' => 'Country',
+    ],
 ];

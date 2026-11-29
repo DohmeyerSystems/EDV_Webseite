@@ -65,224 +65,116 @@ $colorMap = [
     'orange' => ['gradient' => 'from-orange-500 to-orange-600', 'price' => 'text-orange-600', 'border' => 'border-orange-500', 'btn' => 'from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700', 'badge' => 'bg-orange-100 text-orange-700'],
 ];
 
+$hideFooterCta = true; // eigenes Schluss-Band
+
 ob_start();
 ?>
 
-<!-- Hero -->
-<section class="bg-gradient-to-br from-gray-900 via-blue-900 to-indigo-900 text-white py-20 relative overflow-hidden">
-    <canvas id="rsCanvas" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;"></canvas>
-    <div class="rs-blob" style="width:280px;height:280px;top:8%;left:6%;background:radial-gradient(circle,rgba(96,165,250,.5),transparent 70%);animation-delay:0s;"></div>
-    <div class="rs-blob" style="width:360px;height:360px;bottom:4%;right:5%;background:radial-gradient(circle,rgba(167,139,250,.45),transparent 70%);animation-delay:-5s;"></div>
-    <div class="rs-blob" style="width:240px;height:240px;top:40%;left:45%;background:radial-gradient(circle,rgba(99,102,241,.4),transparent 70%);animation-delay:-2.5s;"></div>
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative text-center" style="z-index:2;">
-        <div class="inline-flex items-center gap-2 bg-blue-500/20 border border-blue-400/30 rounded-full px-4 py-2 text-sm text-blue-200 mb-6">
-            <i class="fas fa-handshake"></i> Webspace Reselling Partner-Programm
-        </div>
-        <h1 class="text-4xl md:text-6xl font-extrabold mb-6 leading-tight">
-            Webspace Reselling<br>
-            <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 to-purple-300">unter deiner Marke</span>
-        </h1>
+<?php
+$rsAside = '<div class="relative pt-6 pb-10"><div class="rounded-[14px] overflow-hidden" style="background:#0A1424;border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">'
+    . '<div class="flex items-center justify-between px-4 py-3"><span class="text-sm font-semibold text-white">Reseller-Panel · Ihre Marke</span><span class="text-xs" style="color:#A8B3C5">Business Reseller</span></div>';
+foreach ([['kunde-a.de', '12,90 €'], ['agentur-b.de', '19,90 €'], ['shop-c.de', '9,90 €']] as [$d, $p]) {
+    $rsAside .= '<div class="flex items-center justify-between gap-3 px-4 py-3" style="border-top:1px solid rgba(255,255,255,.06)">'
+        . '<span class="flex items-center gap-3 min-w-0"><i class="fas fa-user" style="color:#7D8DA8"></i><span class="font-mono text-sm truncate" style="color:#DCE3EE">' . $d . '</span></span>'
+        . '<span class="text-sm font-semibold flex-shrink-0" style="color:#E2C487">' . $p . ' / Monat</span></div>';
+}
+$rsAside .= '</div><div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:#0E1A2B;box-shadow:0 16px 40px rgba(0,0,0,.35);">'
+    . '<span class="w-9 h-9 rounded-lg grid place-items-center" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-tag"></i></span>'
+    . '<span class="flex flex-col leading-tight"><strong class="text-sm">Ihre Preise</strong><span class="text-xs" style="color:#556274">Ihre Marge</span></span></div>'
+    . '<div class="absolute left-0 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:#16284A;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
+    . '<i class="fas fa-server" style="color:#E2C487"></i><span class="text-sm text-white">Technik: Dohmeyer Systems</span></div></div>';
 
-        <div class="flex items-center justify-center gap-2 text-xl md:text-2xl font-semibold text-blue-200 mb-6" style="min-height:2.25rem;">
-            <span>Ideal für</span>
-            <span id="rs-tw" class="text-white font-bold"></span><span id="rs-cursor"></span>
-        </div>
+echo ds_hero([
+    'eyebrow' => 'Webspace Reselling · Partner-Programm',
+    'title'   => 'Webspace Reselling <span class="text-gold-300">unter deiner Marke.</span>',
+    'text'    => 'Du bietest es an, wir betreiben es. Deine Kunden sehen deinen Namen – wir bleiben im Hintergrund und kümmern uns um die Infrastruktur.',
+    'buttons' => [
+        ['label' => 'Pakete ansehen', 'href' => '#pakete', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
+        ['label' => 'Kontakt aufnehmen', 'href' => 'mailto:' . SITE_EMAIL . '?subject=Webspace+Reselling+Anfrage', 'variant' => 'ghost-dark'],
+    ],
+    'chips' => [
+        ['icon' => 'fas fa-tag', 'label' => 'White-Label'],
+        ['icon' => 'fas fa-plug', 'label' => 'Plesk-Reseller-Panel'],
+        ['icon' => 'fas fa-clock', 'label' => 'Aktiv in 24 h'],
+    ],
+    'aside' => $rsAside,
+]);
+?>
 
-        <p class="text-xl text-blue-100 max-w-3xl mx-auto mb-10">
-            Du bietest es an, wir betreiben es. Deine Kunden sehen deinen Namen – wir bleiben im Hintergrund und kümmern uns um die Infrastruktur.
-        </p>
-        <div class="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href="#pakete"
-               class="rs-mag inline-flex items-center gap-2 px-8 py-4 bg-white text-blue-900 font-bold rounded-xl shadow-xl text-lg">
-                <i class="fas fa-rocket"></i> Pakete ansehen
-            </a>
-            <a href="mailto:<?= SITE_EMAIL ?>"
-               class="rs-mag inline-flex items-center gap-2 px-8 py-4 bg-blue-500/20 border border-blue-400/40 text-white font-bold rounded-xl text-lg">
-                <i class="fas fa-envelope"></i> Kontakt aufnehmen
-            </a>
-        </div>
-    </div>
-
-    <div class="rs-scroll-indicator">
-        <span></span><span></span><span></span>
-    </div>
-</section>
-
-<!-- Why Resell -->
-<section class="py-16 bg-white">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12" data-reveal>
-            <h2 class="text-3xl font-extrabold text-gray-900 mb-3">Was du bekommst – und was du nicht brauchst.</h2>
-            <p class="text-gray-500 text-lg max-w-2xl mx-auto">Du baust das Kundenverhältnis, wir bauen die Infrastruktur. Kein Serverwartungs-Stress, keine Supportnächte für Technikprobleme.</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <?php foreach ([
-                ['fas fa-tag',         'text-blue-500',   'bg-blue-50',   'Eigenes Branding',       'Präsentiere das Hosting unter deiner eigenen Marke. Deine Kunden sehen nur deinen Namen.'],
-                ['fas fa-euro-sign',   'text-green-500',  'bg-green-50',  'Attraktive Margen',      'Kaufe günstig ein und verkaufe zu deinen eigenen Preisen. Du bestimmst deine Marge.'],
-                ['fas fa-headset',     'text-purple-500', 'bg-purple-50', 'Technischer Support',    'Wir kümmern uns um die Infrastruktur, du kümmerst dich um deine Kunden.'],
-                ['fas fa-tachometer-alt','text-orange-500','bg-orange-50','Hochleistungs-Infra',    'NVMe SSD, schnelle Anbindung und tägliche Backups – alles inklusive.'],
-                ['fas fa-shield-alt',  'text-red-500',    'bg-red-50',    'Sicherheit inklusive',   'SSL-Zertifikate, DDoS-Schutz und regelmäßige Updates sind Standard.'],
-                ['fas fa-plug',        'text-indigo-500', 'bg-indigo-50', 'Plesk Reseller-Panel',   'Vollständiger Zugriff auf Plesk mit eigenem Reseller-Panel zum Verwalten aller Accounts.'],
-            ] as $fi => [$icon, $color, $bg, $title, $desc]): ?>
-            <div class="p-6 rounded-2xl <?= $bg ?> border border-gray-100 rs-shine overflow-hidden" data-reveal data-reveal-delay="<?= ($fi % 3) * 0.1 ?>">
-                <div class="w-12 h-12 rounded-xl bg-white shadow flex items-center justify-center mb-4">
-                    <i class="<?= $icon ?> text-xl <?= $color ?>"></i>
-                </div>
-                <h3 class="font-bold text-gray-900 mb-2"><?= $title ?></h3>
-                <p class="text-sm text-gray-600 leading-relaxed"><?= $desc ?></p>
-            </div>
-            <?php endforeach; ?>
-        </div>
+<!-- Vorteile -->
+<section class="py-16 md:py-24">
+    <div class="ds-container">
+        <?php echo ds_section_head('Vorteile', 'Was du bekommst – und was du nicht brauchst.', 'Du baust das Kundenverhältnis, wir bauen die Infrastruktur. Kein Serverwartungs-Stress, keine Supportnächte für Technikprobleme.'); ?>
+        <?php echo ds_feature_grid([
+            ['icon' => 'fa-tag', 'title' => 'Eigenes Branding', 'text' => 'Präsentiere das Hosting unter deiner eigenen Marke. Deine Kunden sehen nur deinen Namen.'],
+            ['icon' => 'fa-euro-sign', 'title' => 'Attraktive Margen', 'text' => 'Kaufe günstig ein und verkaufe zu deinen eigenen Preisen. Du bestimmst deine Marge.'],
+            ['icon' => 'fa-headset', 'title' => 'Technischer Support', 'text' => 'Wir kümmern uns um die Infrastruktur, du kümmerst dich um deine Kunden.'],
+            ['icon' => 'fa-gauge-high', 'title' => 'Hochleistungs-Infrastruktur', 'text' => 'NVMe-SSD, schnelle Anbindung und tägliche Backups – alles inklusive.'],
+            ['icon' => 'fa-shield-halved', 'title' => 'Sicherheit inklusive', 'text' => 'SSL-Zertifikate, DDoS-Schutz und regelmäßige Updates sind Standard.'],
+            ['icon' => 'fa-plug', 'title' => 'Plesk-Reseller-Panel', 'text' => 'Vollständiger Zugriff auf Plesk mit eigenem Reseller-Panel zum Verwalten aller Accounts.'],
+        ]); ?>
     </div>
 </section>
 
-<!-- Counter Strip -->
-<section class="py-16 bg-gradient-to-r from-gray-900 via-blue-900 to-indigo-900 text-white">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            <div data-reveal>
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="rs-counter" data-target="10" data-suffix="+">10+</span>
-                </div>
-                <div class="text-blue-200 font-medium">Reseller aktiv</div>
-            </div>
-            <div data-reveal data-reveal-delay="0.1">
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="rs-counter" data-target="400" data-suffix=" GB">400 GB</span>
-                </div>
-                <div class="text-blue-200 font-medium">Max. SSD Speicher</div>
-            </div>
-            <div data-reveal data-reveal-delay="0.2">
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="rs-counter" data-target="99" data-suffix=".9%">99.9%</span>
-                </div>
-                <div class="text-blue-200 font-medium">Uptime</div>
-            </div>
-            <div data-reveal data-reveal-delay="0.3">
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="rs-counter" data-target="24" data-suffix="/7">24/7</span>
-                </div>
-                <div class="text-blue-200 font-medium">Support</div>
-            </div>
-        </div>
-    </div>
-</section>
+<?php echo ds_stats([
+    ['value' => '10+', 'label' => 'Reseller aktiv'],
+    ['value' => '400 GB', 'label' => 'max. SSD-Speicher'],
+    ['value' => '99,9 %', 'label' => 'Uptime'],
+    ['value' => '24/7', 'label' => 'Support'],
+]); ?>
 
 <!-- Pakete -->
-<section id="pakete" class="py-16 bg-gray-50">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12" data-reveal>
-            <h2 class="text-3xl font-extrabold text-gray-900 mb-3">Reseller-Pakete</h2>
-            <p class="text-gray-500 text-lg">Monatlich kündbar. Sofort nach Freischaltung einsatzbereit.</p>
+<section id="pakete" class="py-16 md:py-24 bg-white" style="border-bottom:1px solid #E1E6EE;">
+    <div class="ds-container">
+        <?php echo ds_section_head('Pakete', 'Reseller-Pakete', 'Monatlich kündbar. Sofort nach Freischaltung einsatzbereit.', true); ?>
+        <div class="grid gap-6 items-stretch max-w-5xl mx-auto" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));">
+            <?php foreach ($plans as $plan) {
+                echo ds_price_card([
+                    'name'     => $plan['name'],
+                    'price'    => $plan['price'],
+                    'unit'     => '/ Monat inkl. MwSt.',
+                    'featured' => $plan['popular'],
+                    'badge'    => $plan['popular'] ? 'Beliebtestes Paket' : '',
+                    'features' => array_map('htmlspecialchars', $plan['features']),
+                    'cta'      => ['label' => 'Paket anfragen', 'href' => 'mailto:' . SITE_EMAIL . '?subject=Reseller+Anfrage:+' . urlencode($plan['name'])],
+                ]);
+            } ?>
         </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <?php foreach ($plans as $pi => $plan):
-                $col = $colorMap[$plan['color']];
-            ?>
-            <div class="relative bg-white rounded-2xl shadow-lg border-2 <?= $plan['popular'] ? 'border-purple-500 scale-105' : 'border-gray-100' ?> flex flex-col overflow-hidden transition-transform hover:-translate-y-1 hover:shadow-xl duration-200 rs-shine" data-reveal data-reveal-delay="<?= $pi * 0.1 ?>">
-                <?php if ($plan['popular']): ?>
-                <div class="bg-gradient-to-r from-purple-600 to-purple-700 text-white text-xs font-bold text-center py-2 tracking-widest uppercase">
-                    ⭐ Beliebtestes Paket
-                </div>
-                <?php endif; ?>
-
-                <div class="p-7 flex-1 flex flex-col">
-                    <h3 class="text-xl font-extrabold text-gray-900 mb-1"><?= $plan['name'] ?></h3>
-                    <div class="text-4xl font-extrabold <?= $col['price'] ?> mb-1">
-                        <?= number_format($plan['price'], 2, ',', '.') ?> €
-                    </div>
-                    <div class="text-sm text-gray-400 mb-6">pro Monat, inkl. MwSt.</div>
-
-                    <ul class="space-y-3 mb-8 flex-1">
-                        <?php foreach ($plan['features'] as $feature): ?>
-                        <li class="flex items-start gap-3 text-sm text-gray-700">
-                            <span class="w-5 h-5 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                                <i class="fas fa-check text-green-600 text-xs"></i>
-                            </span>
-                            <?= htmlspecialchars($feature) ?>
-                        </li>
-                        <?php endforeach; ?>
-                    </ul>
-
-                    <a href="mailto:<?= SITE_EMAIL ?>?subject=Reseller+Anfrage:+<?= urlencode($plan['name']) ?>"
-                       class="block w-full py-3 text-center bg-gradient-to-r <?= $col['btn'] ?> text-white font-bold rounded-xl transition-all shadow-md text-sm">
-                        <i class="fas fa-envelope mr-2"></i>Paket anfragen
-                    </a>
-                </div>
-            </div>
-            <?php endforeach; ?>
-        </div>
-
-        <p class="text-center text-sm text-gray-400 mt-8">
-            <i class="fas fa-info-circle mr-1"></i>Reseller-Pakete werden manuell freigeschaltet. Bitte kontaktiere uns per E-Mail.
-        </p>
+        <p class="text-center text-sm mt-8" style="color:#556274"><i class="fas fa-circle-info mr-1" aria-hidden="true"></i>Reseller-Pakete werden manuell freigeschaltet. Bitte kontaktiere uns per E-Mail.</p>
     </div>
 </section>
 
-<!-- How it works -->
-<section class="py-16 bg-white">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 class="text-3xl font-extrabold text-gray-900 text-center mb-12" data-reveal>So funktioniert's</h2>
-        <div class="space-y-6">
-            <?php foreach ([
-                ['1', 'blue',   'Paket anfragen',         'Schreib uns eine E-Mail mit dem gewünschten Reseller-Paket. Wir melden uns innerhalb von 24 Stunden.'],
-                ['2', 'purple', 'Account einrichten',     'Nach Freischaltung erhältst du Zugang zum Plesk Reseller-Panel und kannst sofort loslegen.'],
-                ['3', 'green',  'Hosting-Accounts anlegen','Erstelle für jeden deiner Kunden einen eigenen Hosting-Account direkt über das Plesk-Panel.'],
-                ['4', 'orange', 'Verdiene deine Marge',   'Setze deine eigenen Preise, stelle deinen Kunden Rechnung und behalte den Gewinn.'],
-            ] as $si => [$step, $color, $title, $desc]): ?>
-            <div class="flex gap-5 items-start" data-reveal data-reveal-delay="<?= $si * 0.1 ?>">
-                <div class="w-10 h-10 rounded-full bg-<?= $color ?>-100 border-2 border-<?= $color ?>-400 flex items-center justify-center font-extrabold text-<?= $color ?>-700 flex-shrink-0 text-lg">
-                    <?= $step ?>
-                </div>
-                <div class="pt-1">
-                    <div class="font-bold text-gray-900 mb-1"><?= $title ?></div>
-                    <div class="text-gray-500 text-sm leading-relaxed"><?= $desc ?></div>
-                </div>
-            </div>
-            <?php endforeach; ?>
-        </div>
+<!-- Ablauf -->
+<section class="py-16 md:py-24 bg-white" style="border-bottom:1px solid #E1E6EE;">
+    <div class="ds-container">
+        <?php echo ds_section_head('Ablauf', 'So funktioniert&#39;s'); ?>
+        <?php echo ds_steps([
+            ['title' => 'Paket anfragen', 'text' => 'Schreib uns eine E-Mail mit dem gewünschten Reseller-Paket. Wir melden uns innerhalb von 24 Stunden.'],
+            ['title' => 'Account einrichten', 'text' => 'Nach Freischaltung erhältst du Zugang zum Plesk-Reseller-Panel und kannst sofort loslegen.'],
+            ['title' => 'Hosting-Accounts anlegen', 'text' => 'Erstelle für jeden deiner Kunden einen eigenen Hosting-Account direkt über das Plesk-Panel.'],
+            ['title' => 'Verdiene deine Marge', 'text' => 'Setze deine eigenen Preise, stelle deinen Kunden Rechnung und behalte den Gewinn.'],
+        ]); ?>
     </div>
 </section>
 
 <!-- FAQ -->
-<section class="py-16 bg-gray-50">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 class="text-3xl font-extrabold text-gray-900 text-center mb-10" data-reveal>Was Reseller wissen wollen</h2>
-        <div class="space-y-4">
-            <?php foreach ([
-                ['Kann ich das Hosting unter meiner eigenen Marke anbieten?',   'Ja, vollständig. Deine Kunden sehen nur deinen Markennamen. Wir agieren als stiller Partner im Hintergrund.'],
-                ['Wie schnell werde ich als Reseller freigeschaltet?',           'Nach Eingang deiner Anfrage und Zahlungsbestätigung schalten wir deinen Account in der Regel innerhalb von 24 Stunden frei.'],
-                ['Kann ich eigene Nameserver verwenden?',                        'Ab dem Business Reseller-Paket ist der Einsatz eigener Nameserver möglich. Im Pro-Paket sind sie inklusive.'],
-                ['Gibt es eine WHMCS-Integration?',                              'Im Pro-Paket kann eine WHMCS-Anbindung eingerichtet werden. Sprich uns dazu gerne direkt an.'],
-                ['Kann ich das Paket jederzeit wechseln?',                       'Ja, du kannst jederzeit auf ein größeres Paket upgraden. Ein Downgrade ist zum Ende des Monats möglich.'],
-            ] as $i => [$q, $a]): ?>
-            <div class="border border-gray-200 rounded-xl overflow-hidden bg-white" data-reveal data-reveal-delay="<?= $i * 0.08 ?>">
-                <button onclick="toggleFaq(<?= $i ?>)"
-                        class="w-full flex items-center justify-between px-6 py-4 text-left font-semibold text-gray-900 hover:bg-gray-50 transition-colors">
-                    <?= $q ?>
-                    <i class="fas fa-chevron-down text-gray-400 transition-transform duration-200" id="faq-chevron-<?= $i ?>"></i>
-                </button>
-                <div id="faq-<?= $i ?>" class="hidden px-6 pb-4 text-gray-600 text-sm leading-relaxed">
-                    <?= $a ?>
-                </div>
-            </div>
-            <?php endforeach; ?>
-        </div>
+<section class="py-16 md:py-24">
+    <div class="ds-container">
+        <?php echo ds_section_head('FAQ', 'Was Reseller wissen wollen', '', true); ?>
+        <?php echo ds_faq([
+            ['q' => 'Kann ich das Hosting unter meiner eigenen Marke anbieten?', 'a' => 'Ja, vollständig. Deine Kunden sehen nur deinen Markennamen. Wir agieren als stiller Partner im Hintergrund.'],
+            ['q' => 'Wie schnell werde ich als Reseller freigeschaltet?', 'a' => 'Nach Eingang deiner Anfrage und Zahlungsbestätigung schalten wir deinen Account in der Regel innerhalb von 24 Stunden frei.'],
+            ['q' => 'Kann ich eigene Nameserver verwenden?', 'a' => 'Ab dem Business-Reseller-Paket ist der Einsatz eigener Nameserver möglich. Im Pro-Paket sind sie inklusive.'],
+            ['q' => 'Gibt es eine WHMCS-Integration?', 'a' => 'Im Pro-Paket kann eine WHMCS-Anbindung eingerichtet werden. Sprich uns dazu gerne direkt an.'],
+            ['q' => 'Kann ich das Paket jederzeit wechseln?', 'a' => 'Ja, du kannst jederzeit auf ein größeres Paket upgraden. Ein Downgrade ist zum Ende des Monats möglich.'],
+        ]); ?>
     </div>
 </section>
 
-<!-- CTA -->
-<section class="py-16 bg-gradient-to-r from-blue-700 to-indigo-800 text-white text-center">
-    <div class="max-w-2xl mx-auto px-4">
-        <h2 class="text-3xl font-extrabold mb-4" data-reveal>Dein Reseller-Account – in 24 Stunden aktiv.</h2>
-        <p class="text-blue-100 text-lg mb-8" data-reveal data-reveal-delay="0.1">Anfragen, freischalten, loslegen. Wir richten alles ein – du kümmerst dich um deine Kunden.</p>
-        <a href="mailto:<?= SITE_EMAIL ?>?subject=Webspace+Reselling+Anfrage"
-           class="rs-mag inline-flex items-center gap-2 px-8 py-4 bg-white text-blue-700 font-bold rounded-xl shadow-xl text-lg" data-reveal data-reveal-delay="0.2">
-            <i class="fas fa-paper-plane"></i> Jetzt anfragen
-        </a>
-    </div>
-</section>
+<?php echo ds_cta_band('Dein Reseller-Account – in 24 Stunden aktiv.', 'Anfragen, freischalten, loslegen. Wir richten alles ein – du kümmerst dich um deine Kunden.', [
+    ['label' => 'Jetzt anfragen', 'href' => 'mailto:' . SITE_EMAIL . '?subject=Webspace+Reselling+Anfrage', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
+]); ?>
+
 
 <style>
 [data-reveal]{opacity:0;transform:translateY(30px);transition:opacity .6s ease,transform .6s ease;}

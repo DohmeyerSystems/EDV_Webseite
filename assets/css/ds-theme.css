@@ -155,3 +155,42 @@ a.ds-card:hover { border-color: #C9D2E0; box-shadow: 0 18px 40px -22px rgba(14,2
     [data-reveal] { opacity: 1; transform: none; transition: none; }
     html { scroll-behavior: auto; }
 }
+
+/* FAQ (details/summary) */
+.ds-faq summary::-webkit-details-marker { display: none; }
+.ds-faq[open] { border-color: #C9D2E0; }
+
+/* --------------------------------------------------------------------------
+   Formulare (Login, Registrierung, Bestellung …)
+   -------------------------------------------------------------------------- */
+.ds-auth h2, .ds-form h2 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+.ds-auth label.sr-only {
+    position: static; width: auto; height: auto; margin: 0 0 6px; padding: 0;
+    clip: auto; overflow: visible; white-space: normal;
+    display: block; font-size: 14px; font-weight: 600; color: var(--ds-ink);
+}
+.ds-auth .-space-y-px > * + * { margin-top: 14px !important; }
+.ds-auth .shadow-sm { box-shadow: none !important; }
+.ds-auth input[type="email"], .ds-auth input[type="password"], .ds-auth input[type="text"], .ds-auth input[type="tel"],
+.ds-auth select, .ds-auth textarea,
+.ds-form input[type="email"], .ds-form input[type="password"], .ds-form input[type="text"], .ds-form input[type="tel"],
+.ds-form input[type="number"], .ds-form select, .ds-form textarea {
+    border: 1px solid #C9D2E0 !important;
+    border-radius: 8px !important;
+    background: #FFFFFF;
+    min-height: 46px;
+    font-size: 15px !important;
+    color: var(--ds-ink);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.ds-auth input:focus, .ds-auth select:focus, .ds-auth textarea:focus,
+.ds-form input:focus, .ds-form select:focus, .ds-form textarea:focus {
+    outline: none !important;
+    border-color: var(--ds-navy-600) !important;
+    box-shadow: 0 0 0 3px rgba(214, 179, 112, .35) !important;
+}
+.ds-auth input[type="checkbox"], .ds-form input[type="checkbox"] { accent-color: var(--ds-navy-800); }
+.ds-auth button[type="submit"], .ds-form button[type="submit"] {
+    min-height: 48px; border-radius: 8px !important; font-size: 15px !important; font-weight: 600 !important;
+}
+.ds-auth a.text-primary-600, .ds-auth a.font-medium { color: var(--ds-navy-600); text-decoration: underline; text-underline-offset: 3px; }

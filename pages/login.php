@@ -74,11 +74,11 @@ $extraHead = defined('TURNSTILE_SITE_KEY') && !empty(TURNSTILE_SITE_KEY)
 ob_start();
 ?>
 
-<div class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+<?php echo ds_auth_open('Kundenkonto', 'Willkommen zurück.'); ?>
     <?php if (defined('TURNSTILE_SITE_KEY') && !empty(TURNSTILE_SITE_KEY)): ?>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <?php endif; ?>
-    <div class="max-w-md w-full space-y-8">
+    <div class="ds-card max-w-md w-full space-y-7 p-7 md:p-9">
         <div>
             <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
                 <?php echo t('login.title'); ?>
@@ -243,7 +243,7 @@ ob_start();
             <?php endif; ?>
         </form>
     </div>
-</div>
+<?php echo ds_auth_close(); ?>
 
 <?php
 $content = ob_get_clean();

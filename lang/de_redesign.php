@@ -66,4 +66,13 @@ return [
         'why_text'    => 'Ein kleines, spezialisiertes Team aus Deutschland – kein Konzern, keine Full-Service-Agentur. Wir programmieren größtenteils seit unserer Jugend und nehmen nur Projekte an, die wir wirklich gut umsetzen können.',
         'projects_eyebrow' => 'Referenzen',
     ],
+    // Fehlende Schlüssel der Registrierung (vorher als Rohschlüssel sichtbar)
+    'register' => [
+        'address_section' => 'Rechnungsadresse',
+        'company_label' => 'Firma',
+        'street_label' => 'Straße und Hausnummer',
+        'zip_label' => 'PLZ',
+        'city_label' => 'Stadt',
+        'country_label' => 'Land',
+    ],
 ];

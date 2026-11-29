@@ -69,8 +69,8 @@ $pageDescription = 'Bestätigen Sie Ihre E-Mail-Adresse um Ihr Konto zu aktivier
 ob_start();
 ?>
 
-<div class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-md w-full space-y-8">
+<?php echo ds_auth_open('Kundenkonto', 'Fast geschafft.'); ?>
+    <div class="ds-card max-w-md w-full space-y-7 p-7 md:p-9">
         <div>
             <div class="text-center">
                 <?php if ($success): ?>
@@ -151,7 +151,7 @@ ob_start();
             <?php endif; ?>
         </div>
     </div>
-</div>
+<?php echo ds_auth_close(); ?>
 
 <?php
 $content = ob_get_clean();

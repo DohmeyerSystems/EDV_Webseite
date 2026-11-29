@@ -50,212 +50,117 @@ $colorMap = [
     'orange' => ['gradient' => 'from-orange-500 to-orange-600', 'badge' => 'bg-orange-100 text-orange-700', 'price' => 'text-orange-600', 'border' => 'border-orange-500', 'btn' => 'from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700'],
 ];
 
+$hideFooterCta = true; // eigenes Schluss-Band
+
 ob_start();
 ?>
 
-<!-- Hero -->
-<section class="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white py-20 relative overflow-hidden">
-    <canvas id="wsCanvas" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;"></canvas>
-    <div class="ws-blob" style="width:280px;height:280px;top:10%;left:8%;background:radial-gradient(circle,rgba(96,165,250,.55),transparent 70%);animation-delay:0s;"></div>
-    <div class="ws-blob" style="width:380px;height:380px;bottom:5%;right:6%;background:radial-gradient(circle,rgba(99,102,241,.45),transparent 70%);animation-delay:-5s;"></div>
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative text-center" style="z-index:2;">
-        <div class="inline-flex items-center gap-2 bg-blue-500/20 border border-blue-400/30 rounded-full px-4 py-2 text-sm text-blue-200 mb-6">
-            <i class="fas fa-server"></i> Managed Webspace – Plesk Obsidian, Rechenzentrum Deutschland
-        </div>
-        <h1 class="text-4xl md:text-6xl font-extrabold mb-6 leading-tight">
-            Webspace,<br>
-            <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 to-indigo-300">der einfach läuft.</span>
-        </h1>
+<?php
+$wsRows = '';
+foreach ([['meinshop.de', 'SSL aktiv'], ['blog.meinshop.de', 'SSL aktiv'], ['mail.meinshop.de', '3 Postfächer']] as [$d, $s]) {
+    $wsRows .= '<div class="flex items-center justify-between gap-3 px-4 py-3" style="border-top:1px solid rgba(255,255,255,.06)">'
+        . '<span class="flex items-center gap-3 min-w-0"><i class="fas fa-globe" style="color:#7D8DA8"></i><span class="font-mono text-sm truncate" style="color:#DCE3EE">' . $d . '</span></span>'
+        . '<span class="text-xs px-2 py-1 rounded-md flex-shrink-0" style="background:rgba(74,222,128,.12);color:#86EFAC">' . $s . '</span></div>';
+}
+$wsAside = '<div class="relative pt-6 pb-10"><div class="rounded-[14px] overflow-hidden" style="background:#0A1424;border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">'
+    . '<div class="flex items-center justify-between px-4 py-3"><span class="text-sm font-semibold text-white">Plesk Obsidian · Domains</span><span class="text-xs" style="color:#A8B3C5">Medium-Paket</span></div>'
+    . $wsRows
+    . '<div class="grid grid-cols-3 gap-2 p-4" style="border-top:1px solid rgba(255,255,255,.06)">'
+    . '<div><div class="text-xs" style="color:#A8B3C5">Speicher</div><div class="font-display font-bold text-white">4,2 / 20 GB</div></div>'
+    . '<div><div class="text-xs" style="color:#A8B3C5">Datenbanken</div><div class="font-display font-bold text-white">2 / 5</div></div>'
+    . '<div><div class="text-xs" style="color:#A8B3C5">Backup</div><div class="font-display font-bold text-white">heute 03:00</div></div></div></div>'
+    . '<div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:#0E1A2B;box-shadow:0 16px 40px rgba(0,0,0,.35);">'
+    . '<span class="w-9 h-9 rounded-lg grid place-items-center" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-bolt"></i></span>'
+    . '<span class="flex flex-col leading-tight"><strong class="text-sm">Sofort aktiv</strong><span class="text-xs" style="color:#556274">nach Zahlung</span></span></div></div>';
 
-        <div class="flex items-center justify-center gap-2 text-xl md:text-2xl font-semibold text-blue-200 mb-6" style="min-height:2.25rem;">
-            <span>Perfekt für</span>
-            <span id="ws-tw" class="text-white font-bold"></span><span id="ws-cursor"></span>
-        </div>
+echo ds_hero([
+    'eyebrow' => 'Managed Webspace · Plesk Obsidian · Rechenzentrum Deutschland',
+    'title'   => 'Webspace, <span class="text-gold-300">der einfach läuft.</span>',
+    'text'    => 'Plesk-Vollzugang, tägliche Backups und SSL ohne Aufpreis – ab dem ersten Tag. Kein Support-Ticket, kein Warten auf Freischaltung.',
+    'buttons' => [
+        ['label' => 'Paket wählen', 'href' => '#pakete', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
+        ['label' => 'Häufige Fragen', 'href' => '#faq', 'variant' => 'ghost-dark'],
+    ],
+    'chips' => [
+        ['icon' => 'fas fa-lock', 'label' => 'SSL inklusive'],
+        ['icon' => 'fas fa-hard-drive', 'label' => 'NVMe-SSD'],
+        ['icon' => 'fas fa-rotate', 'label' => 'Tägliche Backups'],
+    ],
+    'aside' => $wsAside,
+]);
+?>
 
-        <p class="text-xl text-blue-100 max-w-2xl mx-auto mb-10">
-            Plesk-Vollzugang, tägliche Backups und SSL ohne Aufpreis – ab dem ersten Tag. Kein Support-Ticket, kein Warten auf Freischaltung.
-        </p>
-        <a href="#pakete"
-           class="ws-mag inline-flex items-center gap-2 px-8 py-4 bg-white text-blue-900 font-bold rounded-xl shadow-xl text-lg">
-            <i class="fas fa-rocket"></i> Jetzt Paket wählen
-        </a>
-    </div>
-
-    <div class="ws-scroll-indicator">
-        <span></span><span></span><span></span>
-    </div>
-</section>
-
-<!-- Features -->
-<section class="py-14 bg-white">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            <?php foreach ([
-                ['fas fa-shield-alt',  'text-green-500', 'SSL inklusive',       'Kostenloses Let\'s Encrypt SSL'],
-                ['fas fa-tachometer-alt','text-blue-500', 'SSD Speicher',        'Schnelle NVMe SSD'],
-                ['fas fa-headset',     'text-purple-500','Deutscher Support',    'Support auf Deutsch'],
-                ['fas fa-sync-alt',    'text-orange-500','Tägl. Backups',        '7 Tage Backup-History'],
-            ] as $fi => [$icon, $color, $title, $sub]): ?>
-            <div class="p-5 rounded-2xl bg-gray-50" data-reveal data-reveal-delay="<?= $fi * 0.1 ?>">
-                <i class="<?= $icon ?> text-3xl <?= $color ?> mb-3 block"></i>
-                <div class="font-bold text-gray-900"><?= $title ?></div>
-                <div class="text-sm text-gray-500 mt-1"><?= $sub ?></div>
-            </div>
-            <?php endforeach; ?>
-        </div>
+<!-- Vorteile -->
+<section class="py-16 md:py-20">
+    <div class="ds-container">
+        <?php echo ds_section_head('Inklusive', 'Alles drin, was eine Website braucht.', 'Ohne Aufpreis in jedem Paket – vom ersten Tag an.'); ?>
+        <?php echo ds_feature_grid([
+            ['icon' => 'fa-shield-halved', 'title' => 'SSL inklusive', 'text' => 'Kostenloses Let&#39;s-Encrypt-Zertifikat für jede Domain, automatisch verlängert.'],
+            ['icon' => 'fa-gauge-high', 'title' => 'NVMe-SSD-Speicher', 'text' => 'Schnelle Ladezeiten für Website, Shop und Datenbank.'],
+            ['icon' => 'fa-headset', 'title' => 'Deutscher Support', 'text' => 'Direkter Kontakt auf Deutsch – ohne Callcenter.'],
+            ['icon' => 'fa-rotate', 'title' => 'Tägliche Backups', 'text' => '7 Tage Backup-Historie, damit nichts verloren geht.'],
+        ], 240); ?>
     </div>
 </section>
 
-<!-- Counter Strip -->
-<section class="py-16 bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900 text-white">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            <div data-reveal>
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="ws-counter" data-target="100" data-suffix="+">100+</span>
-                </div>
-                <div class="text-blue-200 font-medium">Webspaces aktiv</div>
-            </div>
-            <div data-reveal data-reveal-delay="0.1">
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="ws-counter" data-target="99" data-suffix=".9%">99.9%</span>
-                </div>
-                <div class="text-blue-200 font-medium">Uptime</div>
-            </div>
-            <div data-reveal data-reveal-delay="0.2">
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="ws-counter" data-target="24" data-suffix="/7">24/7</span>
-                </div>
-                <div class="text-blue-200 font-medium">Support</div>
-            </div>
-            <div data-reveal data-reveal-delay="0.3">
-                <div class="text-5xl font-extrabold mb-1">
-                    <span class="ws-counter" data-target="7" data-suffix=" Tage">7 Tage</span>
-                </div>
-                <div class="text-blue-200 font-medium">Backup-History</div>
-            </div>
-        </div>
-    </div>
-</section>
+<?php echo ds_stats([
+    ['value' => '100+', 'label' => 'Webspaces aktiv'],
+    ['value' => '99,9 %', 'label' => 'Uptime'],
+    ['value' => '24/7', 'label' => 'Support'],
+    ['value' => '7 Tage', 'label' => 'Backup-Historie'],
+]); ?>
 
 <!-- Pakete -->
-<section id="pakete" class="py-16 bg-gray-50">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12" data-reveal>
-            <h2 class="text-3xl font-extrabold text-gray-900 mb-3">Wähle dein Paket</h2>
-            <p class="text-gray-500 text-lg">Bezahlst du heute, bist du heute online. Monatlich kündbar, keine versteckten Kosten.</p>
+<section id="pakete" class="py-16 md:py-24 bg-white" style="border-bottom:1px solid #E1E6EE;">
+    <div class="ds-container">
+        <?php echo ds_section_head('Pakete', 'Wähle dein Paket', 'Bezahlst du heute, bist du heute online. Monatlich kündbar, keine versteckten Kosten.', true); ?>
+        <div class="grid gap-6 items-stretch max-w-5xl mx-auto" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));">
+            <?php foreach ($packages as $pkg):
+                $href = isLoggedIn() ? '/dashboard/webspaces/order?package=' . $pkg['slug'] : '/register?redirect=/dashboard/webspaces/order?package=' . $pkg['slug'];
+                echo ds_price_card([
+                    'name'     => $pkg['name'],
+                    'price'    => $pkg['price'],
+                    'unit'     => '/ Monat inkl. MwSt.',
+                    'featured' => $pkg['popular'],
+                    'badge'    => $pkg['popular'] ? 'Beliebtestes Paket' : '',
+                    'specs'    => [[$pkg['storage_gb'] . ' GB', 'SSD'], [$pkg['domains'], 'Domains'], [$pkg['databases'], 'Datenbanken']],
+                    'features' => [
+                        ($pkg['subdomains'] < 0 ? 'Unbegrenzte' : $pkg['subdomains']) . ' Subdomains',
+                        $pkg['email_accounts'] . ' E-Mail-Konto' . ($pkg['email_accounts'] > 1 ? 's' : ''),
+                        $pkg['ftp_users'] . ' FTP-Benutzer',
+                        'SSL-Zertifikat inklusive',
+                        'Plesk-Obsidian-Zugang',
+                    ],
+                    'cta'      => ['label' => 'Jetzt bestellen', 'href' => $href],
+                ]);
+            endforeach; ?>
         </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <?php foreach ($packages as $pi => $pkg):
-                $col = $colorMap[$pkg['color']];
-            ?>
-            <div class="relative bg-white rounded-2xl shadow-lg border-2 <?= $pkg['popular'] ? 'border-purple-500 scale-105' : 'border-gray-100' ?> flex flex-col overflow-hidden transition-transform hover:-translate-y-1 hover:shadow-xl duration-200 ws-shine" data-reveal data-reveal-delay="<?= $pi * 0.1 ?>">
-                <?php if ($pkg['popular']): ?>
-                <div class="bg-gradient-to-r from-purple-600 to-purple-700 text-white text-xs font-bold text-center py-2 tracking-widest uppercase">
-                    ⭐ Beliebtestes Paket
-                </div>
-                <?php endif; ?>
-
-                <div class="p-7 flex-1">
-                    <h3 class="text-2xl font-extrabold text-gray-900 mb-1"><?= $pkg['name'] ?></h3>
-                    <div class="text-4xl font-extrabold <?= $col['price'] ?> mb-1">
-                        <?= number_format($pkg['price'], 2, ',', '.') ?> €
-                    </div>
-                    <div class="text-sm text-gray-400 mb-6">pro Monat, inkl. MwSt.</div>
-
-                    <ul class="space-y-3 mb-8">
-                        <?php foreach ([
-                            ['fas fa-hdd',      $pkg['storage_gb'] . ' GB SSD Speicher'],
-                            ['fas fa-globe',    $pkg['domains'] . ' Domains'],
-                            ['fas fa-sitemap',  ($pkg['subdomains'] < 0 ? 'Unbegrenzt' : $pkg['subdomains']) . ' Subdomains'],
-                            ['fas fa-database', $pkg['databases'] . ' Datenbank' . ($pkg['databases'] > 1 ? 'en' : '')],
-                            ['fas fa-envelope', $pkg['email_accounts'] . ' E-Mail-Konto' . ($pkg['email_accounts'] > 1 ? 's' : '')],
-                            ['fas fa-user',     $pkg['ftp_users'] . ' FTP-Benutzer'],
-                        ] as [$icon, $label]): ?>
-                        <li class="flex items-center gap-3 text-sm text-gray-700">
-                            <span class="w-5 h-5 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
-                                <i class="fas fa-check text-green-600 text-xs"></i>
-                            </span>
-                            <?= $label ?>
-                        </li>
-                        <?php endforeach; ?>
-                        <li class="flex items-center gap-3 text-sm text-gray-700">
-                            <span class="w-5 h-5 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
-                                <i class="fas fa-check text-green-600 text-xs"></i>
-                            </span>
-                            SSL-Zertifikat inklusive
-                        </li>
-                        <li class="flex items-center gap-3 text-sm text-gray-700">
-                            <span class="w-5 h-5 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
-                                <i class="fas fa-check text-green-600 text-xs"></i>
-                            </span>
-                            Plesk Obsidian Zugang
-                        </li>
-                    </ul>
-
-                    <?php if (isLoggedIn()): ?>
-                    <a href="/dashboard/webspaces/order?package=<?= $pkg['slug'] ?>"
-                       class="block w-full py-3 text-center bg-gradient-to-r <?= $col['btn'] ?> text-white font-bold rounded-xl transition-all shadow-md text-sm">
-                        <i class="fas fa-shopping-cart mr-2"></i>Jetzt bestellen
-                    </a>
-                    <?php else: ?>
-                    <a href="/register?redirect=/dashboard/webspaces/order?package=<?= $pkg['slug'] ?>"
-                       class="block w-full py-3 text-center bg-gradient-to-r <?= $col['btn'] ?> text-white font-bold rounded-xl transition-all shadow-md text-sm">
-                        <i class="fas fa-user-plus mr-2"></i>Jetzt bestellen
-                    </a>
-                    <?php endif; ?>
-                </div>
-            </div>
-            <?php endforeach; ?>
-        </div>
-
-        <p class="text-center text-sm text-gray-400 mt-8">
-            <i class="fas fa-lock mr-1"></i>Sichere Zahlung über Mollie &nbsp;·&nbsp;
-            <i class="fas fa-sync-alt mr-1"></i>Monatlich kündbar &nbsp;·&nbsp;
-            <i class="fas fa-headset mr-1"></i>Support auf Deutsch
+        <p class="text-center text-sm mt-8" style="color:#556274">
+            <i class="fas fa-lock mr-1" aria-hidden="true"></i>Sichere Zahlung über Mollie &nbsp;·&nbsp;
+            <i class="fas fa-rotate mr-1" aria-hidden="true"></i>Monatlich kündbar &nbsp;·&nbsp;
+            <i class="fas fa-headset mr-1" aria-hidden="true"></i>Support auf Deutsch
         </p>
     </div>
 </section>
 
 <!-- FAQ -->
-<section class="py-16 bg-white">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 class="text-3xl font-extrabold text-gray-900 text-center mb-10" data-reveal>Häufige Fragen</h2>
-        <div class="space-y-4" id="faq">
-            <?php foreach ([
-                ['Wie schnell ist mein Webspace aktiv?', 'Dein Webspace wird vollautomatisch direkt nach erfolgreicher Zahlung eingerichtet. Du erhältst deine Zugangsdaten sofort im Dashboard.'],
-                ['Kann ich meinen Webspace kündigen?', 'Ja, du kannst jederzeit monatlich kündigen. Dein Webspace bleibt bis zum Ende des bezahlten Monats aktiv.'],
-                ['Brauche ich eine eigene Domain?', 'Nein – du kannst eine kostenlose Subdomain unter dohmeyer-systems.de nutzen, z.B. meinshop.dohmeyer-systems.de. Eigene Domains sind natürlich auch möglich.'],
-                ['Was ist Plesk Obsidian?', 'Plesk Obsidian ist ein professionelles Hosting-Control-Panel. Du kannst damit Domains, E-Mails, Datenbanken und FTP-Zugänge einfach selbst verwalten.'],
-                ['Gibt es automatische Backups?', 'Ja, wir erstellen täglich Backups mit einer 7-tägigen Aufbewahrungszeit.'],
-            ] as $i => [$q, $a]): ?>
-            <div class="border border-gray-200 rounded-xl overflow-hidden" data-reveal data-reveal-delay="<?= $i * 0.08 ?>">
-                <button onclick="toggleFaq(<?= $i ?>)"
-                        class="w-full flex items-center justify-between px-6 py-4 text-left font-semibold text-gray-900 hover:bg-gray-50 transition-colors">
-                    <?= $q ?>
-                    <i class="fas fa-chevron-down text-gray-400 transition-transform duration-200" id="faq-chevron-<?= $i ?>"></i>
-                </button>
-                <div id="faq-<?= $i ?>" class="hidden px-6 pb-4 text-gray-600 text-sm leading-relaxed">
-                    <?= $a ?>
-                </div>
-            </div>
-            <?php endforeach; ?>
-        </div>
+<section id="faq" class="py-16 md:py-24">
+    <div class="ds-container">
+        <?php echo ds_section_head('FAQ', 'Häufige Fragen', '', true); ?>
+        <?php echo ds_faq([
+            ['q' => 'Wie schnell ist mein Webspace aktiv?', 'a' => 'Dein Webspace wird vollautomatisch direkt nach erfolgreicher Zahlung eingerichtet. Du erhältst deine Zugangsdaten sofort im Dashboard.'],
+            ['q' => 'Kann ich meinen Webspace kündigen?', 'a' => 'Ja, du kannst jederzeit monatlich kündigen. Dein Webspace bleibt bis zum Ende des bezahlten Monats aktiv.'],
+            ['q' => 'Brauche ich eine eigene Domain?', 'a' => 'Nein – du kannst eine kostenlose Subdomain unter dohmeyer-systems.de nutzen, z. B. meinshop.dohmeyer-systems.de. Eigene Domains sind natürlich auch möglich.'],
+            ['q' => 'Was ist Plesk Obsidian?', 'a' => 'Plesk Obsidian ist ein professionelles Hosting-Control-Panel. Du kannst damit Domains, E-Mails, Datenbanken und FTP-Zugänge einfach selbst verwalten.'],
+            ['q' => 'Gibt es automatische Backups?', 'a' => 'Ja, wir erstellen täglich Backups mit einer 7-tägigen Aufbewahrungszeit.'],
+        ]); ?>
     </div>
 </section>
 
-<!-- CTA -->
-<section class="py-16 bg-gradient-to-r from-blue-600 to-indigo-700 text-white text-center">
-    <div class="max-w-2xl mx-auto px-4">
-        <h2 class="text-3xl font-extrabold mb-4" data-reveal>Webspace in Minuten – nicht Tagen.</h2>
-        <p class="text-blue-100 text-lg mb-8" data-reveal data-reveal-delay="0.1">Paket wählen, bezahlen, loslegen. Kein Warten auf manuelle Freischaltung.</p>
-        <a href="#pakete"
-           class="ws-mag inline-flex items-center gap-2 px-8 py-4 bg-white text-blue-700 font-bold rounded-xl shadow-xl text-lg" data-reveal data-reveal-delay="0.2">
-            <i class="fas fa-rocket"></i> Paket wählen
-        </a>
-    </div>
-</section>
+<?php echo ds_cta_band('Webspace in Minuten – nicht Tagen.', 'Paket wählen, bezahlen, loslegen. Kein Warten auf manuelle Freischaltung.', [
+    ['label' => 'Paket wählen', 'href' => '#pakete', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
+]); ?>
+
 
 <style>
 [data-reveal]{opacity:0;transform:translateY(30px);transition:opacity .6s ease,transform .6s ease;}

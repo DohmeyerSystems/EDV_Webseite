@@ -1086,4 +1086,6 @@ class BannerService
     }
 }
 }
+// Design-Bausteine (Redesign Navy & Gold)
+require_once __DIR__ . '/ds-components.php';
 ?>
