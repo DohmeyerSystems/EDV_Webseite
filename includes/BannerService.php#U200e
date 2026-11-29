@@ -1,0 +1,134 @@
+<?php
+/**
+ * BannerService – Manage site-wide announcement banners.
+ *
+ * Banner types : info | warning | alert | success
+ * Visibility   : all | public | dashboard | admin
+ */
+class BannerService
+{
+    private PDO $pdo;
+
+    public function __construct(PDO $pdo)
+    {
+        $this->pdo = $pdo;
+        $this->ensureTable();
+    }
+
+    // ── Auto-create table (idempotent) ────────────────────────────────────────
+    private function ensureTable(): void
+    {
+        $this->pdo->exec("CREATE TABLE IF NOT EXISTS `site_banners` (
+            `id`          INT AUTO_INCREMENT PRIMARY KEY,
+            `type`        ENUM('info','warning','alert','success') NOT NULL DEFAULT 'info',
+            `message`     TEXT NOT NULL,
+            `is_active`   TINYINT(1) NOT NULL DEFAULT 1,
+            `show_on`     ENUM('all','public','dashboard','admin') NOT NULL DEFAULT 'all',
+            `dismissible` TINYINT(1) NOT NULL DEFAULT 1,
+            `expires_at`  TIMESTAMP NULL,
+            `created_by`  VARCHAR(255) NULL,
+            `created_at`  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            `updated_at`  TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            INDEX `idx_is_active` (`is_active`),
+            INDEX `idx_show_on`   (`show_on`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    }
+
+    // ── Get active banners for a given context ────────────────────────────────
+    // $context: 'public' | 'dashboard' | 'admin'
+    public function getActive(string $context): array
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT id, type, message, dismissible
+            FROM site_banners
+            WHERE is_active = 1
+              AND (show_on = 'all' OR show_on = ?)
+              AND (expires_at IS NULL OR expires_at > NOW())
+            ORDER BY created_at DESC
+        ");
+        $stmt->execute([$context]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // ── Admin: list all banners ───────────────────────────────────────────────
+    public function getAll(): array
+    {
+        return $this->pdo->query("
+            SELECT * FROM site_banners ORDER BY created_at DESC
+        ")->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // ── Admin: create banner ──────────────────────────────────────────────────
+    public function create(array $data, string $createdBy): array
+    {
+        if (empty($data['message'])) {
+            return ['success' => false, 'error' => 'Nachricht darf nicht leer sein'];
+        }
+
+        $type        = in_array($data['type'] ?? '', ['info','warning','alert','success'])
+                       ? $data['type'] : 'info';
+        $showOn      = in_array($data['show_on'] ?? '', ['all','public','dashboard','admin'])
+                       ? $data['show_on'] : 'all';
+        $dismissible = isset($data['dismissible']) ? (int)(bool)$data['dismissible'] : 1;
+        $isActive    = isset($data['is_active'])   ? (int)(bool)$data['is_active']   : 1;
+        $expiresAt   = !empty($data['expires_at'])  ? $data['expires_at']  : null;
+
+        $stmt = $this->pdo->prepare("
+            INSERT INTO site_banners (type, message, is_active, show_on, dismissible, expires_at, created_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        ");
+        $stmt->execute([$type, trim($data['message']), $isActive, $showOn, $dismissible, $expiresAt, $createdBy]);
+
+        return ['success' => true, 'id' => (int)$this->pdo->lastInsertId()];
+    }
+
+    // ── Admin: update banner ──────────────────────────────────────────────────
+    public function update(int $id, array $data): array
+    {
+        $allowed = ['type','message','is_active','show_on','dismissible','expires_at'];
+        $sets    = [];
+        $params  = [];
+
+        foreach ($allowed as $field) {
+            if (!array_key_exists($field, $data)) continue;
+
+            if ($field === 'type' && !in_array($data[$field], ['info','warning','alert','success'])) continue;
+            if ($field === 'show_on' && !in_array($data[$field], ['all','public','dashboard','admin'])) continue;
+
+            $sets[]   = "`$field` = ?";
+            $params[] = in_array($field, ['is_active','dismissible'])
+                        ? (int)(bool)$data[$field]
+                        : ($data[$field] ?: null);
+        }
+
+        if (empty($sets)) return ['success' => false, 'error' => 'Keine Felder zum Aktualisieren'];
+
+        $params[] = $id;
+        $this->pdo->prepare("UPDATE site_banners SET " . implode(', ', $sets) . " WHERE id = ?")
+                  ->execute($params);
+
+        return ['success' => true];
+    }
+
+    // ── Admin: toggle active state ────────────────────────────────────────────
+    public function toggle(int $id): array
+    {
+        $this->pdo->prepare("UPDATE site_banners SET is_active = NOT is_active WHERE id = ?")
+                  ->execute([$id]);
+        return ['success' => true];
+    }
+
+    // ── Admin: delete banner ──────────────────────────────────────────────────
+    public function delete(int $id): void
+    {
+        $this->pdo->prepare("DELETE FROM site_banners WHERE id = ?")->execute([$id]);
+    }
+
+    // ── Get single banner ─────────────────────────────────────────────────────
+    public function getById(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare("SELECT * FROM site_banners WHERE id = ?");
+        $stmt->execute([$id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+}

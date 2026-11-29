@@ -1,0 +1,78 @@
+<?php
+/**
+ * German Language File – Webspace Page (supplemental)
+ */
+
+return [
+    'webspace' => [
+        'page_description'      => 'Zuverlässiges Webspace Hosting mit Plesk – Starter, Medium oder Business. Jetzt bestellen und sofort loslegen.',
+
+        // Hero
+        'hero_badge'            => 'Managed Webspace – Plesk Obsidian, Rechenzentrum Deutschland',
+        'hero_h1_line1'         => 'Webspace,',
+        'hero_h1_line2'         => 'der einfach läuft.',
+        'hero_tw_prefix'        => 'Perfekt für',
+        'hero_desc'             => 'Plesk-Vollzugang, tägliche Backups und SSL ohne Aufpreis – ab dem ersten Tag. Kein Support-Ticket, kein Warten auf Freischaltung.',
+        'hero_cta'              => 'Jetzt Paket wählen',
+
+        // Features strip
+        'feat_ssl_title'        => 'SSL inklusive',
+        'feat_ssl_sub'          => 'Kostenloses Let\'s Encrypt SSL',
+        'feat_ssd_title'        => 'SSD Speicher',
+        'feat_ssd_sub'          => 'Schnelle NVMe SSD',
+        'feat_support_title'    => 'Deutscher Support',
+        'feat_support_sub'      => 'Support auf Deutsch',
+        'feat_backup_title'     => 'Tägl. Backups',
+        'feat_backup_sub'       => '7 Tage Backup-History',
+
+        // Counter strip
+        'counter_webspaces'     => 'Webspaces aktiv',
+        'counter_uptime'        => 'Uptime',
+        'counter_support'       => 'Support',
+        'counter_backup'        => 'Backup-History',
+        'counter_days_suffix'   => ' Tage',
+
+        // Packages section
+        'packages_h2'           => 'Wähle dein Paket',
+        'packages_sub'          => 'Bezahlst du heute, bist du heute online. Monatlich kündbar, keine versteckten Kosten.',
+        'popular_badge'         => '⭐ Beliebtestes Paket',
+        'price_per_month'       => 'pro Monat, inkl. MwSt.',
+
+        // Package feature labels
+        'pkg_storage'           => ' GB SSD Speicher',
+        'pkg_domains'           => ' Domains',
+        'pkg_subdomains'        => ' Subdomains',
+        'pkg_unlimited'         => 'Unbegrenzt',
+        'pkg_database'          => ' Datenbank',
+        'pkg_databases'         => ' Datenbanken',
+        'pkg_email'             => ' E-Mail-Konto',
+        'pkg_emails'            => ' E-Mail-Kontos',
+        'pkg_ftp'               => ' FTP-Benutzer',
+        'pkg_ssl'               => 'SSL-Zertifikat inklusive',
+        'pkg_plesk'             => 'Plesk Obsidian Zugang',
+        'pkg_order'             => 'Jetzt bestellen',
+
+        // Footer strip
+        'footer_payment'        => 'Sichere Zahlung über Mollie',
+        'footer_cancel'         => 'Monatlich kündbar',
+        'footer_support'        => 'Support auf Deutsch',
+
+        // FAQ
+        'faq_h2'                => 'Häufige Fragen',
+        'faq_1_q'               => 'Wie schnell ist mein Webspace aktiv?',
+        'faq_1_a'               => 'Dein Webspace wird vollautomatisch direkt nach erfolgreicher Zahlung eingerichtet. Du erhältst deine Zugangsdaten sofort im Dashboard.',
+        'faq_2_q'               => 'Kann ich meinen Webspace kündigen?',
+        'faq_2_a'               => 'Ja, du kannst jederzeit monatlich kündigen. Dein Webspace bleibt bis zum Ende des bezahlten Monats aktiv.',
+        'faq_3_q'               => 'Brauche ich eine eigene Domain?',
+        'faq_3_a'               => 'Nein – du kannst eine kostenlose Subdomain unter dohmeyer-systems.de nutzen, z.B. meinshop.dohmeyer-systems.de. Eigene Domains sind natürlich auch möglich.',
+        'faq_4_q'               => 'Was ist Plesk Obsidian?',
+        'faq_4_a'               => 'Plesk Obsidian ist ein professionelles Hosting-Control-Panel. Du kannst damit Domains, E-Mails, Datenbanken und FTP-Zugänge einfach selbst verwalten.',
+        'faq_5_q'               => 'Gibt es automatische Backups?',
+        'faq_5_a'               => 'Ja, wir erstellen täglich Backups mit einer 7-tägigen Aufbewahrungszeit.',
+
+        // CTA
+        'cta_h2'                => 'Webspace in Minuten – nicht Tagen.',
+        'cta_desc'              => 'Paket wählen, bezahlen, loslegen. Kein Warten auf manuelle Freischaltung.',
+        'cta_btn'               => 'Paket wählen',
+    ],
+];
