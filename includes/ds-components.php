@@ -88,7 +88,7 @@ function ds_stats(array $items): string
 {
     $html = '<section aria-label="Kennzahlen" class="ds-waves text-white" style="background:#0F1D33;"><div class="ds-container py-10 grid gap-7" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">';
     foreach ($items as $it) {
-        $html .= '<div class="flex items-center gap-4"><strong class="font-display font-extrabold text-4xl" style="color:#E2C487">' . $it['value'] . '</strong>'
+        $html .= '<div class="flex items-center gap-4"><strong class="font-display font-extrabold text-3xl xl:text-4xl whitespace-nowrap" style="color:#E2C487">' . $it['value'] . '</strong>'
             . '<span class="text-sm leading-snug" style="color:#C9D2E0">' . $it['label'] . '</span></div>';
     }
     return $html . '</div></section>';
