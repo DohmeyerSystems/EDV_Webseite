@@ -6,6 +6,7 @@
     <title><?php echo $pageTitle ?? getPageTitle(); ?></title>
     <meta name="description" content="<?php echo $pageDescription ?? 'Professionelle Webentwicklung und Minecraft Java Plugin Development von Dohmeyer Systems. Individuelle Lösungen für Ihre digitalen Projekte.'; ?>">
     <meta name="theme-color" content="#0A1424">
+    <script>document.documentElement.classList.add('js');</script>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/brand/favicon-32.png">
     <link rel="apple-touch-icon" href="/assets/images/brand/apple-touch-icon.png">
@@ -484,6 +485,29 @@
     <?php if (isset($additionalScripts)): ?>
         <?php echo $additionalScripts; ?>
     <?php endif; ?>
+
+    <!-- Einblend-Animation für alle Elemente mit data-reveal (seitenübergreifend) -->
+    <script>
+    (function () {
+        var els = document.querySelectorAll('[data-reveal]:not(.revealed)');
+        if (!els.length) return;
+        if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            els.forEach(function (el) { el.classList.add('revealed'); });
+            return;
+        }
+        var obs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                var delay = parseFloat(entry.target.dataset.revealDelay || 0) * 1000;
+                setTimeout(function () { entry.target.classList.add('revealed'); }, delay);
+                obs.unobserve(entry.target);
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+        els.forEach(function (el) { obs.observe(el); });
+        // Sicherheitsnetz: nach 3 s alles sichtbar machen, falls ein Element nie ausgelöst wird
+        setTimeout(function () { els.forEach(function (el) { el.classList.add('revealed'); }); }, 3000);
+    })();
+    </script>
 
     <!-- Custom Modals JavaScript -->
     <script src="/assets/js/custom-modals.js"></script>
