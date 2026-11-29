@@ -211,25 +211,25 @@ ob_start();
         <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <div data-reveal>
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="sv-counter" data-target="50" data-suffix="+">0</span>
+                    <span class="sv-counter" data-target="50" data-suffix="+">50+</span>
                 </div>
                 <div class="text-primary-200 font-medium">Projekte geliefert</div>
             </div>
             <div data-reveal data-reveal-delay="0.1">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="sv-counter" data-target="30" data-suffix="+">0</span>
+                    <span class="sv-counter" data-target="30" data-suffix="+">30+</span>
                 </div>
                 <div class="text-primary-200 font-medium">Stammkunden</div>
             </div>
             <div data-reveal data-reveal-delay="0.2">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="sv-counter" data-target="12" data-suffix="">0</span>
+                    <span class="sv-counter" data-target="12" data-suffix="">12</span>
                 </div>
                 <div class="text-primary-200 font-medium">Technologien im Einsatz</div>
             </div>
             <div data-reveal data-reveal-delay="0.3">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="sv-counter" data-target="24" data-suffix="/7">0</span>
+                    <span class="sv-counter" data-target="24" data-suffix="/7">24/7</span>
                 </div>
                 <div class="text-primary-200 font-medium">Erreichbar</div>
             </div>

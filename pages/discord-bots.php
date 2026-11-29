@@ -156,25 +156,25 @@ ob_start();
         <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <div data-reveal>
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="db-counter" data-target="50" data-suffix="+">0</span>
+                    <span class="db-counter" data-target="50" data-suffix="+">50+</span>
                 </div>
                 <div class="text-indigo-200 font-medium"><?php echo t('discord_bots.counter_bots'); ?></div>
             </div>
             <div data-reveal data-reveal-delay="0.1">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="db-counter" data-target="3" data-suffix="">0</span>
+                    <span class="db-counter" data-target="3" data-suffix="">3</span>
                 </div>
                 <div class="text-indigo-200 font-medium"><?php echo t('discord_bots.counter_languages'); ?></div>
             </div>
             <div data-reveal data-reveal-delay="0.2">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="db-counter" data-target="99" data-suffix=".9%">0</span>
+                    <span class="db-counter" data-target="99" data-suffix=".9%">99.9%</span>
                 </div>
                 <div class="text-indigo-200 font-medium"><?php echo t('discord_bots.counter_uptime'); ?></div>
             </div>
             <div data-reveal data-reveal-delay="0.3">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="db-counter" data-target="24" data-suffix="/7">0</span>
+                    <span class="db-counter" data-target="24" data-suffix="/7">24/7</span>
                 </div>
                 <div class="text-indigo-200 font-medium"><?php echo t('discord_bots.counter_support'); ?></div>
             </div>

@@ -1,4 +1,5 @@
 <?php
+$hideFooterCta = true; // Redesign: kein Kontakt-Band auf Formularseiten
 $orderId = $_GET['order'] ?? '';
 $invoiceId = $_GET['invoice'] ?? '';
 

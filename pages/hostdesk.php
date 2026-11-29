@@ -851,11 +851,11 @@ ob_start();
             </div>
 
             <!-- Center: Hosting note -->
-            <div class="flex items-center gap-3 px-5 py-3 bg-blue-50 border border-blue-100 rounded-xl text-sm text-blue-700">
+            <div class="flex items-center gap-3 max-w-full px-5 py-3 bg-blue-50 border border-blue-100 rounded-xl text-sm text-blue-700">
                 <svg class="w-5 h-5 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
                 </svg>
-                <span>Gehostet & betrieben auf der Infrastruktur von <strong>Dohmeyer Systems</strong></span>
+                <span class="min-w-0">Gehostet & betrieben auf der Infrastruktur von <strong>Dohmeyer Systems</strong></span>
             </div>
 
             <!-- Right: Link -->

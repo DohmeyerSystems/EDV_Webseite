@@ -112,25 +112,25 @@ ob_start();
         <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <div data-reveal>
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="ws-counter" data-target="100" data-suffix="+">0</span>
+                    <span class="ws-counter" data-target="100" data-suffix="+">100+</span>
                 </div>
                 <div class="text-blue-200 font-medium">Webspaces aktiv</div>
             </div>
             <div data-reveal data-reveal-delay="0.1">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="ws-counter" data-target="99" data-suffix=".9%">0</span>
+                    <span class="ws-counter" data-target="99" data-suffix=".9%">99.9%</span>
                 </div>
                 <div class="text-blue-200 font-medium">Uptime</div>
             </div>
             <div data-reveal data-reveal-delay="0.2">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="ws-counter" data-target="24" data-suffix="/7">0</span>
+                    <span class="ws-counter" data-target="24" data-suffix="/7">24/7</span>
                 </div>
                 <div class="text-blue-200 font-medium">Support</div>
             </div>
             <div data-reveal data-reveal-delay="0.3">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="ws-counter" data-target="7" data-suffix=" Tage">0</span>
+                    <span class="ws-counter" data-target="7" data-suffix=" Tage">7 Tage</span>
                 </div>
                 <div class="text-blue-200 font-medium">Backup-History</div>
             </div>

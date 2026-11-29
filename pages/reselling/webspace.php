@@ -142,25 +142,25 @@ ob_start();
         <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <div data-reveal>
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="rs-counter" data-target="10" data-suffix="+">0</span>
+                    <span class="rs-counter" data-target="10" data-suffix="+">10+</span>
                 </div>
                 <div class="text-blue-200 font-medium">Reseller aktiv</div>
             </div>
             <div data-reveal data-reveal-delay="0.1">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="rs-counter" data-target="400" data-suffix=" GB">0</span>
+                    <span class="rs-counter" data-target="400" data-suffix=" GB">400 GB</span>
                 </div>
                 <div class="text-blue-200 font-medium">Max. SSD Speicher</div>
             </div>
             <div data-reveal data-reveal-delay="0.2">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="rs-counter" data-target="99" data-suffix=".9%">0</span>
+                    <span class="rs-counter" data-target="99" data-suffix=".9%">99.9%</span>
                 </div>
                 <div class="text-blue-200 font-medium">Uptime</div>
             </div>
             <div data-reveal data-reveal-delay="0.3">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="rs-counter" data-target="24" data-suffix="/7">0</span>
+                    <span class="rs-counter" data-target="24" data-suffix="/7">24/7</span>
                 </div>
                 <div class="text-blue-200 font-medium">Support</div>
             </div>

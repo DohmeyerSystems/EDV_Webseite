@@ -9,7 +9,7 @@
     bottom: 0;
     left: 0;
     right: 0;
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    background: #0A1424;
     color: white;
     padding: 1.5rem;
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
@@ -39,7 +39,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #fbbf24;
+    color: #E2C487;
 }
 
 .cookie-banner-text {
@@ -93,14 +93,14 @@
 }
 
 .btn-cookie-accept {
-    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-    color: white;
+    background: #D6B370;
+    color: #0E1A2B;
 }
 
 .btn-cookie-accept:hover {
-    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    background: #E2C487;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.4);
+    box-shadow: 0 4px 12px rgba(214, 179, 112, 0.35);
 }
 
 /* Cookie Settings Modal */
@@ -305,7 +305,7 @@
 }
 
 .cookie-settings-links a {
-    color: #f97316;
+    color: #8A6A2C;
     text-decoration: none;
     font-size: 0.875rem;
     font-weight: 500;
@@ -313,7 +313,7 @@
 }
 
 .cookie-settings-links a:hover {
-    color: #ea580c;
+    color: #6B5222;
     text-decoration: underline;
 }
 
@@ -361,13 +361,13 @@
 }
 
 .btn-cookie-accept-all {
-    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-    color: white;
+    background: #D6B370;
+    color: #0E1A2B;
 }
 
 .btn-cookie-accept-all:hover {
-    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
-    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.4);
+    background: #E2C487;
+    box-shadow: 0 4px 12px rgba(214, 179, 112, 0.35);
 }
 
 /* Responsive Design */

@@ -1,4 +1,5 @@
 <?php
+$hideFooterCta = true; // Redesign: kein Kontakt-Band auf Formularseiten
 if (isLoggedIn()) {
     header('Location: /dashboard');
     exit;

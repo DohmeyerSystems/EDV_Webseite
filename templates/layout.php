@@ -1,100 +1,49 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="<?php echo htmlspecialchars(getCurrentLanguage()); ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo $pageTitle ?? getPageTitle(); ?></title>
     <meta name="description" content="<?php echo $pageDescription ?? 'Professionelle Webentwicklung und Minecraft Java Plugin Development von Dohmeyer Systems. Individuelle Lösungen für Ihre digitalen Projekte.'; ?>">
-    
+    <meta name="theme-color" content="#0A1424">
+    <link rel="icon" type="image/svg+xml" href="/assets/images/ds-mark.svg">
+
+    <!-- Schriften -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: {
-                            50: '#f0f9ff',
-                            500: '#3b82f6',
-                            600: '#2563eb',
-                            700: '#1d4ed8',
-                            900: '#1e3a8a'
+        // Design "Navy & Gold": Blau-/Lila-Töne -> Navy, Gelb/Amber -> Gold.
+        // So übernehmen auch ältere Seiten automatisch das neue Farbschema.
+        (function () {
+            var navy = { 50:'#F2F5FA', 100:'#E3E9F2', 200:'#C9D2E0', 300:'#A8B3C5', 400:'#7D8DA8', 500:'#3E5A8C', 600:'#1F3A66', 700:'#16284A', 800:'#0F1D33', 900:'#0A1424', 950:'#060D18' };
+            var navyAlt = { 50:'#F3F5F9', 100:'#E4E9F1', 200:'#CBD4E3', 300:'#9FAFC9', 400:'#7287AB', 500:'#4A6596', 600:'#2A4677', 700:'#1C3359', 800:'#132540', 900:'#0C182C', 950:'#070F1C' };
+            var gold = { 50:'#FBF7EE', 100:'#F4ECDC', 200:'#EBDDBF', 300:'#E2C487', 400:'#D6B370', 500:'#C49A4E', 600:'#A8803A', 700:'#8A6A2C', 800:'#6B5222', 900:'#4D3B18', 950:'#2E230E' };
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            primary: navy, blue: navy, sky: navy, cyan: navyAlt,
+                            indigo: navyAlt, purple: navyAlt, violet: navyAlt,
+                            yellow: gold, amber: gold, orange: gold, pink: gold, rose: gold, fuchsia: gold, gold: gold, navy: navy,
+                            ink: '#0E1A2B'
+                        },
+                        fontFamily: {
+                            sans: ['Inter', 'system-ui', 'sans-serif'],
+                            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+                            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
                         }
                     }
                 }
-            }
-        }
+            };
+        })();
     </script>
-    
-    <!-- Custom CSS -->
-    <style>
-        .gradient-bg {
-            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #2563eb 100%);
-        }
-        .gradient-bg-purple {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-        .card-hover {
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        .card-hover:hover {
-            transform: translateY(-8px) scale(1.02);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        }
-        .nav-link {
-            position: relative;
-            transition: all 0.3s ease;
-        }
-        .nav-link::after {
-            content: '';
-            position: absolute;
-            bottom: -2px;
-            left: 50%;
-            width: 0;
-            height: 2px;
-            background: linear-gradient(90deg, #3b82f6, #2563eb);
-            transition: all 0.3s ease;
-            transform: translateX(-50%);
-        }
-        .nav-link:hover::after {
-            width: 100%;
-        }
-        .hero-gradient {
-            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #6366f1 100%);
-            position: relative;
-            overflow: hidden;
-        }
-        .hero-gradient::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background:
-                radial-gradient(circle at 20% 50%, rgba(99, 102, 241, 0.3) 0%, transparent 50%),
-                radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.3) 0%, transparent 50%);
-            animation: pulse 15s ease-in-out infinite;
-        }
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-        .gradient-border {
-            position: relative;
-        }
-        .gradient-border::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            padding: 2px;
-            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-            -webkit-mask-composite: xor;
-            mask-composite: exclude;
-        }
-    </style>
+
+    <!-- Design-Theme -->
+    <link rel="stylesheet" href="/assets/css/ds-theme.css">
 
     <!-- Cookie Banner CSS -->
     <link rel="stylesheet" href="/assets/css/cookieBanner.css">
@@ -104,102 +53,96 @@
 
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-	
-    <?php if (!empty($extraHead)) echo $extraHead; ?>	
-	
+
+    <?php if (!empty($extraHead)) echo $extraHead; ?>
+
 </head>
-<body class="bg-gray-50 min-h-screen">
+<?php
+    $dsPath = trim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
+    $dsCurrent = function (array $routes) use ($dsPath) {
+        foreach ($routes as $r) {
+            if ($dsPath === $r || ($r !== '' && strpos($dsPath, $r . '/') === 0)) return ' aria-current="page"';
+        }
+        return '';
+    };
+?>
+<body class="min-h-screen">
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10000] focus:bg-white focus:text-ink focus:px-4 focus:py-2 focus:rounded-md">Zum Inhalt springen</a>
+
     <!-- Fixed top wrapper: banner sits above nav, both in one fixed container -->
     <div id="top-fixed" style="position:fixed;top:0;left:0;right:0;z-index:9999;">
         <?php $bannerContext = 'public'; require_once __DIR__ . '/../pages/components/site-banners.php'; ?>
     <!-- Navigation -->
-    <nav class="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 shadow-2xl w-full">
-        <!-- Decorative gradient line -->
-        <div class="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-64 h-1 bg-gradient-to-r from-transparent via-primary-500 to-transparent"></div>
+    <nav aria-label="Hauptnavigation" class="w-full" style="background:#0A1424;border-bottom:1px solid rgba(255,255,255,.08);">
+        <div class="ds-container">
+            <div class="flex items-center justify-between gap-6" style="height:72px;">
+                <a href="/" class="flex items-center gap-3 flex-shrink-0 text-white" aria-label="Dohmeyer Systems – Startseite">
+                    <svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M6 6h13c8.3 0 15 6.3 15 14s-6.7 14-15 14H6" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="square"/><path d="M14 13v14h5c4 0 7-3 7-7s-3-7-7-7h-5z" fill="#D6B370"/></svg>
+                    <span class="flex flex-col leading-none">
+                        <span class="font-display font-extrabold text-[19px] tracking-tight">Dohmeyer</span>
+                        <span class="font-display font-medium text-[15px] mt-[3px]" style="color:#C9D2E0;">Systems</span>
+                    </span>
+                </a>
 
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
-                <div class="flex items-center">
-                    <a href="/" class="flex-shrink-0 flex items-center group">
-                        <div class="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center mr-3 transform group-hover:scale-110 transition-transform duration-200">
-                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
-                            </svg>
-                        </div>
-                        <span class="text-2xl font-bold text-white">Dohmeyer Systems</span>
-                    </a>
-                </div>
-
-                <div class="hidden md:flex items-center space-x-0.5">
-                    <a href="/" class="nav-link text-gray-300 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors"><?php echo t('nav.home'); ?></a>
+                <div class="hidden lg:flex items-center gap-0.5">
+                    <a href="/" class="ds-nav-link"<?php echo $dsCurrent(['', 'home']); ?>><?php echo t('nav.home'); ?></a>
 
                     <!-- Services Dropdown -->
                     <div class="relative" id="servicesDropdown">
-                        <button onclick="toggleServicesDropdown()"
-                                class="nav-link text-gray-300 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-1">
+                        <button type="button" onclick="toggleServicesDropdown()" aria-haspopup="true" aria-controls="servicesMenu"
+                                class="ds-nav-link"<?php echo $dsCurrent(['services', 'discord-bots', 'webspace', 'order']); ?>>
                             <?php echo t('nav.services'); ?>
-                            <i class="fas fa-chevron-down text-xs transition-transform duration-200" id="servicesChevron"></i>
+                            <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" id="servicesChevron" aria-hidden="true"></i>
                         </button>
-                        <div id="servicesMenu"
-                             class="hidden absolute left-0 mt-2 w-56 bg-gray-800 border border-gray-700 rounded-xl shadow-2xl py-2 z-50">
-                            <a href="/services"
-                               class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
-                                <i class="fas fa-th-large w-4 text-primary-400"></i>
-                                Alle Services
+                        <div id="servicesMenu" class="ds-menu hidden absolute left-0 mt-2 w-64 py-2 z-50">
+                            <a href="/services" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">
+                                <i class="fas fa-th-large w-4 text-gold-400" aria-hidden="true"></i>Alle Services
                             </a>
-                            <div class="border-t border-gray-700 my-1"></div>
-                            <a href="/discord-bots"
-                               class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
-                                <i class="fab fa-discord w-4 text-indigo-400"></i>
-                                Discord Bot Hosting
+                            <div class="border-t my-1" style="border-color:rgba(255,255,255,.08)"></div>
+                            <a href="/discord-bots" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">
+                                <i class="fab fa-discord w-4 text-gold-400" aria-hidden="true"></i>Discord Bot Hosting
                             </a>
-                            <a href="/webspace"
-                               class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
-                                <i class="fas fa-server w-4 text-blue-400"></i>
-                                Webspace Hosting
+                            <a href="/webspace" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">
+                                <i class="fas fa-server w-4 text-gold-400" aria-hidden="true"></i>Webspace Hosting
                             </a>
-                            <div class="border-t border-gray-700 my-1"></div>
-                            <a href="/order"
-                               class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
-                                <i class="fas fa-code w-4 text-purple-400"></i>
-                                Individualprojekt
+                            <div class="border-t my-1" style="border-color:rgba(255,255,255,.08)"></div>
+                            <a href="/order" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">
+                                <i class="fas fa-code w-4 text-gold-400" aria-hidden="true"></i>Individualprojekt
                             </a>
                         </div>
                     </div>
 
                     <!-- Reselling Dropdown -->
                     <div class="relative" id="resellingDropdown">
-                        <button onclick="toggleResellingDropdown()"
-                                class="nav-link text-gray-300 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-1">
+                        <button type="button" onclick="toggleResellingDropdown()" aria-haspopup="true" aria-controls="resellingMenu"
+                                class="ds-nav-link"<?php echo $dsCurrent(['reselling']); ?>>
                             Reselling
-                            <i class="fas fa-chevron-down text-xs transition-transform duration-200" id="resellingChevron"></i>
+                            <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" id="resellingChevron" aria-hidden="true"></i>
                         </button>
-                        <div id="resellingMenu"
-                             class="hidden absolute left-0 mt-2 w-56 bg-gray-800 border border-gray-700 rounded-xl shadow-2xl py-2 z-50">
-                            <a href="/reselling/webspace"
-                               class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
-                                <i class="fas fa-server w-4 text-blue-400"></i>
-                                Webspace Reselling
+                        <div id="resellingMenu" class="ds-menu hidden absolute left-0 mt-2 w-60 py-2 z-50">
+                            <a href="/reselling/webspace" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">
+                                <i class="fas fa-server w-4 text-gold-400" aria-hidden="true"></i>Webspace Reselling
                             </a>
                         </div>
                     </div>
 
-                    <a href="/hostdesk" class="nav-link text-gray-300 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors">HostDesk</a>
-                    <a href="/projekte" class="nav-link text-gray-300 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors"><?php echo t('nav.projects'); ?></a>
-                    <a href="/jobs" class="nav-link text-gray-300 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors">Karriere</a>
+                    <a href="/hostdesk" class="ds-nav-link"<?php echo $dsCurrent(['hostdesk']); ?>>HostDesk</a>
+                    <a href="/projekte" class="ds-nav-link"<?php echo $dsCurrent(['projekte']); ?>><?php echo t('nav.projects'); ?></a>
+                    <a href="/jobs" class="ds-nav-link"<?php echo $dsCurrent(['jobs']); ?>>Karriere</a>
+                </div>
 
+                <div class="hidden lg:flex items-center gap-2">
                     <!-- Language Switcher -->
-                    <div class="relative ml-1" id="languageDropdown">
-                        <button onclick="toggleLanguageMenu()" class="flex items-center gap-1.5 text-gray-300 hover:text-white bg-gray-700/50 hover:bg-gray-700 px-2.5 py-2 rounded-lg text-sm font-medium transition-all">
-                            <i class="fas fa-globe text-xs"></i>
+                    <div class="relative" id="languageDropdown">
+                        <button type="button" onclick="toggleLanguageMenu()" aria-haspopup="true" aria-controls="languageMenu" aria-label="Sprache wählen"
+                                class="flex items-center gap-1.5 px-2.5 py-2 rounded-md text-sm font-medium transition-colors" style="color:#C9D2E0;min-height:40px;">
+                            <i class="fas fa-globe text-xs" aria-hidden="true"></i>
                             <span><?php echo strtoupper(getCurrentLanguage()); ?></span>
-                            <i class="fas fa-chevron-down text-xs"></i>
                         </button>
-                        <div id="languageMenu" class="hidden absolute right-0 mt-2 w-40 bg-gray-800 border border-gray-700 rounded-lg shadow-xl py-1 z-50">
+                        <div id="languageMenu" class="ds-menu hidden absolute right-0 mt-2 w-40 py-1 z-50">
                             <?php foreach (getAvailableLanguages() as $lang): ?>
-                                <a href="?lang=<?php echo $lang['code']; ?>" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
-                                    <span class="mr-2"><?php echo $lang['flag']; ?></span>
-                                    <?php echo $lang['name']; ?>
+                                <a href="?lang=<?php echo $lang['code']; ?>" class="block px-4 py-2 text-sm transition-colors">
+                                    <span class="mr-2"><?php echo $lang['flag']; ?></span><?php echo $lang['name']; ?>
                                 </a>
                             <?php endforeach; ?>
                         </div>
@@ -207,304 +150,181 @@
 
                     <?php if (isLoggedIn()): ?>
                         <!-- User Dropdown (Dashboard + Admin inside) -->
-                        <div class="relative ml-1" id="userDropdown">
+                        <div class="relative" id="userDropdown">
                             <?php
                                 $userName  = $_SESSION['user_name'] ?? 'User';
                                 $firstName = explode(' ', $userName)[0];
                                 $initial   = strtoupper(mb_substr($firstName, 0, 1));
                             ?>
-                            <button onclick="toggleUserMenu()" class="flex items-center gap-2 text-gray-300 hover:text-white bg-gray-700/60 hover:bg-gray-700 pl-1.5 pr-3 py-1.5 rounded-lg text-sm font-medium transition-all">
-                                <span class="w-7 h-7 rounded-md bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                            <button type="button" onclick="toggleUserMenu()" aria-haspopup="true" aria-controls="userMenu"
+                                    class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-lg text-sm font-medium text-white transition-colors" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);">
+                                <span class="w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs flex-shrink-0" style="background:#D6B370;color:#0E1A2B;">
                                     <?php echo htmlspecialchars($initial); ?>
                                 </span>
                                 <span><?php echo htmlspecialchars($firstName); ?></span>
-                                <i class="fas fa-chevron-down text-xs text-gray-400"></i>
+                                <i class="fas fa-chevron-down text-[10px]" style="color:#A8B3C5" aria-hidden="true"></i>
                             </button>
-                            <div id="userMenu" class="hidden absolute right-0 mt-2 w-52 bg-gray-800 border border-gray-700 rounded-xl shadow-2xl py-1.5 z-50">
-                                <div class="px-4 py-2 border-b border-gray-700 mb-1">
-                                    <div class="text-xs text-gray-500 font-medium uppercase tracking-wider">Eingeloggt als</div>
+                            <div id="userMenu" class="ds-menu hidden absolute right-0 mt-2 w-56 py-1.5 z-50">
+                                <div class="px-4 py-2 mb-1" style="border-bottom:1px solid rgba(255,255,255,.08)">
+                                    <div class="text-xs font-medium uppercase tracking-wider" style="color:#A8B3C5">Eingeloggt als</div>
                                     <div class="text-sm text-white font-semibold truncate"><?php echo htmlspecialchars($userName); ?></div>
                                 </div>
-                                <a href="/dashboard" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
-                                    <i class="fas fa-th-large w-4 text-primary-400"></i>
-                                    <?php echo t('nav.dashboard'); ?>
+                                <a href="/dashboard" class="flex items-center gap-3 px-4 py-2 text-sm transition-colors">
+                                    <i class="fas fa-th-large w-4 text-gold-400" aria-hidden="true"></i><?php echo t('nav.dashboard'); ?>
                                 </a>
-                                <?php if ($_SESSION['user_role'] === 'admin'): ?>
-                                <a href="/admin" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
-                                    <i class="fas fa-shield-alt w-4 text-orange-400"></i>
-                                    Admin-Panel
+                                <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
+                                <a href="/admin" class="flex items-center gap-3 px-4 py-2 text-sm transition-colors">
+                                    <i class="fas fa-shield-alt w-4 text-gold-400" aria-hidden="true"></i>Admin-Panel
                                 </a>
                                 <?php endif; ?>
-                                <div class="border-t border-gray-700 my-1"></div>
-                                <a href="/logout" class="flex items-center gap-3 px-4 py-2 text-sm text-red-400 hover:bg-gray-700 hover:text-red-300 transition-colors">
-                                    <i class="fas fa-sign-out-alt w-4"></i>
-                                    <?php echo t('nav.logout'); ?>
+                                <div class="border-t my-1" style="border-color:rgba(255,255,255,.08)"></div>
+                                <a href="/logout" class="flex items-center gap-3 px-4 py-2 text-sm transition-colors" style="color:#FCA5A5">
+                                    <i class="fas fa-sign-out-alt w-4" aria-hidden="true"></i><?php echo t('nav.logout'); ?>
                                 </a>
                             </div>
                         </div>
                     <?php else: ?>
-                        <a href="/login" class="nav-link text-gray-300 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition-colors ml-1"><?php echo t('nav.login'); ?></a>
-                        <a href="/register" class="bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white px-5 py-2 rounded-lg text-sm font-semibold ml-1 transform hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl">
-                            <?php echo t('nav.register'); ?>
-                        </a>
+                        <a href="/login" class="ds-nav-link"><?php echo t('nav.login'); ?></a>
+                        <a href="/register" class="ds-nav-link"><?php echo t('nav.register'); ?></a>
                     <?php endif; ?>
+                    <a href="/order" class="ds-btn ds-btn--gold ds-btn--sm ml-1">Projekt anfragen</a>
                 </div>
 
                 <!-- Mobile menu button -->
-                <div class="md:hidden flex items-center">
-                    <button onclick="toggleMobileMenu()" class="text-gray-300 hover:text-white focus:outline-none focus:text-white transition-colors">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-                        </svg>
-                    </button>
-                </div>
+                <button type="button" onclick="toggleMobileMenu()" aria-controls="mobileMenu" aria-label="Menü öffnen"
+                        class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-md text-white" style="border:1px solid rgba(255,255,255,.15)">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
             </div>
         </div>
 
         <!-- Mobile menu -->
-        <div id="mobileMenu" class="hidden md:hidden bg-gray-800 border-t border-gray-700">
-            <div class="px-2 pt-2 pb-3 space-y-1">
-                <a href="/" class="block px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-colors">Home</a>
-                <a href="/services" class="block px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-colors font-medium">Services</a>
-                <a href="/discord-bots" class="block pl-6 px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors text-sm"><i class="fab fa-discord mr-2 text-indigo-400"></i>Discord Bot Hosting</a>
-                <a href="/webspace" class="block pl-6 px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors text-sm"><i class="fas fa-server mr-2 text-blue-400"></i>Webspace Hosting</a>
-                <span class="block px-3 py-2 text-gray-300 font-medium">Reselling</span>
-                <a href="/reselling/webspace" class="block pl-6 px-3 py-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors text-sm"><i class="fas fa-server mr-2 text-blue-400"></i>Webspace Reselling</a>
-                <a href="/hostdesk" class="block px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-colors">HostDesk</a>
-                <a href="/projekte" class="block px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-colors">Projekte</a>
-                <a href="/jobs" class="block px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-colors">Karriere</a>
+        <div id="mobileMenu" class="hidden lg:hidden" style="background:#0F1D33;border-top:1px solid rgba(255,255,255,.08);max-height:calc(100vh - 72px);overflow-y:auto;">
+            <div class="ds-container py-3 flex flex-col gap-1 text-[15px]" style="color:#DCE3EE">
+                <a href="/" class="block px-3 py-3 rounded-md hover:bg-white/5">Home</a>
+                <a href="/services" class="block px-3 py-3 rounded-md hover:bg-white/5 font-semibold text-white">Services</a>
+                <a href="/discord-bots" class="block pl-7 pr-3 py-2.5 rounded-md hover:bg-white/5 text-sm"><i class="fab fa-discord mr-2 text-gold-400" aria-hidden="true"></i>Discord Bot Hosting</a>
+                <a href="/webspace" class="block pl-7 pr-3 py-2.5 rounded-md hover:bg-white/5 text-sm"><i class="fas fa-server mr-2 text-gold-400" aria-hidden="true"></i>Webspace Hosting</a>
+                <a href="/order" class="block pl-7 pr-3 py-2.5 rounded-md hover:bg-white/5 text-sm"><i class="fas fa-code mr-2 text-gold-400" aria-hidden="true"></i>Individualprojekt</a>
+                <span class="block px-3 py-3 font-semibold text-white">Reselling</span>
+                <a href="/reselling/webspace" class="block pl-7 pr-3 py-2.5 rounded-md hover:bg-white/5 text-sm"><i class="fas fa-server mr-2 text-gold-400" aria-hidden="true"></i>Webspace Reselling</a>
+                <a href="/hostdesk" class="block px-3 py-3 rounded-md hover:bg-white/5">HostDesk</a>
+                <a href="/projekte" class="block px-3 py-3 rounded-md hover:bg-white/5">Projekte</a>
+                <a href="/jobs" class="block px-3 py-3 rounded-md hover:bg-white/5">Karriere</a>
+                <div class="flex gap-2 px-3 py-2">
+                    <?php foreach (getAvailableLanguages() as $lang): ?>
+                        <a href="?lang=<?php echo $lang['code']; ?>" class="px-3 py-2 rounded-md text-sm" style="border:1px solid rgba(255,255,255,.15)"><?php echo $lang['flag']; ?> <?php echo strtoupper($lang['code']); ?></a>
+                    <?php endforeach; ?>
+                </div>
 
+                <div class="mt-2 pt-3 flex flex-col gap-2" style="border-top:1px solid rgba(255,255,255,.08)">
                 <?php if (isLoggedIn()): ?>
-                    <div class="border-t border-gray-700 my-2 pt-2">
-                        <div class="px-3 py-1 text-xs text-gray-500 font-medium uppercase tracking-wider"><?php echo htmlspecialchars($_SESSION['user_name'] ?? 'User'); ?></div>
-                        <a href="/dashboard" class="flex items-center gap-2 px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-colors"><i class="fas fa-th-large w-4 text-primary-400"></i> Dashboard</a>
-                        <?php if ($_SESSION['user_role'] === 'admin'): ?>
-                        <a href="/admin" class="flex items-center gap-2 px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-colors"><i class="fas fa-shield-alt w-4 text-orange-400"></i> Admin-Panel</a>
-                        <?php endif; ?>
-                        <a href="/logout" class="flex items-center gap-2 px-3 py-2 text-red-400 hover:text-red-300 hover:bg-gray-700 rounded-lg transition-colors"><i class="fas fa-sign-out-alt w-4"></i> Abmelden</a>
-                    </div>
+                    <div class="px-3 text-xs font-medium uppercase tracking-wider" style="color:#A8B3C5"><?php echo htmlspecialchars($_SESSION['user_name'] ?? 'User'); ?></div>
+                    <a href="/dashboard" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5"><i class="fas fa-th-large w-4 text-gold-400" aria-hidden="true"></i> Dashboard</a>
+                    <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
+                    <a href="/admin" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5"><i class="fas fa-shield-alt w-4 text-gold-400" aria-hidden="true"></i> Admin-Panel</a>
+                    <?php endif; ?>
+                    <a href="/logout" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5" style="color:#FCA5A5"><i class="fas fa-sign-out-alt w-4" aria-hidden="true"></i> Abmelden</a>
                 <?php else: ?>
-                    <div class="border-t border-gray-700 my-2 pt-2">
-                        <a href="/login" class="block px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-colors">Login</a>
-                        <a href="/register" class="block px-3 py-2 bg-gradient-to-r from-primary-600 to-primary-700 text-white hover:from-primary-700 hover:to-primary-800 rounded-lg transition-all">Registrieren</a>
+                    <div class="grid grid-cols-2 gap-2">
+                        <a href="/login" class="ds-btn ds-btn--ghost-dark ds-btn--sm">Login</a>
+                        <a href="/register" class="ds-btn ds-btn--ghost-dark ds-btn--sm">Registrieren</a>
                     </div>
                 <?php endif; ?>
+                    <a href="/order" class="ds-btn ds-btn--gold">Projekt anfragen</a>
+                </div>
             </div>
         </div>
     </nav>
     </div><!-- /#top-fixed -->
 
     <!-- Main Content – padding-top set by JS to match #top-fixed height -->
-    <main id="main-content" class="min-h-screen" style="padding-top:64px;">
+    <main id="main-content" class="min-h-screen" style="padding-top:72px;">
         <?php echo $content ?? ''; ?>
     </main>
-    
-    <!-- Footer -->
-    <footer class="relative bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
-        <!-- Decorative top border -->
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700"></div>
 
-        <!-- Main Footer Content -->
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <!-- Top Section with CTA -->
-            <div class="py-12 border-b border-gray-700/50">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-                    <div>
-                        <h3 class="text-3xl font-bold text-white mb-3"><?php echo t('footer.cta_title'); ?></h3>
-                        <p class="text-gray-300 text-lg">
-                            <?php echo t('footer.cta_subtitle'); ?>
-                        </p>
-                    </div>
-                    <div class="flex flex-col sm:flex-row gap-4 lg:justify-end">
-                        <a href="/services" class="inline-flex items-center justify-center px-8 py-4 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl">
-                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                            </svg>
-                            <?php echo t('footer.cta_start_project'); ?>
-                        </a>
-                        <a href="mailto:<?php echo SITE_EMAIL; ?>" class="inline-flex items-center justify-center px-8 py-4 bg-gray-700 hover:bg-gray-600 text-white font-semibold rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl">
-                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                            </svg>
-                            <?php echo t('footer.cta_contact'); ?>
-                        </a>
-                    </div>
+    <?php if (empty($hideFooterCta)): ?>
+    <!-- Kontakt-Band -->
+    <section aria-label="Kontakt" style="background:#F4F6F9;" class="py-16 md:py-20">
+        <div class="ds-container">
+            <div class="ds-waves rounded-[20px] p-8 md:p-14 flex flex-col lg:flex-row lg:items-center justify-between gap-8" style="background:#0F1D33;">
+                <div class="max-w-2xl flex flex-col gap-3">
+                    <h2 class="font-display font-extrabold text-white text-3xl md:text-4xl leading-tight"><?php echo t('footer.cta_title'); ?></h2>
+                    <p class="text-lg leading-relaxed" style="color:#C9D2E0"><?php echo t('footer.cta_subtitle'); ?></p>
+                    <ul class="flex flex-wrap gap-x-6 gap-y-2 mt-2 text-sm" style="color:#DCE3EE">
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-gold-400" aria-hidden="true"></i>Kostenlose Erstberatung</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-gold-400" aria-hidden="true"></i>Angebot in 3 Werktagen</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-gold-400" aria-hidden="true"></i>Antwort in unter 24 h</li>
+                    </ul>
                 </div>
-            </div>
-
-            <!-- Links Section -->
-            <div class="py-12">
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
-                    <!-- Company Info -->
-                    <div class="lg:col-span-2">
-                        <div class="flex items-center mb-4">
-                            <div class="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center mr-3">
-                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
-                                </svg>
-                            </div>
-                            <h3 class="text-2xl font-bold text-white">Dohmeyer Systems</h3>
-                        </div>
-                        <p class="text-gray-400 leading-relaxed mb-6">
-                            <?php echo t('footer.company_desc', ['year' => date('Y')]); ?>
-                        </p>
-
-                        <!-- Contact Info -->
-                        <div class="space-y-3">
-                            <a href="mailto:<?php echo SITE_EMAIL; ?>" class="flex items-center text-gray-300 hover:text-primary-400 transition-colors group">
-                                <svg class="w-5 h-5 mr-3 text-primary-500 group-hover:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                                </svg>
-                                <?php echo SITE_EMAIL; ?>
-                            </a>
-                            <div class="flex items-center text-gray-300">
-                                <svg class="w-5 h-5 mr-3 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
-                                </svg>
-                                <a href="<?php echo SITE_URL; ?>" class="hover:text-primary-400 transition-colors"><?php echo str_replace(['https://', 'http://'], '', SITE_URL); ?></a>
-                            </div>
-                        </div>
-
-                        <!-- Social Media Icons (prepared for future use) -->
-                        <!--
-                        <div class="flex space-x-4 mt-6">
-                            <a href="#" class="w-10 h-10 bg-gray-700 hover:bg-primary-600 rounded-lg flex items-center justify-center transition-colors">
-                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                            </a>
-                            <a href="#" class="w-10 h-10 bg-gray-700 hover:bg-primary-600 rounded-lg flex items-center justify-center transition-colors">
-                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></svg>
-                            </a>
-                            <a href="#" class="w-10 h-10 bg-gray-700 hover:bg-primary-600 rounded-lg flex items-center justify-center transition-colors">
-                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
-                            </a>
-                        </div>
-                        -->
-                    </div>
-
-                    <!-- Quick Links -->
-                    <div>
-                        <h4 class="text-white font-bold text-sm uppercase tracking-wider mb-4 flex items-center">
-                            <span class="w-8 h-0.5 bg-primary-500 mr-2"></span>
-                            <?php echo t('footer.quick_links'); ?>
-                        </h4>
-                        <ul class="space-y-3">
-                            <li><a href="/" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                <?php echo t('nav.home'); ?>
-                            </a></li>
-                            <li><a href="/services" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                <?php echo t('nav.services'); ?>
-                            </a></li>
-                            <?php if (isLoggedIn()): ?>
-                                <li><a href="/dashboard" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                    <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                    <?php echo t('nav.dashboard'); ?>
-                                </a></li>
-                            <?php else: ?>
-                                <li><a href="/login" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                    <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                    <?php echo t('nav.login'); ?>
-                                </a></li>
-                                <li><a href="/register" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                    <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                    <?php echo t('nav.register'); ?>
-                                </a></li>
-                            <?php endif; ?>
-                        </ul>
-                    </div>
-
-                    <!-- Services -->
-                    <div>
-                        <h4 class="text-white font-bold text-sm uppercase tracking-wider mb-4 flex items-center">
-                            <span class="w-8 h-0.5 bg-primary-500 mr-2"></span>
-                            <?php echo t('footer.services'); ?>
-                        </h4>
-                        <ul class="space-y-3">
-                            <li><a href="/services" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                <?php echo t('footer.service_web'); ?>
-                            </a></li>
-                            <li><a href="/services" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                <?php echo t('footer.service_minecraft'); ?>
-                            </a></li>
-                            <li><a href="/services" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                <?php echo t('footer.service_api'); ?>
-                            </a></li>
-                            <li><a href="/services" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                <?php echo t('footer.service_consulting'); ?>
-                            </a></li>
-                        </ul>
-                    </div>
-
-                    <!-- Legal -->
-                    <div>
-                        <h4 class="text-white font-bold text-sm uppercase tracking-wider mb-4 flex items-center">
-                            <span class="w-8 h-0.5 bg-primary-500 mr-2"></span>
-                            <?php echo t('footer.legal'); ?>
-                        </h4>
-                        <ul class="space-y-3">
-                            <li><a href="/impressum" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                <?php echo t('footer.legal_imprint'); ?>
-                            </a></li>
-                            <li><a href="/datenschutz" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                <?php echo t('footer.legal_privacy'); ?>
-                            </a></li>
-                            <li><a href="/agb" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                <?php echo t('footer.legal_terms'); ?>
-                            </a></li>
-                            <li><a href="/widerruf" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group">
-                                <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                <?php echo t('footer.legal_withdrawal'); ?>
-                            </a></li>
-                            <li><a href="javascript:void(0)" onclick="CookieBanner.openSettings()" class="text-gray-400 hover:text-primary-400 transition-colors flex items-center group cursor-pointer">
-                                <span class="w-1.5 h-1.5 bg-primary-500 rounded-full mr-2 opacity-0 group-hover:opacity-100 transition-opacity"></span>
-                                <?php echo t('footer.legal_cookies'); ?>
-                            </a></li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Bottom Bar -->
-            <div class="py-6 border-t border-gray-700/50">
-                <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-                    <div class="flex items-center space-x-2 text-gray-400 text-sm">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd"/>
-                        </svg>
-                        <span><?php echo t('footer.copyright', ['year' => date('Y')]); ?></span>
-                    </div>
-
-                    <div class="flex items-center space-x-6 text-gray-400 text-sm">
-                        <a href="/impressum" class="hover:text-primary-400 transition-colors"><?php echo t('footer.legal_imprint'); ?></a>
-                        <span class="text-gray-600">•</span>
-                        <a href="/datenschutz" class="hover:text-primary-400 transition-colors"><?php echo t('footer.legal_privacy'); ?></a>
-                        <span class="text-gray-600">•</span>
-                        <a href="/agb" class="hover:text-primary-400 transition-colors"><?php echo t('footer.legal_terms'); ?></a>
-                    </div>
-
-                    <div class="flex items-center space-x-2 text-gray-500 text-xs">
-                        <span><?php echo t('footer.made_with'); ?></span>
-                        <svg class="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/>
-                        </svg>
-                        <span><?php echo t('footer.in_location'); ?></span>
-                    </div>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <a href="/order" class="ds-btn ds-btn--gold"><?php echo t('footer.cta_start_project'); ?> <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a>
+                    <a href="mailto:<?php echo SITE_EMAIL; ?>" class="ds-btn ds-btn--ghost-dark"><?php echo t('footer.cta_contact'); ?></a>
                 </div>
             </div>
         </div>
+    </section>
+    <?php endif; ?>
 
-        <!-- Decorative bottom gradient -->
-        <div class="h-1 bg-gradient-to-r from-primary-700 via-primary-500 to-primary-700"></div>
+    <!-- Footer -->
+    <footer style="background:#0A1424;color:#A8B3C5;" class="text-sm">
+        <div class="ds-container pt-16 pb-8">
+            <div class="grid gap-10" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));">
+                <div class="flex flex-col gap-4">
+                    <a href="/" class="flex items-center gap-3 text-white" aria-label="Dohmeyer Systems – Startseite">
+                        <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M6 6h13c8.3 0 15 6.3 15 14s-6.7 14-15 14H6" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="square"/><path d="M14 13v14h5c4 0 7-3 7-7s-3-7-7-7h-5z" fill="#D6B370"/></svg>
+                        <span class="font-display font-extrabold text-lg">Dohmeyer <span class="font-medium" style="color:#C9D2E0">Systems</span></span>
+                    </a>
+                    <p class="leading-relaxed max-w-xs"><?php echo t('footer.company_desc', ['year' => date('Y')]); ?></p>
+                    <a href="mailto:<?php echo SITE_EMAIL; ?>" class="font-medium" style="color:#E2C487"><?php echo SITE_EMAIL; ?></a>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1"><?php echo t('footer.services'); ?></h2>
+                    <a href="/services" class="hover:text-white transition-colors"><?php echo t('footer.service_web'); ?></a>
+                    <a href="/services" class="hover:text-white transition-colors"><?php echo t('footer.service_minecraft'); ?></a>
+                    <a href="/services" class="hover:text-white transition-colors"><?php echo t('footer.service_api'); ?></a>
+                    <a href="/services" class="hover:text-white transition-colors"><?php echo t('footer.service_consulting'); ?></a>
+                    <a href="/order" class="hover:text-white transition-colors">Individualprojekt</a>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1">Produkte</h2>
+                    <a href="/discord-bots" class="hover:text-white transition-colors">Discord Bot Hosting</a>
+                    <a href="/webspace" class="hover:text-white transition-colors">Webspace Hosting</a>
+                    <a href="/reselling/webspace" class="hover:text-white transition-colors">Webspace Reselling</a>
+                    <a href="/hostdesk" class="hover:text-white transition-colors">HostDesk</a>
+                    <a href="/status" class="hover:text-white transition-colors">Status</a>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1"><?php echo t('footer.quick_links'); ?></h2>
+                    <a href="/projekte" class="hover:text-white transition-colors"><?php echo t('nav.projects'); ?></a>
+                    <a href="/jobs" class="hover:text-white transition-colors">Karriere</a>
+                    <?php if (isLoggedIn()): ?>
+                        <a href="/dashboard" class="hover:text-white transition-colors"><?php echo t('nav.dashboard'); ?></a>
+                    <?php else: ?>
+                        <a href="/login" class="hover:text-white transition-colors"><?php echo t('nav.login'); ?></a>
+                        <a href="/register" class="hover:text-white transition-colors"><?php echo t('nav.register'); ?></a>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="mt-14 pt-6 flex flex-col md:flex-row justify-between gap-4 text-[13px]" style="border-top:1px solid rgba(255,255,255,.08)">
+                <span><?php echo t('footer.copyright', ['year' => date('Y')]); ?> · <?php echo t('footer.made_with'); ?> ♥ <?php echo t('footer.in_location'); ?></span>
+                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                    <a href="/impressum" class="hover:text-white transition-colors"><?php echo t('footer.legal_imprint'); ?></a>
+                    <a href="/datenschutz" class="hover:text-white transition-colors"><?php echo t('footer.legal_privacy'); ?></a>
+                    <a href="/agb" class="hover:text-white transition-colors"><?php echo t('footer.legal_terms'); ?></a>
+                    <a href="/widerruf" class="hover:text-white transition-colors"><?php echo t('footer.legal_withdrawal'); ?></a>
+                    <button type="button" onclick="CookieBanner.openSettings()" class="hover:text-white transition-colors"><?php echo t('footer.legal_cookies'); ?></button>
+                </div>
+            </div>
+        </div>
     </footer>
-    
+
     <!-- JavaScript -->
     <script>
         // Central registry: all nav dropdowns with their menu-id and optional chevron-id

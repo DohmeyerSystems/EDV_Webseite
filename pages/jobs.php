@@ -256,15 +256,15 @@ ob_start();
                 <div class="text-sm mt-1 text-blue-200">Offene Stellen</div>
             </div>
             <div data-reveal data-reveal-delay="0.1">
-                <div class="jb-counter-val text-4xl font-bold" data-target="100" data-suffix="%">0</div>
+                <div class="jb-counter-val text-4xl font-bold" data-target="100" data-suffix="%">100%</div>
                 <div class="text-sm mt-1 text-blue-200">Remote-Option</div>
             </div>
             <div data-reveal data-reveal-delay="0.2">
-                <div class="jb-counter-val text-4xl font-bold" data-target="5" data-suffix="+">0</div>
+                <div class="jb-counter-val text-4xl font-bold" data-target="5" data-suffix="+">5+</div>
                 <div class="text-sm mt-1 text-blue-200">Jahre Erfahrung</div>
             </div>
             <div data-reveal data-reveal-delay="0.3">
-                <div class="jb-counter-val text-4xl font-bold" data-target="50" data-suffix="+">0</div>
+                <div class="jb-counter-val text-4xl font-bold" data-target="50" data-suffix="+">50+</div>
                 <div class="text-sm mt-1 text-blue-200">Kundenprojekte</div>
             </div>
         </div>

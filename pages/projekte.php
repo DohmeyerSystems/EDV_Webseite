@@ -233,25 +233,25 @@ ob_start();
         <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <div data-reveal>
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="pj-counter" data-target="50" data-suffix="+">0</span>
+                    <span class="pj-counter" data-target="50" data-suffix="+">50+</span>
                 </div>
                 <div class="text-primary-200 font-medium">Projekte</div>
             </div>
             <div data-reveal data-reveal-delay="0.1">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="pj-counter" data-target="30" data-suffix="+">0</span>
+                    <span class="pj-counter" data-target="30" data-suffix="+">30+</span>
                 </div>
                 <div class="text-primary-200 font-medium">Kunden</div>
             </div>
             <div data-reveal data-reveal-delay="0.2">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="pj-counter" data-target="5" data-suffix="+">0</span>
+                    <span class="pj-counter" data-target="5" data-suffix="+">5+</span>
                 </div>
                 <div class="text-primary-200 font-medium">Jahre Erfahrung</div>
             </div>
             <div data-reveal data-reveal-delay="0.3">
                 <div class="text-5xl font-extrabold mb-1">
-                    <span class="pj-counter" data-target="100" data-suffix="%">0</span>
+                    <span class="pj-counter" data-target="100" data-suffix="%">100%</span>
                 </div>
                 <div class="text-primary-200 font-medium">Zufriedenheit</div>
             </div>
