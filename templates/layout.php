@@ -6,7 +6,9 @@
     <title><?php echo $pageTitle ?? getPageTitle(); ?></title>
     <meta name="description" content="<?php echo $pageDescription ?? 'Professionelle Webentwicklung und Minecraft Java Plugin Development von Dohmeyer Systems. Individuelle Lösungen für Ihre digitalen Projekte.'; ?>">
     <meta name="theme-color" content="#0A1424">
-    <link rel="icon" type="image/svg+xml" href="/assets/images/ds-mark.svg">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/brand/favicon-32.png">
+    <link rel="apple-touch-icon" href="/assets/images/brand/apple-touch-icon.png">
 
     <!-- Schriften -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -77,7 +79,7 @@
         <div class="ds-container">
             <div class="flex items-center justify-between gap-6" style="height:72px;">
                 <a href="/" class="flex items-center gap-3 flex-shrink-0 text-white" aria-label="Dohmeyer Systems – Startseite">
-                    <svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M6 6h13c8.3 0 15 6.3 15 14s-6.7 14-15 14H6" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="square"/><path d="M14 13v14h5c4 0 7-3 7-7s-3-7-7-7h-5z" fill="#D6B370"/></svg>
+                    <img src="/assets/images/brand/ds-logo-mark-128.webp" srcset="/assets/images/brand/ds-logo-mark-128.webp 1x, /assets/images/brand/ds-logo-mark-256.webp 2x" width="46" height="46" alt="" class="flex-shrink-0">
                     <span class="flex flex-col leading-none">
                         <span class="font-display font-extrabold text-[19px] tracking-tight">Dohmeyer</span>
                         <span class="font-display font-medium text-[15px] mt-[3px]" style="color:#C9D2E0;">Systems</span>
@@ -273,9 +275,8 @@
         <div class="ds-container pt-16 pb-8">
             <div class="grid gap-10" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));">
                 <div class="flex flex-col gap-4">
-                    <a href="/" class="flex items-center gap-3 text-white" aria-label="Dohmeyer Systems – Startseite">
-                        <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M6 6h13c8.3 0 15 6.3 15 14s-6.7 14-15 14H6" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="square"/><path d="M14 13v14h5c4 0 7-3 7-7s-3-7-7-7h-5z" fill="#D6B370"/></svg>
-                        <span class="font-display font-extrabold text-lg">Dohmeyer <span class="font-medium" style="color:#C9D2E0">Systems</span></span>
+                    <a href="/" class="inline-block" aria-label="Dohmeyer Systems – Startseite">
+                        <img src="/assets/images/brand/ds-logo-full-640.webp" width="150" height="131" alt="Dohmeyer Systems" loading="lazy" style="height:auto">
                     </a>
                     <p class="leading-relaxed max-w-xs"><?php echo t('footer.company_desc', ['year' => date('Y')]); ?></p>
                     <a href="mailto:<?php echo SITE_EMAIL; ?>" class="font-medium" style="color:#E2C487"><?php echo SITE_EMAIL; ?></a>

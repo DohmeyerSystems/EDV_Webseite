@@ -75,4 +75,7 @@ return [
         'city_label' => 'Stadt',
         'country_label' => 'Land',
     ],
+    'login' => [
+        'error_2fa_expired' => 'Die Anmeldung ist abgelaufen oder es gab zu viele Fehlversuche. Bitte melden Sie sich erneut an.',
+    ],
 ];

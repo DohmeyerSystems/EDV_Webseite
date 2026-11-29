@@ -20,10 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = t('login.error_2fa_required');
             $require2FA = true;
         } else {
-            $tempEmail = $_SESSION['temp_user_email'] ?? '';
-            $tempPassword = $_POST['temp_password'] ?? '';
-
-            $loginResult = login($tempEmail, $tempPassword, $twoFactorCode);
+            // Passwort wurde im ersten Schritt geprüft – hier nur noch der Code
+            $loginResult = completeTwoFactorLogin($twoFactorCode);
 
             if ($loginResult === true) {
                 header('Location: /dashboard');
@@ -31,6 +29,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif ($loginResult === 'invalid_2fa') {
                 $error = t('login.error_2fa_invalid');
                 $require2FA = true;
+            } elseif ($loginResult === 'expired' || $loginResult === 'too_many_attempts') {
+                // Zurück zum ersten Schritt
+                $error = t('login.error_2fa_expired');
+                $require2FA = false;
             } else {
                 $error = t('login.error_2fa_failed');
                 $require2FA = true;
@@ -129,7 +131,6 @@ ob_start();
             <?php if ($require2FA): ?>
                 <!-- 2FA Step -->
                 <input type="hidden" name="step" value="2fa">
-                <input type="hidden" name="temp_password" value="<?= htmlspecialchars($password ?? '') ?>">
 
                 <div class="text-center mb-6">
                     <div class="bg-blue-50 p-4 rounded-lg">

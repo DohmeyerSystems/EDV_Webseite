@@ -29,17 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db  = getDB();
             $pdo = $db->getConnection();
 
-            // Auto-create table if not exists
-            $pdo->exec("CREATE TABLE IF NOT EXISTS `hostdesk_license_requests` (
-                `id`         INT AUTO_INCREMENT PRIMARY KEY,
-                `name`       VARCHAR(255) NOT NULL,
-                `email`      VARCHAR(255) NOT NULL,
-                `company`    VARCHAR(255) NULL,
-                `domain`     VARCHAR(255) NOT NULL,
-                `message`    TEXT NULL,
-                `status`     ENUM('new','contacted','approved','rejected') NOT NULL DEFAULT 'new',
-                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            // Tabelle inkl. Adressspalten sicherstellen (auch auf frischen Servern)
+            require_once __DIR__ . '/../includes/hostdesk-schema.php';
+            ensureHostdeskLicenseRequestsTable($pdo);
 
             $stmt = $pdo->prepare("INSERT INTO hostdesk_license_requests (name, email, company, domain, street, zip, city, country, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->execute([$name, $email, $company ?: null, $domain, $street, $zip, $city, $country, $message ?: null]);

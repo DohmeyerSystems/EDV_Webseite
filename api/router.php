@@ -58,8 +58,13 @@ try {
                 sendErrorResponse('Email und Passwort sind erforderlich');
             }
             
-            if (login($email, $password)) {
+            $loginResult = login($email, $password);
+            if ($loginResult === true) {
                 sendJsonResponse(['message' => 'Login erfolgreich', 'user' => getCurrentUser()]);
+            } elseif ($loginResult === 'require_2fa') {
+                sendErrorResponse('Zwei-Faktor-Code erforderlich. Bitte über /login anmelden.', 401);
+            } elseif ($loginResult === 'email_not_verified') {
+                sendErrorResponse('E-Mail-Adresse noch nicht bestätigt', 403);
             } else {
                 sendErrorResponse('Ungültige Anmeldedaten', 401);
             }

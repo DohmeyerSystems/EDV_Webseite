@@ -75,4 +75,7 @@ return [
         'city_label' => 'City',
         'country_label' => 'Country',
     ],
+    'login' => [
+        'error_2fa_expired' => 'Your sign-in expired or there were too many failed attempts. Please sign in again.',
+    ],
 ];

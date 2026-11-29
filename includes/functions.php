@@ -84,6 +84,9 @@ function login($email, $password, $twoFactorCode = null) {
                 $_SESSION['temp_user_email'] = $user['email'];
                 $_SESSION['temp_user_role'] = $user['role'] ?? 'user';
                 $_SESSION['temp_user_name'] = trim($user['first_name'] . ' ' . $user['last_name']);
+                // Zeitstempel und Fehlversuche für den 2FA-Schritt (siehe completeTwoFactorLogin)
+                $_SESSION['temp_2fa_started'] = time();
+                $_SESSION['temp_2fa_attempts'] = 0;
                 return 'require_2fa';
             } else {
                 // Verify 2FA code
@@ -93,13 +96,14 @@ function login($email, $password, $twoFactorCode = null) {
                 if ($twoFactorAuth->verifyCode($twoFactor['secret'], $twoFactorCode) || 
                     $twoFactorAuth->verifyBackupCode($user['id'], $twoFactorCode)) {
                     // 2FA verified, complete login
+                    session_regenerate_id(true);
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['user_email'] = $user['email'];
                     $_SESSION['user_role'] = $user['role'] ?? 'user';
                     $_SESSION['user_name'] = trim($user['first_name'] . ' ' . $user['last_name']);
                     
                     // Clear temporary session data
-                    unset($_SESSION['temp_user_id'], $_SESSION['temp_user_email'], $_SESSION['temp_user_role'], $_SESSION['temp_user_name']);
+                    unset($_SESSION['temp_user_id'], $_SESSION['temp_user_email'], $_SESSION['temp_user_role'], $_SESSION['temp_user_name'], $_SESSION['temp_2fa_started'], $_SESSION['temp_2fa_attempts']);
                     return true;
                 } else {
                     return 'invalid_2fa';
@@ -107,6 +111,7 @@ function login($email, $password, $twoFactorCode = null) {
             }
         } else {
             // No 2FA, complete login normally
+            session_regenerate_id(true);
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user_email'] = $user['email'];
             $_SESSION['user_role'] = $user['role'] ?? 'user';
@@ -116,6 +121,61 @@ function login($email, $password, $twoFactorCode = null) {
     }
     
     return false;
+}
+
+/**
+ * Zweiter Login-Schritt (2FA). Das Passwort wurde im ersten Schritt geprüft;
+ * hier wird nur noch die in der Session gemerkte Benutzer-ID verwendet –
+ * das Passwort wird weder im HTML noch in der Session zwischengespeichert.
+ *
+ * @return true|'invalid_2fa'|'expired'|'too_many_attempts'
+ */
+function completeTwoFactorLogin($twoFactorCode) {
+    $userId  = $_SESSION['temp_user_id'] ?? null;
+    $started = (int) ($_SESSION['temp_2fa_started'] ?? 0);
+
+    $clear = function () {
+        unset($_SESSION['temp_user_id'], $_SESSION['temp_user_email'], $_SESSION['temp_user_role'],
+              $_SESSION['temp_user_name'], $_SESSION['temp_2fa_started'], $_SESSION['temp_2fa_attempts']);
+    };
+
+    // Ohne gültigen ersten Schritt oder nach 10 Minuten: neu anmelden
+    if (!$userId || $started < time() - 600) {
+        $clear();
+        return 'expired';
+    }
+
+    // Brute-Force-Schutz: höchstens 5 Versuche pro Anmeldung
+    $_SESSION['temp_2fa_attempts'] = (int) ($_SESSION['temp_2fa_attempts'] ?? 0) + 1;
+    if ($_SESSION['temp_2fa_attempts'] > 5) {
+        $clear();
+        return 'too_many_attempts';
+    }
+
+    $db = getDB();
+    $user = $db->fetch("SELECT * FROM users WHERE id = ?", [$userId]);
+    $twoFactor = $user ? $db->fetch("SELECT * FROM two_factor_auth WHERE user_id = ? AND is_enabled = 1", [$userId]) : null;
+    if (!$user || !$twoFactor) {
+        $clear();
+        return 'expired';
+    }
+
+    require_once __DIR__ . '/TwoFactorAuth.php';
+    $twoFactorAuth = new TwoFactorAuth($db->getConnection());
+    $code = trim((string) $twoFactorCode);
+
+    if ($twoFactorAuth->verifyCode($twoFactor['secret'], $code) ||
+        $twoFactorAuth->verifyBackupCode($user['id'], $code)) {
+        $clear();
+        session_regenerate_id(true);
+        $_SESSION['user_id']    = $user['id'];
+        $_SESSION['user_email'] = $user['email'];
+        $_SESSION['user_role']  = $user['role'] ?? 'user';
+        $_SESSION['user_name']  = trim($user['first_name'] . ' ' . $user['last_name']);
+        return true;
+    }
+
+    return 'invalid_2fa';
 }
 
 function register($firstName, $lastName, $email, $password, $addressData = []) {
