@@ -18,7 +18,14 @@ $uid = $_SESSION['user_id'];
 $invoices = [];
 $accountingError = null;
 
-$user = $db->fetch("SELECT haben_contact_id, email FROM users WHERE id = ?", [$uid]);
+// haben_contact_id fehlt, solange scripts/run-haben-migration.php nicht gelaufen ist –
+// dann ohne Buchhaltungs-Kontakt weitermachen statt mit Fehler 500 abzubrechen.
+try {
+    $user = $db->fetch("SELECT haben_contact_id, email FROM users WHERE id = ?", [$uid]);
+} catch (\Throwable $e) {
+    error_log('Dashboard invoices: users.haben_contact_id fehlt – Migration ausführen (php scripts/run-haben-migration.php). ' . $e->getMessage());
+    $user = $db->fetch("SELECT email FROM users WHERE id = ?", [$uid]);
+}
 $habenContactId   = $user['haben_contact_id'] ?? null;
 $currentUserEmail = $user['email'] ?? null;
 
@@ -90,7 +97,7 @@ $ownBlockIds = array_filter(array_merge(array_column($hdPayments, 'haben_invoice
 // ── Rechnungen aus der Buchhaltung (Haben) ───────────────────────────────────
 if (!habenConfigured()) {
     $accountingError = t('invoices.error_api_not_configured');
-} elseif ($habenContactId) {
+} elseif ($habenContactId) try {
     $result = haben()->getContactInvoices($habenContactId);
     if (!$result['success']) {
         $accountingError = t('invoices.error_loading') . ' ' . ($result['error'] ?? t('invoices.error_unknown'));
@@ -119,6 +126,10 @@ if (!habenConfigured()) {
             $invoices[] = $row;
         }
     }
+} catch (\Throwable $e) {
+    // Unerwartete Antwort der Buchhaltung: Seite trotzdem anzeigen, Ursache ins Fehlerprotokoll
+    error_log('Dashboard invoices (Haben): ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    $accountingError = t('invoices.error_loading') . ' ' . t('invoices.error_unknown');
 }
 
 // ── HostDesk-Abo ─────────────────────────────────────────────────────────────

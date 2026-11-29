@@ -471,8 +471,15 @@ class HabenService
             if (!$result['success']) {
                 return $result + ['invoices' => []];
             }
-            foreach ($result['data']['data'] ?? [] as $row) {
-                $invoices[] = self::normalizeInvoice($row);
+            if (!is_array($result['data'] ?? null) || !is_array($result['data']['data'] ?? null)) {
+                // z. B. HTML-Login-Seite statt JSON (falsche HABEN_API_URL oder Proxy davor)
+                error_log('[Haben] GET /rechnungen: unerwartete Antwort (kein JSON mit "data"). HABEN_API_URL prüfen.');
+                return ['success' => false, 'error' => 'Unerwartete Antwort der Buchhaltung.', 'invoices' => []];
+            }
+            foreach ($result['data']['data'] as $row) {
+                if (is_array($row)) {   // unerwartete Einträge überspringen statt TypeError
+                    $invoices[] = self::normalizeInvoice($row);
+                }
             }
             $offset += 500;
         } while ($offset < (int) ($result['data']['total'] ?? 0));
