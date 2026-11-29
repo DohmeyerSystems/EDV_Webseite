@@ -80,13 +80,13 @@ class DiscordService {
                     'inline' => false
                 ],
                 [
-                    'name' => 'Lexware Rechnungs-ID',
-                    'value' => '`' . ($paymentDetails['lexware_invoice_id'] ?? 'N/A') . '`',
+                    'name' => 'Rechnungs-ID (Haben)',
+                    'value' => '`' . ($paymentDetails['invoice_id'] ?? 'N/A') . '`',
                     'inline' => false
                 ]
             ],
             'footer' => [
-                'text' => 'Bitte Zahlung in Lexware Office erfassen'
+                'text' => 'Zahlung kommt über den Mollie-Bankimport in Haben an'
             ],
             'timestamp' => date('c')
         ];
@@ -243,7 +243,7 @@ class DiscordService {
     /**
      * Send quote accepted notification
      */
-    public function sendQuoteAcceptedNotification(array $orderDetails, string $lexwareQuotationId): bool {
+    public function sendQuoteAcceptedNotification(array $orderDetails, string $invoiceReference): bool {
         $embed = [
             'title' => 'Angebot akzeptiert',
             'color' => 0x3B82F6, // Blue
@@ -264,13 +264,13 @@ class DiscordService {
                     'inline' => true
                 ],
                 [
-                    'name' => 'Lexware Angebots-ID',
-                    'value' => '`' . $lexwareQuotationId . '`',
+                    'name' => 'Rechnung',
+                    'value' => '`' . $invoiceReference . '`',
                     'inline' => false
                 ]
             ],
             'footer' => [
-                'text' => 'Bitte Angebot in Lexware Office als "Akzeptiert" markieren'
+                'text' => 'Rechnung in Haben erstellt'
             ],
             'timestamp' => date('c')
         ];

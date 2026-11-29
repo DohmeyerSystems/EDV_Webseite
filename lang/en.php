@@ -606,8 +606,8 @@ return [
         'order_subtitle' => 'Review your order and complete your purchase',
 
         // Error messages
-        'error_lexware_not_configured' => 'Lexware is not configured.',
-        'error_account_not_linked' => 'Your account is not linked to Lexware.',
+        'error_lexware_not_configured' => 'The accounting system is not configured.',
+        'error_account_not_linked' => 'There are no invoices for your account in our accounting system yet.',
         'error_invoice_not_found' => 'Invoice not found.',
         'error_no_access' => 'You do not have access to this invoice.',
         'error_already_paid' => 'This invoice has already been paid.',
@@ -869,9 +869,9 @@ return [
         // Errors
         'error_loading' => 'Error loading invoices:',
         'error_unknown' => 'Unknown error',
-        'error_lexware' => 'Error loading invoices from Lexware:',
-        'error_no_contact' => 'Your account is not yet linked to a Lexware contact.',
-        'error_api_not_configured' => 'Lexware API is not configured.',
+        'error_lexware' => 'Error loading invoices from the accounting system:',
+        'error_no_contact' => 'There are no invoices for your account yet.',
+        'error_api_not_configured' => 'The accounting system is currently unavailable. Invoices for subscriptions and licenses are still shown.',
     ],
 
     // Orders Page

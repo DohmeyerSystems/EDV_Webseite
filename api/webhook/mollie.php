@@ -97,7 +97,10 @@ try {
 
     // Check payment type from metadata
     $paymentType = $mollieData['metadata']['type'] ?? 'order_payment';
-    $lexwareInvoiceId = $mollieData['metadata']['lexware_invoice_id'] ?? null;
+    // Zahlung einer Rechnung aus der Buchhaltung (Haben). Zahlungen, die noch vor der Umstellung von Lexware gestartet
+    // wurden, tragen lexware_invoice_id; sie werden nur noch lokal als bezahlt vermerkt.
+    $habenInvoiceId = $mollieData['metadata']['haben_invoice_id'] ?? null;
+    $legacyInvoiceId = $mollieData['metadata']['lexware_invoice_id'] ?? null;
     $orderId = $mollieData['metadata']['order_id'] ?? null;
     $domainOrderId = $mollieData['metadata']['domain_order_id'] ?? null;
 
@@ -228,29 +231,33 @@ try {
     }
 
     // ============================================================
-    // Handle Lexware invoice direct payment
+    // Handle invoice direct payment (Rechnung aus Haben)
     // ============================================================
-    if ($paymentType === 'lexware_invoice_payment' && $lexwareInvoiceId) {
+    $isInvoicePayment = ($paymentType === 'haben_invoice_payment' && $habenInvoiceId)
+        || ($paymentType === 'lexware_invoice_payment' && $legacyInvoiceId);
+    if ($isInvoicePayment) {
+        $invoiceRef    = $habenInvoiceId ?: $legacyInvoiceId;
+        $invoiceColumn = $habenInvoiceId ? 'haben_invoice_id' : 'lexware_invoice_id';
         if ($status === 'paid' || $status === 'completed') {
             $paymentAmount = floatval($mollieData['amount']['value'] ?? 0);
-            $invoiceNumber = $mollieData['metadata']['invoice_number'] ?? $lexwareInvoiceId;
+            $invoiceNumber = $mollieData['metadata']['invoice_number'] ?? $invoiceRef;
             $userId = $mollieData['metadata']['user_id'] ?? null;
 
-            // Find and update the order with this lexware_invoice_id (join customer_info for name/email)
+            // Find and update the order with this invoice (join customer_info for name/email)
             $stmt = $db->prepare("
                 SELECT o.*, c.first_name, c.last_name, c.email as customer_email
                 FROM orders o
                 LEFT JOIN customer_info c ON o.id = c.order_id
-                WHERE o.lexware_invoice_id = ?
+                WHERE o.{$invoiceColumn} = ?
             ");
-            $stmt->execute([$lexwareInvoiceId]);
+            $stmt->execute([$invoiceRef]);
             $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if ($order) {
                 // Update order status to paid
-                $stmt = $db->prepare("UPDATE orders SET status = 'paid', payment_status = 'paid', mollie_payment_id = ?, updated_at = NOW() WHERE lexware_invoice_id = ?");
-                $stmt->execute([$mollieId, $lexwareInvoiceId]);
-                error_log("Order {$order['order_id']} marked as paid via Lexware invoice payment");
+                $stmt = $db->prepare("UPDATE orders SET status = 'paid', payment_status = 'paid', mollie_payment_id = ?, updated_at = NOW() WHERE {$invoiceColumn} = ?");
+                $stmt->execute([$mollieId, $invoiceRef]);
+                error_log("Order {$order['order_id']} marked as paid via invoice payment");
 
                 // Get customer email (from customer_info or user)
                 $customerEmail = $order['customer_email'] ?? null;
@@ -283,29 +290,8 @@ try {
                 }
             }
 
-            // Mark Lexware invoice as paid
-            if (defined('LEXWARE_API_KEY') && !empty(LEXWARE_API_KEY)) {
-                try {
-                    require_once __DIR__ . '/../../includes/LexwareService.php';
-                    $lexwareService = new LexwareService();
-
-                    $description = 'Mollie Zahlung ' . $mollieId;
-                    $paymentResult = $lexwareService->markInvoicePaidWithDetails(
-                        $lexwareInvoiceId,
-                        $paymentAmount,
-                        $mollieId,
-                        $description
-                    );
-
-                    if ($paymentResult['success']) {
-                        error_log("Lexware invoice marked as paid: " . $lexwareInvoiceId . " (Mollie: " . $mollieId . ")");
-                    } else {
-                        error_log("Lexware payment recording failed: " . ($paymentResult['error'] ?? 'Unknown error'));
-                    }
-                } catch (Exception $e) {
-                    error_log("Lexware payment recording error: " . $e->getMessage());
-                }
-            }
+            // In Haben kommt die Zahlung über den Bankabgleich an (cron/haben-mollie-sync.php liefert die Mollie-Umsätze);
+            // eine API zum Bezahlt-Markieren gibt es dort bewusst nicht.
 
             // Get customer name from database for notifications
             $customerName = 'Unbekannt';
@@ -325,7 +311,7 @@ try {
                 'invoice_number' => $invoiceNumber,
                 'amount' => $paymentAmount,
                 'mollie_payment_id' => $mollieId,
-                'lexware_invoice_id' => $lexwareInvoiceId,
+                'invoice_id' => $invoiceRef,
                 'customer_name' => $customerName,
                 'order_id' => $order['order_id'] ?? null
             ];
@@ -352,7 +338,7 @@ try {
                 error_log("Failed to send Discord notification: " . $e->getMessage());
             }
 
-            error_log("Payment received for Lexware invoice: " . $lexwareInvoiceId . " (Mollie: " . $mollieId . ", Amount: " . $paymentAmount . " EUR)");
+            error_log("Payment received for invoice: " . $invoiceRef . " (Mollie: " . $mollieId . ", Amount: " . $paymentAmount . " EUR)");
         }
         http_response_code(200);
         echo "OK";
@@ -471,34 +457,10 @@ try {
                 error_log("Auto-license creation failed for order {$orderId}: " . $le->getMessage());
             }
 
-            // Mark Lexware invoice as paid (all invoices are in Lexware now)
-            $lexwareInvoiceId = $order['lexware_invoice_id'] ?? null;
-
-            if ($lexwareInvoiceId && defined('LEXWARE_API_KEY') && !empty(LEXWARE_API_KEY)) {
-                try {
-                    require_once __DIR__ . '/../../includes/LexwareService.php';
-                    $lexwareService = new LexwareService();
-
-                    $paymentAmount = floatval($order['total_amount'] ?? $order['quoted_amount'] ?? 0);
-                    $description = 'Zahlung für Bestellung ' . $orderId . ' - ' . ($order['project_title'] ?? 'Projekt');
-
-                    $paymentResult = $lexwareService->markInvoicePaidWithDetails(
-                        $lexwareInvoiceId,
-                        $paymentAmount,
-                        $mollieId,
-                        $description
-                    );
-
-                    if ($paymentResult['success']) {
-                        error_log("Lexware invoice marked as paid: " . $lexwareInvoiceId . " (Mollie: " . $mollieId . ")");
-                    } else {
-                        error_log("Lexware payment recording failed: " . ($paymentResult['error'] ?? 'Unknown error'));
-                    }
-                } catch (Exception $e) {
-                    error_log("Lexware payment recording error: " . $e->getMessage());
-                }
-            } else {
-                error_log("No Lexware invoice ID found for order: " . $orderId);
+            // Die Rechnung in Haben (orders.haben_invoice_id) wird über den Bankabgleich als bezahlt erkannt;
+            // die Mollie-Umsätze liefert cron/haben-mollie-sync.php.
+            if (empty($order['haben_invoice_id'])) {
+                error_log("Order {$orderId} paid via Mollie {$mollieId} without invoice in Haben");
             }
         }
     } elseif (in_array($status, ['expired', 'failed', 'canceled', 'cancelled'])) {

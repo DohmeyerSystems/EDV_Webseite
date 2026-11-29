@@ -1,90 +1,44 @@
 <?php
 $orderId = $_GET['order'] ?? '';
-$lexwareInvoiceId = $_GET['invoice'] ?? '';
+$invoiceId = $_GET['invoice'] ?? '';
 
 // Determine checkout mode: order or invoice
-$isInvoiceCheckout = !empty($lexwareInvoiceId);
+$isInvoiceCheckout = !empty($invoiceId);
 $order = null;
 $invoice = null;
 $error = '';
 $success = '';
 
 if ($isInvoiceCheckout) {
-    // Lexware invoice checkout mode
+    // Rechnung aus der Buchhaltung (Haben) bezahlen
     if (!isLoggedIn()) {
-        header('Location: /login?redirect=' . urlencode('/checkout?invoice=' . $lexwareInvoiceId));
+        header('Location: /login?redirect=' . urlencode('/checkout?invoice=' . $invoiceId));
         exit;
     }
 
-    // Check Lexware configuration
-    if (!defined('LEXWARE_API_KEY') || empty(LEXWARE_API_KEY)) {
-        $error = 'Lexware ist nicht konfiguriert.';
-    } else {
-        try {
-            require_once __DIR__ . '/../includes/LexwareService.php';
-            $lexwareService = new LexwareService();
-            $db = getDB();
+    try {
+        $db = getDB();
+        $user = $db->fetch("SELECT id, email, first_name, last_name FROM users WHERE id = ?", [$_SESSION['user_id']]);
+        $payable = habenPayableInvoice($invoiceId, $_SESSION['user_id']);
 
-            // Get user's Lexware contact ID
-            $user = $db->fetch("SELECT id, lexware_contact_id, email, first_name, last_name FROM users WHERE id = ?", [$_SESSION['user_id']]);
-            $userContactId = $user['lexware_contact_id'] ?? null;
-
-            if (!$userContactId) {
-                $error = 'Ihr Benutzerkonto ist nicht mit Lexware verknüpft.';
-            } else {
-                // Get invoice from Lexware
-                $invoiceResult = $lexwareService->getInvoice($lexwareInvoiceId);
-
-                if (!$invoiceResult['success']) {
-                    $error = 'Rechnung nicht gefunden.';
-                } else {
-                    $lexwareInvoice = $invoiceResult['data'];
-
-                    // Verify the invoice belongs to this contact
-                    $invoiceContactId = $lexwareInvoice['address']['contactId'] ?? null;
-                    if ($invoiceContactId !== $userContactId) {
-                        $error = 'Sie haben keinen Zugriff auf diese Rechnung.';
-                    } else {
-                        // Check invoice status
-                        $voucherStatus = $lexwareInvoice['voucherStatus'] ?? '';
-                        if (in_array($voucherStatus, ['paid', 'paidoff'])) {
-                            $error = 'Diese Rechnung wurde bereits bezahlt.';
-                        } elseif (!in_array($voucherStatus, ['open', 'overdue'])) {
-                            $error = 'Diese Rechnung kann nicht bezahlt werden (Status: ' . $voucherStatus . ').';
-                        } else {
-                            // Get invoice amount
-                            $totalAmount = 0;
-                            if (!empty($lexwareInvoice['totalGrossAmount'])) {
-                                $totalAmount = floatval($lexwareInvoice['totalGrossAmount']);
-                            } elseif (!empty($lexwareInvoice['totalPrice']['grossAmount'])) {
-                                $totalAmount = floatval($lexwareInvoice['totalPrice']['grossAmount']);
-                            } elseif (!empty($lexwareInvoice['totalPrice']['totalGrossAmount'])) {
-                                $totalAmount = floatval($lexwareInvoice['totalPrice']['totalGrossAmount']);
-                            }
-
-                            if ($totalAmount <= 0) {
-                                $error = 'Der Rechnungsbetrag ist ungültig.';
-                            } else {
-                                // Build invoice object for display
-                                $invoice = [
-                                    'id' => $lexwareInvoiceId,
-                                    'invoice_number' => $lexwareInvoice['voucherNumber'] ?? $lexwareInvoiceId,
-                                    'title' => $lexwareInvoice['title'] ?? 'Rechnung',
-                                    'total_amount' => $totalAmount,
-                                    'due_date' => $lexwareInvoice['dueDate'] ?? '',
-                                    'voucher_date' => $lexwareInvoice['voucherDate'] ?? '',
-                                    'status' => $voucherStatus,
-                                    'user' => $user
-                                ];
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (Exception $e) {
-            error_log('Checkout invoice error: ' . $e->getMessage());
-            $error = 'Fehler beim Laden der Rechnung.';
+        if (!$payable['ok']) {
+            $error = $payable['error'][1];
+        } else {
+            $habenInvoice = $payable['invoice'];
+            $invoice = [
+                'id' => $invoiceId,
+                'invoice_number' => $habenInvoice['number'] ?? $invoiceId,
+                'title' => $habenInvoice['title'] ?? 'Rechnung',
+                'total_amount' => $payable['amount'],
+                'due_date' => $habenInvoice['due_date'] ?? '',
+                'voucher_date' => $habenInvoice['issue_date'] ?? '',
+                'status' => HabenService::displayStatus($habenInvoice),
+                'user' => $user
+            ];
         }
+    } catch (Exception $e) {
+        error_log('Checkout invoice error: ' . $e->getMessage());
+        $error = 'Fehler beim Laden der Rechnung.';
     }
 } else {
     // Standard order checkout mode
@@ -103,7 +57,7 @@ if ($isInvoiceCheckout) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
     try {
         if ($isInvoiceCheckout) {
-            // Lexware invoice payment via Mollie
+            // Rechnung aus Haben über Mollie bezahlen
             if (!$invoice) {
                 throw new Exception('Rechnungsdaten unvollständig');
             }
@@ -125,10 +79,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
                 'redirectUrl' => SITE_URL . '/payment/invoice-success?invoice=' . urlencode($invoice['id']) . '&invoice_number=' . urlencode($invoice['invoice_number']),
                 'webhookUrl' => SITE_URL . '/api/webhook/mollie.php',
                 'metadata' => [
-                    'lexware_invoice_id' => $invoice['id'],
+                    'haben_invoice_id' => $invoice['id'],
                     'invoice_number' => $invoice['invoice_number'],
                     'user_id' => $_SESSION['user_id'],
-                    'type' => 'lexware_invoice_payment'
+                    'type' => 'haben_invoice_payment'
                 ]
             ];
 
@@ -176,12 +130,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
 
             $checkoutUrl = $molliePayment['_links']['checkout']['href'];
             $molliePaymentId = $molliePayment['id'];
-            error_log("Mollie payment created for Lexware invoice {$invoice['invoice_number']}: {$molliePaymentId} - Redirecting to: $checkoutUrl");
+            error_log("Mollie payment created for invoice {$invoice['invoice_number']}: {$molliePaymentId} - Redirecting to: $checkoutUrl");
 
             // Store the Mollie payment ID in the order so we can check status later
-            $stmt = $db->prepare("UPDATE orders SET mollie_payment_id = ?, updated_at = NOW() WHERE lexware_invoice_id = ?");
+            $stmt = $db->prepare("UPDATE orders SET mollie_payment_id = ?, updated_at = NOW() WHERE haben_invoice_id = ?");
             $stmt->execute([$molliePaymentId, $invoice['id']]);
-            error_log("Stored mollie_payment_id $molliePaymentId for lexware_invoice_id {$invoice['id']}");
 
             // Redirect to Mollie checkout
             header('Location: ' . $checkoutUrl);

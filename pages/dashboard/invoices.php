@@ -4,7 +4,7 @@ if (!isLoggedIn()) {
     exit;
 }
 
-require_once __DIR__ . '/../../includes/LexwareService.php';
+require_once __DIR__ . '/../../includes/haben.php';
 
 $pageTitle = t('invoices.page_title');
 $pageDescription = t('invoices.page_description');
@@ -14,327 +14,198 @@ $statusFilter = $_GET['status'] ?? '';
 $search = $_GET['search'] ?? '';
 
 $db = getDB();
+$uid = $_SESSION['user_id'];
 $invoices = [];
-$lexwareError = null;
+$accountingError = null;
 
-// Get user's Lexware contact ID and email
-$user = $db->fetch("SELECT lexware_contact_id, email FROM users WHERE id = ?", [$_SESSION['user_id']]);
-$lexwareContactId = $user['lexware_contact_id'] ?? null;
+$user = $db->fetch("SELECT haben_contact_id, email FROM users WHERE id = ?", [$uid]);
+$habenContactId   = $user['haben_contact_id'] ?? null;
 $currentUserEmail = $user['email'] ?? null;
 
-// Load stored receipt links and payment status from orders table (indexed by lexware_invoice_id)
-$storedReceiptLinks = [];
-$localPaymentStatus = [];
-$ordersWithLinks = $db->fetchAll(
-    "SELECT lexware_invoice_id, receipt_link, status, payment_status, mollie_payment_id FROM orders WHERE user_id = ? AND lexware_invoice_id IS NOT NULL",
-    [$_SESSION['user_id']]
-);
-foreach ($ordersWithLinks as $orderLink) {
-    $lexId = $orderLink['lexware_invoice_id'];
-    if (!empty($orderLink['receipt_link'])) {
-        $storedReceiptLinks[$lexId] = $orderLink['receipt_link'];
+/** Filter und Suche der Seite auf einen Eintrag anwenden */
+$passesFilter = function (array $row) use ($statusFilter, $search): bool {
+    if ($statusFilter === 'pending'   && $row['status'] !== 'pending')        return false;
+    if ($statusFilter === 'paid'      && $row['status'] !== 'paid')           return false;
+    if ($statusFilter === 'overdue'   && $row['display_status'] !== 'overdue') return false;
+    if ($statusFilter === 'cancelled' && $row['status'] !== 'cancelled')      return false;
+    if ($search !== '') {
+        $needle = mb_strtolower($search);
+        return str_contains(mb_strtolower((string) $row['invoice_number']), $needle)
+            || str_contains(mb_strtolower((string) $row['project_title']), $needle);
     }
-    // Store local payment status to override Lexware status if paid locally
-    $localPaymentStatus[$lexId] = [
-        'status' => $orderLink['status'],
-        'payment_status' => $orderLink['payment_status'],
-        'mollie_payment_id' => $orderLink['mollie_payment_id']
-    ];
-}
+    return true;
+};
 
-// Load pdf_url from manual_invoices (admin-created invoices assigned to this user)
-// Falls back to email match for legacy rows where user_id was stored as NULL
-$manualInvoicePdfUrls = [];
-if ($currentUserEmail) {
-    $manualInvoiceRows = $db->fetchAll(
-        "SELECT lexware_invoice_id, pdf_url FROM manual_invoices
-         WHERE (user_id = ? OR customer_email = ?)
-           AND lexware_invoice_id IS NOT NULL AND pdf_url IS NOT NULL",
-        [$_SESSION['user_id'], $currentUserEmail]
-    );
-    foreach ($manualInvoiceRows as $mi) {
-        $manualInvoicePdfUrls[$mi['lexware_invoice_id']] = $mi['pdf_url'];
-    }
-}
-
-// Also load receipt links from Discord Bot payments
-$discordBotPayments = $db->fetchAll(
-    "SELECT dbp.lexware_invoice_id, dbp.receipt_link, dbp.status, dbp.mollie_payment_id
-     FROM discord_bot_payments dbp
-     JOIN discord_bot_subscriptions dbsub ON dbp.subscription_id = dbsub.id
-     WHERE dbsub.user_id = ? AND dbp.lexware_invoice_id IS NOT NULL",
-    [$_SESSION['user_id']]
-);
-foreach ($discordBotPayments as $dbPayment) {
-    $lexId = $dbPayment['lexware_invoice_id'];
-    if (!empty($dbPayment['receipt_link'])) {
-        $storedReceiptLinks[$lexId] = $dbPayment['receipt_link'];
-    }
-    // Store payment status - Discord bot payments use 'paid' status directly
-    $localPaymentStatus[$lexId] = [
-        'status' => $dbPayment['status'],
-        'payment_status' => $dbPayment['status'],
-        'mollie_payment_id' => $dbPayment['mollie_payment_id']
-    ];
-}
-
-// Pre-load HostDesk Lexware invoice IDs to avoid duplicates in Lexware block
-$hdLexwareIds = [];
-try {
-    $userEmail = $db->fetch("SELECT email FROM users WHERE id = ?", [$_SESSION['user_id']])['email'] ?? null;
-    if ($userEmail) {
-        $hdIdRows = $db->fetchAll("
-            SELECT hp.lexware_invoice_id
-            FROM hostdesk_payments hp
-            JOIN hostdesk_subscriptions hs ON hs.id = hp.subscription_id
-            WHERE (hs.user_id = ? OR hs.email = ?) AND hp.lexware_invoice_id IS NOT NULL
-        ", [$_SESSION['user_id'], $userEmail]);
-        $hdLexwareIds = array_column($hdIdRows, 'lexware_invoice_id');
-    }
-} catch (\Exception $e) { /* ignore */ }
-
-// Fetch invoices from Lexware if contact ID exists
-if ($lexwareContactId && defined('LEXWARE_API_KEY') && !empty(LEXWARE_API_KEY)) {
+/** Eine Abfrage, die auf einer älteren Installation an einer fehlenden Spalte scheitern darf */
+$safeFetchAll = function (string $sql, array $params) use ($db): array {
     try {
-        $lexwareService = new LexwareService();
-        $result = $lexwareService->getContactInvoices($lexwareContactId);
-
-        // Debug logging
-        error_log("Lexware invoice fetch for contact $lexwareContactId: " . json_encode($result));
-
-        if ($result['success'] && !empty($result['invoices'])) {
-            foreach ($result['invoices'] as $lexwareInvoice) {
-                $lexwareId = $lexwareInvoice['id'];
-
-                // Skip invoices already shown via HostDesk payments block
-                if (in_array($lexwareId, $hdLexwareIds)) continue;
-
-                // Map Lexware status to local status
-                $voucherStatus = $lexwareInvoice['voucherStatus'] ?? 'draft';
-                $localStatus = match($voucherStatus) {
-                    'open', 'overdue' => 'pending',
-                    'paid', 'paidoff' => 'paid',
-                    'voided' => 'cancelled',
-                    default => 'pending'
-                };
-
-                // IMPORTANT: Override with local database status if paid locally (Mollie payment confirmed)
-                // This ensures the UI shows "Bezahlt" even if Lexware hasn't been updated yet
-                if (isset($localPaymentStatus[$lexwareId])) {
-                    $dbStatus = $localPaymentStatus[$lexwareId]['status'];
-                    $dbPaymentStatus = $localPaymentStatus[$lexwareId]['payment_status'];
-                    if ($dbStatus === 'paid' || $dbPaymentStatus === 'paid') {
-                        $localStatus = 'paid';
-                        $voucherStatus = 'paid'; // Also update voucherStatus for display consistency
-                    }
-                }
-
-                // Apply status filter
-                if (!empty($statusFilter)) {
-                    if ($statusFilter === 'pending' && $localStatus !== 'pending') continue;
-                    if ($statusFilter === 'paid' && $localStatus !== 'paid') continue;
-                    if ($statusFilter === 'overdue' && $voucherStatus !== 'overdue') continue;
-                    if ($statusFilter === 'cancelled' && $localStatus !== 'cancelled') continue;
-                }
-
-                // Calculate total from line items
-                $totalAmount = 0;
-                if (!empty($lexwareInvoice['totalGrossAmount'])) {
-                    $totalAmount = floatval($lexwareInvoice['totalGrossAmount']);
-                } elseif (!empty($lexwareInvoice['totalAmount'])) {
-                    $totalAmount = floatval($lexwareInvoice['totalAmount']);
-                }
-
-                // Build invoice object
-                $invoice = [
-                    'id' => $lexwareId,
-                    'invoice_number' => $lexwareInvoice['voucherNumber'] ?? '',
-                    'amount' => $totalAmount,
-                    'status' => $localStatus,
-                    'lexware_status' => $voucherStatus,
-                    'created_at' => $lexwareInvoice['voucherDate'] ?? $lexwareInvoice['createdDate'] ?? '',
-                    'due_date' => $lexwareInvoice['dueDate'] ?? '',
-                    'project_title' => $lexwareInvoice['title'] ?? 'Rechnung',
-                    'is_lexware' => true,
-                    // Manual invoices: prefer the pdf_url stored in manual_invoices
-                    'receipt_link' => $manualInvoicePdfUrls[$lexwareId]
-                        ?? $storedReceiptLinks[$lexwareId]
-                        ?? null
-                ];
-
-                // Apply search filter
-                if (!empty($search)) {
-                    $searchLower = strtolower($search);
-                    $matchesSearch = str_contains(strtolower($invoice['invoice_number']), $searchLower)
-                        || str_contains(strtolower($invoice['project_title']), $searchLower);
-                    if (!$matchesSearch) continue;
-                }
-
-                $invoices[] = $invoice;
-            }
-        }
-        // If no invoices returned but request was successful, that's okay
-        if ($result['success'] && empty($result['invoices'])) {
-            error_log("Lexware: No invoices found for contact $lexwareContactId");
-        }
-
-        // If request failed, show error
-        if (!$result['success']) {
-            $lexwareError = t('invoices.error_loading') . ' ' . ($result['error'] ?? t('invoices.error_unknown'));
-            error_log('Lexware invoice error: ' . ($result['error'] ?? 'Unknown'));
-        }
-    } catch (Exception $e) {
-        error_log('Lexware invoice fetch error: ' . $e->getMessage());
-        $lexwareError = t('invoices.error_lexware') . ' ' . $e->getMessage();
+        return $db->fetchAll($sql, $params) ?: [];
+    } catch (\Exception $e) {
+        error_log('Dashboard invoices: ' . $e->getMessage());
+        return [];
     }
-} else {
-    if (!$lexwareContactId) {
-        $lexwareError = t('invoices.error_no_contact');
-    } else {
-        $lexwareError = t('invoices.error_api_not_configured');
+};
+
+// ── Lokaler Stand je Haben-Rechnung ──────────────────────────────────────────
+// Haben sieht eine Mollie-Zahlung erst nach dem Bankabgleich; der lokale Stand zeigt sie sofort als bezahlt.
+$localPaid = [];
+$paidRows = array_merge(
+    $safeFetchAll("SELECT haben_invoice_id AS id, status, payment_status FROM orders
+                   WHERE user_id = ? AND haben_invoice_id IS NOT NULL", [$uid]),
+    $safeFetchAll("SELECT p.haben_invoice_id AS id, p.status, p.status AS payment_status FROM discord_bot_payments p
+                   JOIN discord_bot_subscriptions s ON p.subscription_id = s.id
+                   WHERE s.user_id = ? AND p.haben_invoice_id IS NOT NULL", [$uid]),
+    $safeFetchAll("SELECT haben_invoice_id AS id, status, status AS payment_status FROM webspace_payments
+                   WHERE user_id = ? AND haben_invoice_id IS NOT NULL", [$uid]),
+    $safeFetchAll("SELECT haben_invoice_id AS id, status, status AS payment_status FROM manual_invoices
+                   WHERE (user_id = ? OR customer_email = ?) AND haben_invoice_id IS NOT NULL", [$uid, $currentUserEmail])
+);
+foreach ($paidRows as $row) {
+    if ($row['status'] === 'paid' || $row['payment_status'] === 'paid') {
+        $localPaid[$row['id']] = true;
     }
 }
 
-// ── Load HostDesk subscription payments for this user ────────────────────────
-try {
-    if ($userEmail) {
-        $hdPayments = $db->fetchAll("
-            SELECT hp.id, hp.mollie_payment_id, hp.amount, hp.status,
-                   hp.lexware_invoice_id, hp.lexware_voucher_number, hp.pdf_url, hp.paid_at, hp.created_at,
-                   hs.domain, hs.license_key
-            FROM hostdesk_payments hp
-            JOIN hostdesk_subscriptions hs ON hs.id = hp.subscription_id
-            WHERE hs.user_id = ? OR hs.email = ?
-            ORDER BY hp.created_at DESC
-        ", [$_SESSION['user_id'], $userEmail]);
+// HostDesk- und Lizenz-Rechnungen haben eigene Blöcke (mit Lizenzschlüssel); dort nicht doppelt zeigen
+$hdPayments = $currentUserEmail ? $safeFetchAll("
+    SELECT hp.id, hp.mollie_payment_id, hp.amount, hp.status,
+           hp.haben_invoice_id, hp.haben_invoice_number, hp.lexware_voucher_number, hp.pdf_url, hp.paid_at, hp.created_at,
+           hs.domain, hs.license_key
+    FROM hostdesk_payments hp
+    JOIN hostdesk_subscriptions hs ON hs.id = hp.subscription_id
+    WHERE hs.user_id = ? OR hs.email = ?
+    ORDER BY hp.created_at DESC
+", [$uid, $currentUserEmail]) : [];
+$subInvoices = $safeFetchAll("
+    SELECT i.id AS local_id, i.invoice_number, i.amount, i.status, i.billing_period, i.due_date, i.created_at,
+           i.haben_invoice_id, lp.name AS product_name, l.license_key
+    FROM   invoices i
+    JOIN   licenses l   ON l.id  = i.license_id
+    JOIN   license_products lp ON lp.id = l.product_id
+    WHERE  l.user_id = ? AND i.license_id IS NOT NULL
+    ORDER  BY i.created_at DESC
+", [$uid]);
+$ownBlockIds = array_filter(array_merge(array_column($hdPayments, 'haben_invoice_id'), array_column($subInvoices, 'haben_invoice_id')));
 
-        foreach ($hdPayments as $hdp) {
-            $localStatus = match($hdp['status']) {
-                'paid'      => 'paid',
-                'failed',
-                'cancelled' => 'cancelled',
-                default     => 'pending',
-            };
-
-            if (!empty($statusFilter)) {
-                if ($statusFilter === 'pending' && $localStatus !== 'pending') continue;
-                if ($statusFilter === 'paid'    && $localStatus !== 'paid')    continue;
-            }
-
-            $title = 'HostDesk Lizenz – ' . $hdp['domain'];
-            if (!empty($search) && stripos($title, $search) === false
-                && stripos((string)$hdp['lexware_voucher_number'], $search) === false) {
-                continue;
-            }
-
-            $invoices[] = [
-                'id'                => 'hd-' . $hdp['id'],
-                'invoice_number'    => $hdp['lexware_voucher_number'] ?: ('HD-' . str_pad($hdp['id'], 5, '0', STR_PAD_LEFT)),
-                'amount'            => (float)$hdp['amount'],
-                'status'            => $localStatus,
-                'lexware_status'    => $localStatus === 'paid' ? 'paid' : 'open',
-                'created_at'        => $hdp['paid_at'] ?: $hdp['created_at'],
-                'due_date'          => '',
-                'project_title'     => $title,
-                'is_hostdesk'       => true,
-                'license_key'       => $hdp['license_key'],
-                'lexware_invoice_id'=> $hdp['lexware_invoice_id'] ?? null,
-                'receipt_link'      => $hdp['pdf_url'] ?? null,
-            ];
-        }
+// ── Rechnungen aus der Buchhaltung (Haben) ───────────────────────────────────
+if (!habenConfigured()) {
+    $accountingError = t('invoices.error_api_not_configured');
+} elseif ($habenContactId) {
+    $result = haben()->getContactInvoices($habenContactId);
+    if (!$result['success']) {
+        $accountingError = t('invoices.error_loading') . ' ' . ($result['error'] ?? t('invoices.error_unknown'));
     }
-} catch (\Exception $e) {
-    error_log('HostDesk invoice load error: ' . $e->getMessage());
-}
-
-// ── Load subscription invoices (license-based) from local invoices table ─────
-// Covers two scenarios:
-//   1. User has no lexware_contact_id → invoices never appear via Lexware API fetch.
-//   2. Lexware was temporarily unavailable → cron created a local-only fallback invoice.
-// Invoices that ARE already visible via the Lexware contact fetch are skipped to
-// avoid duplicates (matched by lexware_invoice_id).
-$shownLexwareIds = [];
-foreach ($invoices as $inv) {
-    // Lexware-fetched invoices use the Lexware UUID as 'id'
-    if (!empty($inv['is_lexware']) && !empty($inv['id']))           $shownLexwareIds[] = $inv['id'];
-    if (!empty($inv['lexware_invoice_id']))                          $shownLexwareIds[] = $inv['lexware_invoice_id'];
-}
-
-try {
-    $subInvoices = $db->fetchAll("
-        SELECT i.id          AS local_id,
-               i.invoice_number,
-               i.amount,
-               i.status,
-               i.billing_period,
-               i.due_date,
-               i.created_at,
-               i.lexware_invoice_id,
-               lp.name       AS product_name,
-               l.license_key
-        FROM   invoices i
-        JOIN   licenses l   ON l.id  = i.license_id
-        JOIN   license_products lp ON lp.id = l.product_id
-        WHERE  l.user_id = ?
-          AND  i.license_id IS NOT NULL
-        ORDER  BY i.created_at DESC
-    ", [$_SESSION['user_id']]);
-
-    foreach ($subInvoices as $si) {
-        // Skip if already shown via Lexware contact fetch
-        if (!empty($si['lexware_invoice_id']) && in_array($si['lexware_invoice_id'], $shownLexwareIds, true)) {
+    foreach ($result['invoices'] ?? [] as $habenInvoice) {
+        if (in_array($habenInvoice['id'], $ownBlockIds, true) || $habenInvoice['kind'] !== 'rechnung') {
             continue;
         }
-
-        $localStatus = match($si['status']) {
-            'paid'      => 'paid',
-            'cancelled' => 'cancelled',
-            default     => 'pending',
-        };
-
-        if (!empty($statusFilter)) {
-            if ($statusFilter === 'pending' && $localStatus !== 'pending') continue;
-            if ($statusFilter === 'paid'    && $localStatus !== 'paid')    continue;
+        $display = HabenService::displayStatus($habenInvoice);
+        if (isset($localPaid[$habenInvoice['id']])) {
+            $display = 'paid';
         }
-
-        $title = $si['product_name'];
-        if (!empty($si['billing_period'])) {
-            // Convert YYYY-MM to German month label for display
-            $months = ['01'=>'Jan','02'=>'Feb','03'=>'Mär','04'=>'Apr','05'=>'Mai','06'=>'Jun',
-                       '07'=>'Jul','08'=>'Aug','09'=>'Sep','10'=>'Okt','11'=>'Nov','12'=>'Dez'];
-            [$yr, $mo] = explode('-', $si['billing_period'] . '-00');
-            $title .= ' – ' . ($months[$mo] ?? $mo) . ' ' . $yr;
-        }
-
-        if (!empty($search)) {
-            $s = strtolower($search);
-            if (!str_contains(strtolower($title), $s) && !str_contains(strtolower($si['invoice_number']), $s)) {
-                continue;
-            }
-        }
-
-        // PDF available only when Lexware invoice ID is stored
-        $pdfUrl = !empty($si['lexware_invoice_id'])
-            ? '/api/lexware-invoice-pdf.php?id=' . urlencode($si['lexware_invoice_id'])
-            : null;
-
-        $invoices[] = [
-            'id'                 => $si['lexware_invoice_id'] ?? ('sub-' . $si['local_id']),
-            'invoice_number'     => $si['invoice_number'],
-            'amount'             => (float)$si['amount'],
-            'status'             => $localStatus,
-            'lexware_status'     => $localStatus === 'paid' ? 'paid' : 'open',
-            'created_at'         => $si['created_at'],
-            'due_date'           => $si['due_date'] ?? '',
-            'project_title'      => $title,
-            'is_subscription'    => true,
-            'license_key'        => $si['license_key'],
-            'lexware_invoice_id' => $si['lexware_invoice_id'],
-            'receipt_link'       => $pdfUrl,
+        $row = [
+            'id'             => $habenInvoice['id'],
+            'invoice_number' => $habenInvoice['number'] ?? '',
+            'amount'         => $habenInvoice['gross'],
+            'status'         => match ($display) { 'paid' => 'paid', 'cancelled' => 'cancelled', default => 'pending' },
+            'display_status' => $display,
+            'created_at'     => $habenInvoice['issue_date'] ?? '',
+            'due_date'       => $habenInvoice['due_date'] ?? '',
+            'project_title'  => $habenInvoice['title'] ?? 'Rechnung',
+            'is_haben'       => true,
+            'receipt_link'   => habenPdfLink('invoice', $habenInvoice['id']),
         ];
+        if ($passesFilter($row)) {
+            $invoices[] = $row;
+        }
     }
-} catch (\Exception $e) {
-    error_log('Subscription invoice load error: ' . $e->getMessage());
+}
+
+// ── HostDesk-Abo ─────────────────────────────────────────────────────────────
+foreach ($hdPayments as $hdp) {
+    $localStatus = match ($hdp['status']) {
+        'paid'      => 'paid',
+        'failed',
+        'cancelled' => 'cancelled',
+        default     => 'pending',
+    };
+    $row = [
+        'id'             => 'hd-' . $hdp['id'],
+        'invoice_number' => $hdp['haben_invoice_number'] ?: ($hdp['lexware_voucher_number'] ?: ('HD-' . str_pad($hdp['id'], 5, '0', STR_PAD_LEFT))),
+        'amount'         => (float) $hdp['amount'],
+        'status'         => $localStatus,
+        'display_status' => $localStatus === 'paid' ? 'paid' : 'open',
+        'created_at'     => $hdp['paid_at'] ?: $hdp['created_at'],
+        'due_date'       => '',
+        'project_title'  => 'HostDesk Lizenz – ' . $hdp['domain'],
+        'is_hostdesk'    => true,
+        'license_key'    => $hdp['license_key'],
+        'receipt_link'   => !empty($hdp['haben_invoice_id']) ? habenPdfLink('invoice', $hdp['haben_invoice_id'])
+                                                             : usableReceiptLink($hdp['pdf_url'] ?? null),
+    ];
+    if ($passesFilter($row)) {
+        $invoices[] = $row;
+    }
+}
+
+// ── Lizenz-Abos (lokale Tabelle invoices, auch wenn Haben beim Abrechnen nicht erreichbar war) ──
+$months = ['01'=>'Jan','02'=>'Feb','03'=>'Mär','04'=>'Apr','05'=>'Mai','06'=>'Jun',
+           '07'=>'Jul','08'=>'Aug','09'=>'Sep','10'=>'Okt','11'=>'Nov','12'=>'Dez'];
+foreach ($subInvoices as $si) {
+    $localStatus = match ($si['status']) {
+        'paid'      => 'paid',
+        'cancelled' => 'cancelled',
+        default     => 'pending',
+    };
+    $title = $si['product_name'];
+    if (!empty($si['billing_period'])) {
+        [$yr, $mo] = explode('-', $si['billing_period'] . '-00');
+        $title .= ' – ' . ($months[$mo] ?? $mo) . ' ' . $yr;
+    }
+    $row = [
+        'id'             => 'sub-' . $si['local_id'],
+        'invoice_number' => $si['invoice_number'],
+        'amount'         => (float) $si['amount'],
+        'status'         => $localStatus,
+        'display_status' => $localStatus === 'paid' ? 'paid' : 'open',
+        'created_at'     => $si['created_at'],
+        'due_date'       => $si['due_date'] ?? '',
+        'project_title'  => $title,
+        'is_subscription'=> true,
+        'license_key'    => $si['license_key'],
+        'receipt_link'   => habenPdfLink('invoice', $si['haben_invoice_id'] ?? null),
+    ];
+    if ($passesFilter($row)) {
+        $invoices[] = $row;
+    }
+}
+
+// ── Altbestand aus Lexware Office: nur noch die lokalen Daten, ohne PDF ──────
+$legacyRows = array_merge(
+    $safeFetchAll("SELECT id, project_title AS title, total_amount AS amount, status, payment_status, updated_at AS created_at
+                   FROM orders WHERE user_id = ? AND lexware_invoice_id IS NOT NULL AND haben_invoice_id IS NULL", [$uid]),
+    $safeFetchAll("SELECT id, COALESCE(title, 'Rechnung') AS title, total_amount AS amount, status, status AS payment_status, created_at,
+                          lexware_voucher_number AS number
+                   FROM manual_invoices WHERE (user_id = ? OR customer_email = ?) AND lexware_invoice_id IS NOT NULL AND haben_invoice_id IS NULL",
+                  [$uid, $currentUserEmail])
+);
+foreach ($legacyRows as $legacy) {
+    $paid = $legacy['status'] === 'paid' || $legacy['payment_status'] === 'paid';
+    $row = [
+        'id'             => 'legacy-' . $legacy['id'],
+        'invoice_number' => $legacy['number'] ?? ('#' . $legacy['id']),
+        'amount'         => (float) $legacy['amount'],
+        'status'         => $paid ? 'paid' : ($legacy['status'] === 'cancelled' ? 'cancelled' : 'pending'),
+        'display_status' => $paid ? 'paid' : 'open',
+        'created_at'     => $legacy['created_at'],
+        'due_date'       => '',
+        'project_title'  => $legacy['title'] ?: 'Rechnung',
+        'is_legacy'      => true,
+        'receipt_link'   => null,
+    ];
+    if ($passesFilter($row)) {
+        $invoices[] = $row;
+    }
 }
 
 // Sort by date descending
@@ -346,7 +217,7 @@ usort($invoices, function($a, $b) {
 $totalInvoices = count($invoices);
 $paidInvoices = count(array_filter($invoices, fn($inv) => $inv['status'] === 'paid'));
 $pendingInvoices = count(array_filter($invoices, fn($inv) => $inv['status'] === 'pending'));
-$overdueInvoices = count(array_filter($invoices, fn($inv) => $inv['lexware_status'] === 'overdue'));
+$overdueInvoices = count(array_filter($invoices, fn($inv) => $inv['display_status'] === 'overdue'));
 $totalAmount = array_sum(array_column($invoices, 'amount'));
 
 ob_start();
@@ -445,9 +316,9 @@ ob_start();
             </div>
         </div>
 
-        <?php if ($lexwareError): ?>
+        <?php if ($accountingError): ?>
         <div class="mb-6 rounded-md bg-yellow-50 p-4">
-            <div class="text-sm text-yellow-800"><?php echo htmlspecialchars($lexwareError); ?></div>
+            <div class="text-sm text-yellow-800"><?php echo htmlspecialchars($accountingError); ?></div>
         </div>
         <?php endif; ?>
 
@@ -502,14 +373,14 @@ ob_start();
                 <ul class="divide-y divide-gray-200">
                     <?php foreach ($invoices as $invoice): ?>
                         <?php
-                        $lexwareStatus = $invoice['lexware_status'] ?? $invoice['status'];
+                        $displayStatus = $invoice['display_status'] ?? $invoice['status'];
                         $statusColors = [
                             'pending' => 'bg-yellow-100 text-yellow-800',
                             'paid' => 'bg-green-100 text-green-800',
                             'cancelled' => 'bg-gray-100 text-gray-800'
                         ];
                         // Overdue gets special treatment
-                        if ($lexwareStatus === 'overdue') {
+                        if ($displayStatus === 'overdue') {
                             $statusClass = 'bg-red-100 text-red-800';
                             $statusText = t('invoices.status_overdue');
                         } else {
@@ -565,23 +436,18 @@ ob_start();
                                             <div class="text-xs text-yellow-600"><?php echo t('invoices.status_pending'); ?></div>
                                         <?php elseif ($invoice['status'] === 'paid'): ?>
                                             <div class="text-xs text-green-500"><?php echo t('invoices.status_paid'); ?></div>
-                                        <?php elseif ($lexwareStatus === 'overdue'): ?>
+                                        <?php elseif ($displayStatus === 'overdue'): ?>
                                             <div class="text-xs text-red-600 font-semibold"><?php echo t('invoices.overdue_warning'); ?></div>
                                         <?php endif; ?>
                                     </div>
                                     <div class="flex space-x-2">
                                         <?php
-                                        // No PDF available yet for entries without a linked Lexware invoice
-                                        $noPdf = (
-                                            (!empty($invoice['is_hostdesk'])     && empty($invoice['receipt_link']) && empty($invoice['lexware_invoice_id'])) ||
-                                            (!empty($invoice['is_subscription']) && empty($invoice['receipt_link']))
-                                        );
-                                        $lexPdfId   = !empty($invoice['lexware_invoice_id']) ? $invoice['lexware_invoice_id'] : $invoice['id'];
-                                        $pdfViewUrl = !empty($invoice['receipt_link'])
-                                            ? $invoice['receipt_link']
-                                            : '/api/lexware-invoice-pdf.php?id=' . urlencode($lexPdfId);
+                                        // PDF nur für Rechnungen aus Haben; der Lexware-Altbestand hat keins mehr
+                                        $pdfViewUrl = $invoice['receipt_link'] ?? null;
                                         ?>
-                                        <?php if ($noPdf): ?>
+                                        <?php if (!empty($invoice['is_legacy'])): ?>
+                                        <span class="inline-flex items-center px-3 py-1 border border-gray-200 text-xs rounded text-gray-400 bg-gray-50" title="Rechnung aus Lexware Office (Altbestand); PDF auf Anfrage">Altbestand</span>
+                                        <?php elseif (!$pdfViewUrl): ?>
                                         <span class="inline-flex items-center px-3 py-1 border border-gray-200 text-xs rounded text-gray-400 bg-gray-50 cursor-not-allowed" title="Rechnung wird nach Verarbeitung verfügbar">PDF folgt</span>
                                         <?php else: ?>
                                         <a href="<?php echo htmlspecialchars($pdfViewUrl); ?>"
@@ -593,9 +459,9 @@ ob_start();
                                             <?php echo t('invoices.view_pdf'); ?>
                                         </a>
                                         <?php endif; /* end !$isHostdeskNoPdf */ ?>
-                                        <?php if (!empty($invoice['is_hostdesk']) || !empty($invoice['is_subscription'])): ?>
-                                            <?php /* Recurring invoices: no manual checkout – billed via mandate / subscription */ ?>
-                                        <?php elseif ($invoice['status'] === 'pending' || $lexwareStatus === 'overdue'): ?>
+                                        <?php if (empty($invoice['is_haben'])): ?>
+                                            <?php /* Online bezahlen nur für offene Rechnungen aus Haben; Abos laufen über Mandat */ ?>
+                                        <?php elseif ($invoice['status'] === 'pending' || $displayStatus === 'overdue'): ?>
                                         <a href="/checkout?invoice=<?php echo urlencode($invoice['id']); ?>"
                                            class="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded text-white bg-green-600 hover:bg-green-700">
                                             <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">

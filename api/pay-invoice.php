@@ -1,7 +1,7 @@
 <?php
 /**
  * Invoice Payment API Endpoint
- * Initiates a Mollie payment for a Lexware invoice
+ * Initiates a Mollie payment for an invoice from the accounting system (Haben)
  */
 
 // Enable error reporting for debugging
@@ -11,7 +11,6 @@ ini_set('log_errors', 1);
 
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/functions.php';
-require_once __DIR__ . '/../includes/LexwareService.php';
 
 // Check if this is an AJAX request
 $isAjax = !empty($_GET['ajax']) ||
@@ -88,25 +87,10 @@ if (!isLoggedIn()) {
     exit;
 }
 
-$lexwareInvoiceId = $_GET['lexware_id'] ?? $_GET['id'] ?? null;
+$invoiceId = $_GET['id'] ?? null;
 
-if (!$lexwareInvoiceId) {
+if (!$invoiceId) {
     showPaymentError('Fehlende Rechnung', 'Keine Rechnungs-ID angegeben.');
-}
-
-$db = getDB();
-
-// Get user's Lexware contact ID to verify ownership
-$user = $db->fetch("SELECT id, lexware_contact_id, email FROM users WHERE id = ?", [$_SESSION['user_id']]);
-$userContactId = $user['lexware_contact_id'] ?? null;
-
-if (!$userContactId) {
-    showPaymentError('Kein Lexware-Konto', 'Ihr Benutzerkonto ist nicht mit Lexware verknüpft.');
-}
-
-// Check Lexware configuration
-if (!defined('LEXWARE_API_KEY') || empty(LEXWARE_API_KEY)) {
-    showPaymentError('Konfigurationsfehler', 'Lexware ist nicht konfiguriert. Bitte kontaktieren Sie den Support.');
 }
 
 // Check Mollie API key
@@ -117,52 +101,15 @@ if (empty($mollieApiKey)) {
 }
 
 try {
-    $lexwareService = new LexwareService();
-
-    // Get invoice from Lexware
-    $invoiceResult = $lexwareService->getInvoice($lexwareInvoiceId);
-
-    if (!$invoiceResult['success']) {
-        error_log('Lexware invoice not found: ' . $lexwareInvoiceId . ' - ' . json_encode($invoiceResult));
-        showPaymentError('Rechnung nicht gefunden', 'Die angeforderte Rechnung konnte nicht gefunden werden.', json_encode($invoiceResult, JSON_PRETTY_PRINT));
+    // Rechnung aus der Buchhaltung (Haben): gehört sie dem Nutzer, ist sie offen, welcher Betrag?
+    $payable = habenPayableInvoice($invoiceId, $_SESSION['user_id']);
+    if (!$payable['ok']) {
+        showPaymentError($payable['error'][0], $payable['error'][1]);
     }
 
-    $lexwareInvoice = $invoiceResult['data'];
-
-    // Verify the invoice belongs to this contact
-    $invoiceContactId = $lexwareInvoice['address']['contactId'] ?? null;
-    if ($invoiceContactId !== $userContactId) {
-        error_log("Invoice access denied: invoice contact $invoiceContactId != user contact $userContactId");
-        showPaymentError('Zugriff verweigert', 'Sie haben keinen Zugriff auf diese Rechnung.');
-    }
-
-    // Check if invoice is already paid
-    $voucherStatus = $lexwareInvoice['voucherStatus'] ?? '';
-    if (in_array($voucherStatus, ['paid', 'paidoff'])) {
-        showPaymentError('Bereits bezahlt', 'Diese Rechnung wurde bereits bezahlt.');
-    }
-
-    // Check if invoice can be paid
-    if (!in_array($voucherStatus, ['open', 'overdue'])) {
-        showPaymentError('Ungültiger Status', 'Diese Rechnung kann nicht bezahlt werden (Status: ' . $voucherStatus . ').');
-    }
-
-    // Get invoice amount
-    $totalAmount = 0;
-    if (!empty($lexwareInvoice['totalGrossAmount'])) {
-        $totalAmount = floatval($lexwareInvoice['totalGrossAmount']);
-    } elseif (!empty($lexwareInvoice['totalPrice']['grossAmount'])) {
-        $totalAmount = floatval($lexwareInvoice['totalPrice']['grossAmount']);
-    } elseif (!empty($lexwareInvoice['totalPrice']['totalGrossAmount'])) {
-        $totalAmount = floatval($lexwareInvoice['totalPrice']['totalGrossAmount']);
-    }
-
-    if ($totalAmount <= 0) {
-        showPaymentError('Ungültiger Betrag', 'Der Rechnungsbetrag ist ungültig.', 'Betrag: ' . $totalAmount);
-    }
-
-    $invoiceNumber = $lexwareInvoice['voucherNumber'] ?? $lexwareInvoiceId;
-    $invoiceTitle = $lexwareInvoice['title'] ?? 'Rechnung';
+    $totalAmount   = $payable['amount'];
+    $invoiceNumber = $payable['invoice']['number'] ?? $invoiceId;
+    $invoiceTitle  = $payable['invoice']['title'] ?? 'Rechnung';
 
     // Create Mollie payment
     $amount = number_format($totalAmount, 2, '.', '');
@@ -177,10 +124,10 @@ try {
         'redirectUrl' => SITE_URL . '/dashboard/invoices?payment=success&invoice=' . urlencode($invoiceNumber),
         'webhookUrl' => SITE_URL . '/api/webhook/mollie.php',
         'metadata' => [
-            'lexware_invoice_id' => $lexwareInvoiceId,
+            'haben_invoice_id' => $invoiceId,
             'invoice_number' => $invoiceNumber,
             'user_id' => $_SESSION['user_id'],
-            'type' => 'lexware_invoice_payment'
+            'type' => 'haben_invoice_payment'
         ]
     ];
 
@@ -221,7 +168,7 @@ try {
         showPaymentError('Zahlung fehlgeschlagen', 'Keine Checkout-URL erhalten.', $response);
     }
 
-    error_log("Mollie payment created for Lexware invoice $invoiceNumber: " . $molliePayment['id']);
+    error_log("Mollie payment created for invoice $invoiceNumber: " . $molliePayment['id']);
 
     $checkoutUrl = $molliePayment['_links']['checkout']['href'];
 

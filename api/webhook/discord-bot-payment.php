@@ -8,7 +8,7 @@ require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/mollie.php';
 require_once __DIR__ . '/../../includes/PterodactylService.php';
-require_once __DIR__ . '/../../includes/LexwareService.php';
+require_once __DIR__ . '/../../includes/haben.php';
 
 // Log webhook call
 error_log("[Discord Bot Webhook] Received webhook call");
@@ -114,11 +114,8 @@ try {
             $subscriptionId
         ]);
 
-        // Create Lexware invoice for the payment
+        // Rechnung in der Buchhaltung (Haben), bereits über Mollie bezahlt
         try {
-            $lexwareService = new LexwareService();
-
-            // Get customer info for invoice
             $customerInfo = $db->query("
                 SELECT u.*, ci.company, ci.street, ci.city, ci.zip, ci.country
                 FROM users u
@@ -126,61 +123,39 @@ try {
                 WHERE u.id = ?
                 ORDER BY ci.id DESC
                 LIMIT 1
-            ", [$userId])->fetch(PDO::FETCH_ASSOC);
+            ", [$userId])->fetch(PDO::FETCH_ASSOC) ?: [];
 
-            // Create invoice data
-            $invoiceData = [
-                'date' => date('Y-m-d'),
-                'first_name' => $customerInfo['first_name'] ?? '',
-                'last_name' => $customerInfo['last_name'] ?? '',
+            $invoiceResult = habenCreatePaidInvoice($userId, [
+                'items'        => [[
+                    'name'        => 'Discord Bot Hosting – ' . $plan['name'] . ' Plan – ' . $server['name'],
+                    'description' => $plan['ram_mb'] . ' MB RAM, ' . $plan['cpu_percent'] . ' % CPU',
+                    'quantity'    => 1,
+                    'unit'        => 'Monat',
+                    'price'       => $localPayment['amount'],
+                ]],
+                'service_from' => date('Y-m-d'),
+                'service_to'   => date('Y-m-d', strtotime($nextBillingDate . ' -1 day')),
+            ], $paymentId, 'Discord-Bot-Hosting ' . $server['name'], [
                 'company' => $customerInfo['company'] ?? '',
-                'street' => $customerInfo['street'] ?? '',
-                'city' => $customerInfo['city'] ?? '',
-                'zip' => $customerInfo['zip'] ?? '',
-                'country' => $customerInfo['country'] ?? 'DE',
-                'email' => $customerInfo['email'] ?? $user['email'],
-                'title' => 'Discord Bot Hosting - ' . $server['name'],
-                'service_name' => $plan['name'] . ' Plan - ' . $server['name'],
-                'description' => 'Discord Bot Hosting: ' . $plan['name'] . ' Plan (' . $plan['ram_mb'] . 'MB RAM, ' . $plan['cpu_percent'] . '% CPU)',
-                'amount' => $localPayment['amount'],
-                'payment_term_days' => 0, // Already paid
-                'introduction' => 'Vielen Dank für Ihre Bestellung.',
-                'remark' => 'Diese Rechnung wurde automatisch erstellt und ist bereits bezahlt.'
-            ];
+                'street'  => $customerInfo['street'] ?? '',
+                'city'    => $customerInfo['city'] ?? '',
+                'zip'     => $customerInfo['zip'] ?? '',
+                'country' => $customerInfo['country'] ?? '',
+            ]);
 
-            // Create the invoice
-            $invoiceResult = $lexwareService->createInvoice($invoiceData, true);
-
-            if ($invoiceResult['success']) {
-                $lexwareInvoiceId = $invoiceResult['invoice_id'];
-                error_log("[Discord Bot Webhook] Lexware invoice created: " . $lexwareInvoiceId);
-
-                // Get the receipt link
-                $receiptLink = '/api/lexware-invoice-pdf.php?id=' . $lexwareInvoiceId;
-
-                // Mark invoice as paid in Lexware
-                $lexwareService->markInvoicePaidWithDetails(
-                    $lexwareInvoiceId,
-                    $localPayment['amount'],
-                    $paymentId,
-                    'Discord Bot: ' . $server['name']
-                );
-
-                // Update payment record with invoice info
+            if ($invoiceResult['success'] && !empty($invoiceResult['invoice_id'])) {
                 $db->query("
                     UPDATE discord_bot_payments
-                    SET lexware_invoice_id = ?,
+                    SET haben_invoice_id = ?,
+                        haben_invoice_number = ?,
                         receipt_link = ?
                     WHERE mollie_payment_id = ?
-                ", [$lexwareInvoiceId, $receiptLink, $paymentId]);
-
-                error_log("[Discord Bot Webhook] Invoice marked as paid and linked");
-            } else {
-                error_log("[Discord Bot Webhook] Failed to create Lexware invoice: " . ($invoiceResult['error'] ?? 'Unknown error'));
+                ", [$invoiceResult['invoice_id'], $invoiceResult['invoice_number'], $invoiceResult['receipt_link'], $paymentId]);
+                error_log("[Discord Bot Webhook] Haben invoice " . ($invoiceResult['invoice_number'] ?? $invoiceResult['invoice_id']) . " linked");
             }
         } catch (Exception $e) {
-            error_log("[Discord Bot Webhook] Lexware error: " . $e->getMessage());
-            // Don't fail the entire process if Lexware fails
+            error_log("[Discord Bot Webhook] Haben error: " . $e->getMessage());
+            // Don't fail the entire process if the accounting call fails
         }
 
         // Provision server in Pterodactyl if not already done

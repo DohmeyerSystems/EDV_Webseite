@@ -1,14 +1,14 @@
 <?php
 /**
  * Mollie Webhook – Webspace Payments
- * Verifies payment, provisions Plesk account, creates Lexware invoice.
+ * Verifies payment, provisions Plesk account, creates the invoice in Haben.
  */
 
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/mollie.php';
 require_once __DIR__ . '/../../includes/PleskService.php';
-require_once __DIR__ . '/../../includes/LexwareService.php';
+require_once __DIR__ . '/../../includes/haben.php';
 
 error_log('[Webspace Webhook] Received');
 
@@ -183,59 +183,28 @@ try {
         );
     }
 
-    // ── Lexware invoice ───────────────────────────────────────────────────────
-    if (defined('LEXWARE_API_KEY') && !empty(LEXWARE_API_KEY)) {
-        try {
-            $lexware     = new LexwareService();
-            $customerName = trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? ''));
-            $nameParts    = explode(' ', $customerName, 2);
+    // ── Rechnung in der Buchhaltung (Haben), bereits über Mollie bezahlt ─────
+    try {
+        $invoiceResult = habenCreatePaidInvoice($userId, [
+            'items' => [[
+                'name'     => 'Webspace ' . ($sub['package_name'] ?? $packageSlug) . ' – ' . $sub['domain'],
+                'quantity' => 1,
+                'price'    => (float) $sub['monthly_price'],
+                'unit'     => 'Monat',
+            ]],
+            'service_from' => date('Y-m-d'),
+            'service_to'   => date('Y-m-d', strtotime('+1 month -1 day')),
+        ], $paymentId, 'Webspace ' . $sub['domain']);
 
-            $billingAddr = $db->fetch(
-                "SELECT street, zip, city, country FROM user_billing_addresses WHERE user_id = ? LIMIT 1",
-                [$userId]
+        if ($invoiceResult['success'] && !empty($invoiceResult['invoice_id'])) {
+            $db->execute(
+                "UPDATE webspace_payments SET haben_invoice_id = ?, haben_invoice_number = ? WHERE mollie_payment_id = ?",
+                [$invoiceResult['invoice_id'], $invoiceResult['invoice_number'], $paymentId]
             );
-
-            $invoiceData = [
-                'date'       => date('Y-m-d'),
-                'first_name' => $nameParts[0],
-                'last_name'  => $nameParts[1] ?? '',
-                'email'      => $user['email'],
-                'street'     => $billingAddr['street'] ?? '',
-                'zip'        => $billingAddr['zip']    ?? '',
-                'city'       => $billingAddr['city']   ?? '',
-                'country'    => $billingAddr['country'] ?? 'DE',
-                'items'      => [[
-                    'name'     => 'Webspace ' . ($sub['package_name'] ?? $packageSlug) . ' – ' . $sub['domain'],
-                    'quantity' => 1,
-                    'price'    => (float)$sub['monthly_price'],
-                    'unit'     => 'Monat',
-                ]],
-                'payment_term_days' => 0,
-            ];
-
-            if (!empty($user['lexware_contact_id'])) {
-                $verify = $lexware->getContact($user['lexware_contact_id']);
-                if ($verify['success']) {
-                    $invoiceData['contact_id'] = $user['lexware_contact_id'];
-                }
-            }
-
-            $lxResult = $lexware->createInvoice($invoiceData, true);
-            if ($lxResult['success'] && !empty($lxResult['invoice_id'])) {
-                $lexInvoiceId = $lxResult['invoice_id'];
-                $lexware->triggerInvoiceDocument($lexInvoiceId);
-                $pdfUrl = '/api/lexware-invoice-pdf.php?id=' . urlencode($lexInvoiceId);
-
-                $db->execute(
-                    "UPDATE webspace_payments SET lexware_invoice_id = ? WHERE mollie_payment_id = ?",
-                    [$lexInvoiceId, $paymentId]
-                );
-
-                error_log('[Webspace Webhook] Lexware invoice created: ' . $lexInvoiceId);
-            }
-        } catch (\Exception $lexEx) {
-            error_log('[Webspace Webhook] Lexware error: ' . $lexEx->getMessage());
+            error_log('[Webspace Webhook] Haben invoice: ' . ($invoiceResult['invoice_number'] ?? $invoiceResult['invoice_id']));
         }
+    } catch (\Exception $habenEx) {
+        error_log('[Webspace Webhook] Haben error: ' . $habenEx->getMessage());
     }
 
     http_response_code(200);

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/haben.php';
+
 // Authentication functions
 function isLoggedIn() {
     return isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
@@ -150,41 +152,12 @@ function register($firstName, $lastName, $email, $password, $addressData = []) {
             }
         }
 
-        // Create Lexware Office contact if API key is configured
-        $lexwareContactId = null;
-        if (defined('LEXWARE_API_KEY') && !empty(LEXWARE_API_KEY)) {
-            try {
-                require_once 'includes/LexwareService.php';
-                $lexwareService = new LexwareService();
-
-                $contactData = [
-                    'first_name' => $firstName,
-                    'last_name' => $lastName,
-                    'email' => $email,
-                    'street' => $addressData['street'] ?? '',
-                    'zip' => $addressData['zip'] ?? '',
-                    'city' => $addressData['city'] ?? '',
-                    'country' => $addressData['country'] ?? 'DE'
-                ];
-
-                $lexwareResult = $lexwareService->createContact($contactData);
-
-                if ($lexwareResult['success'] && isset($lexwareResult['contact_id'])) {
-                    $lexwareContactId = $lexwareResult['contact_id'];
-                    error_log("Lexware contact created for " . $email . ": " . $lexwareContactId);
-                } else {
-                    error_log("Lexware contact creation failed for " . $email . ": " . ($lexwareResult['error'] ?? 'Unknown error'));
-                }
-            } catch (Exception $e) {
-                // Log Lexware error but don't fail registration
-                error_log("Lexware contact creation failed for " . $email . ": " . $e->getMessage());
-            }
-        }
+        // Den Kontakt in der Buchhaltung (Haben) legt erst der erste Beleg an, siehe habenEnsureUserContact()
 
         $db->execute(
-            "INSERT INTO users (id, email, hashed_password, first_name, last_name, mollie_customer_id, lexware_contact_id, email_verified, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, FALSE, NOW(), NOW())",
-            [$userId, $email, $passwordHash, $firstName, $lastName, $mollieCustomerId, $lexwareContactId]
+            "INSERT INTO users (id, email, hashed_password, first_name, last_name, mollie_customer_id, email_verified, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, FALSE, NOW(), NOW())",
+            [$userId, $email, $passwordHash, $firstName, $lastName, $mollieCustomerId]
         );
 
         // Save billing address if provided
@@ -450,71 +423,14 @@ function updateUserProfile($userId, $data) {
         );
     }
 
-    // Sync to Lexware Office if configured
-    if (defined('LEXWARE_API_KEY') && !empty(LEXWARE_API_KEY)) {
-        try {
-            syncUserToLexware($userId);
-        } catch (Exception $e) {
-            error_log("Lexware sync failed for user " . $userId . ": " . $e->getMessage());
-        }
+    // Kontakt in der Buchhaltung (Haben) aktualisieren, falls es ihn schon gibt
+    try {
+        syncUserToHaben($userId);
+    } catch (Throwable $e) {
+        error_log("Haben sync failed for user " . $userId . ": " . $e->getMessage());
     }
 
     return true;
-}
-
-function syncUserToLexware($userId) {
-    if (!defined('LEXWARE_API_KEY') || empty(LEXWARE_API_KEY)) {
-        return false;
-    }
-
-    $db = getDB();
-
-    // Get user data
-    $user = $db->fetch("SELECT * FROM users WHERE id = ?", [$userId]);
-    if (!$user) {
-        return false;
-    }
-
-    // Get billing address
-    $address = $db->fetch("SELECT * FROM user_billing_addresses WHERE user_id = ?", [$userId]);
-
-    require_once 'includes/LexwareService.php';
-    $lexwareService = new LexwareService();
-
-    $contactData = [
-        'first_name' => $user['first_name'],
-        'last_name' => $user['last_name'],
-        'email' => $user['email'],
-        'street' => $address['street'] ?? '',
-        'zip' => $address['zip'] ?? '',
-        'city' => $address['city'] ?? '',
-        'country' => $address['country'] ?? 'DE'
-    ];
-
-    // If user already has Lexware contact ID, update it
-    if (!empty($user['lexware_contact_id'])) {
-        // Get current contact to get version number
-        $existing = $lexwareService->getContact($user['lexware_contact_id']);
-        if ($existing['success']) {
-            $version = $existing['data']['version'] ?? 0;
-            $result = $lexwareService->updateContact($user['lexware_contact_id'], $contactData, $version);
-            return $result['success'];
-        }
-    }
-
-    // Create new contact
-    $result = $lexwareService->createContact($contactData);
-
-    if ($result['success'] && isset($result['contact_id'])) {
-        // Save the Lexware contact ID
-        $db->execute(
-            "UPDATE users SET lexware_contact_id = ? WHERE id = ?",
-            [$result['contact_id'], $userId]
-        );
-        return true;
-    }
-
-    return false;
 }
 
 /**
@@ -825,15 +741,12 @@ function acceptQuoteAndCreateInvoice($orderId) {
 
     $db->beginTransaction();
     try {
-        // Get order details including user's lexware_contact_id and lexware_quotation_id
         $order = $db->fetch(
             "SELECT o.*, s.name as service_name, s.description as service_description,
-                    ci.first_name, ci.last_name, ci.email, ci.company, ci.street, ci.city, ci.zip, ci.country, ci.phone,
-                    u.lexware_contact_id
+                    ci.first_name, ci.last_name, ci.email, ci.company, ci.street, ci.city, ci.zip, ci.country, ci.phone
              FROM orders o
              LEFT JOIN services s ON o.service_id = s.id
              LEFT JOIN customer_info ci ON o.id = ci.order_id
-             LEFT JOIN users u ON o.user_id = u.id
              WHERE o.id = ?",
             [$orderId]
         );
@@ -850,127 +763,86 @@ function acceptQuoteAndCreateInvoice($orderId) {
             throw new Exception('No quoted amount set');
         }
 
-        // Update order status to quote_accepted
+        if (!habenConfigured()) {
+            throw new Exception('Die Buchhaltung (Haben) ist nicht konfiguriert. Rechnung kann nicht erstellt werden.');
+        }
+
         $db->execute(
             "UPDATE orders SET status = 'quote_accepted', quote_accepted_at = NOW(), updated_at = NOW() WHERE id = ?",
             [$orderId]
         );
 
-        // Create invoice in Lexware Office (no local invoice - all invoices come from Lexware)
-        $lexwareInvoiceId = null;
-        $lexwareVoucherNumber = null;
+        $habenQuoteId = $order['haben_quote_id'] ?? null;
 
-        if (!defined('LEXWARE_API_KEY') || empty(LEXWARE_API_KEY)) {
-            throw new Exception('Lexware ist nicht konfiguriert. Rechnung kann nicht erstellt werden.');
-        }
-
-        require_once __DIR__ . '/LexwareService.php';
-        $lexwareService = new LexwareService();
-
-        // Check if we have a Lexware quotation to reference
-        $lexwareQuotationId = $order['lexware_quotation_id'] ?? null;
-
-        if ($lexwareQuotationId) {
-            // Accept the quotation in Lexware first
-            $acceptResult = $lexwareService->acceptQuotation($lexwareQuotationId);
-            if ($acceptResult['success']) {
-                error_log("Lexware quotation accepted: " . $lexwareQuotationId);
-            } else {
-                error_log("Lexware quotation accept failed (continuing): " . ($acceptResult['error'] ?? 'Unknown'));
-            }
-
-            // Create invoice from quotation (with reference)
-            $lexwareResult = $lexwareService->createInvoiceFromQuotation($lexwareQuotationId, [
-                'title' => mb_substr($order['project_title'] ?? 'Rechnung', 0, 25)
-            ]);
+        if ($habenQuoteId) {
+            // Rechnung aus dem Angebot: Haben übernimmt Kunde und Positionen und markiert das Angebot als angenommen
+            $result = haben()->createInvoiceFromQuote($habenQuoteId);
         } else {
-            // No quotation reference, create invoice from order data
-            $customerInfo = [
-                'first_name' => $order['first_name'],
-                'last_name' => $order['last_name'],
-                'company' => $order['company'] ?? '',
-                'street' => $order['street'] ?? '',
-                'zip' => $order['zip'] ?? '',
-                'city' => $order['city'] ?? '',
-                'country' => $order['country'] ?? 'DE',
-                'email' => $order['email'],
-                'lexware_contact_id' => $order['lexware_contact_id'] ?? ''
-            ];
-
-            $lexwareResult = $lexwareService->createInvoiceFromOrder($order, $customerInfo);
+            // Angebot ohne Beleg in Haben (z. B. aus der Zeit vor der Umstellung): Rechnung aus den Bestelldaten
+            $contactId = habenEnsureUserContact($order['user_id'], [
+                'first_name' => $order['first_name'] ?? '',
+                'last_name'  => $order['last_name'] ?? '',
+                'company'    => $order['company'] ?? '',
+                'email'      => $order['email'] ?? '',
+                'street'     => $order['street'] ?? '',
+                'zip'        => $order['zip'] ?? '',
+                'city'       => $order['city'] ?? '',
+                'country'    => $order['country'] ?? 'DE',
+            ]);
+            $result = haben()->createInvoice([
+                'contact_id'        => $contactId,
+                'external_id'       => 'order-' . $orderId,
+                'order_reference'   => 'Auftrag ' . $orderId,
+                'service_name'      => $order['project_title'] ?? $order['service_name'] ?? 'Dienstleistung',
+                'description'       => $order['project_description'] ?? '',
+                'amount'            => (float) $order['quoted_amount'],
+                'payment_term_days' => 14,
+            ]);
         }
 
-        if (!$lexwareResult['success'] || !isset($lexwareResult['invoice_id'])) {
-            throw new Exception('Lexware Rechnung konnte nicht erstellt werden: ' . ($lexwareResult['error'] ?? 'Unbekannter Fehler'));
+        if (!habenHandleInvoiceResult($result, 'Auftrag ' . $orderId) || empty($result['invoice_id'])) {
+            throw new Exception('Rechnung konnte nicht erstellt werden: ' . ($result['error'] ?? 'Unbekannter Fehler'));
         }
 
-        $lexwareInvoiceId = $lexwareResult['invoice_id'];
-        $lexwareVoucherNumber = $lexwareResult['voucher_number'] ?? 'Rechnung';
-        error_log("Lexware invoice created: " . $lexwareInvoiceId . " (Number: " . $lexwareVoucherNumber . ")");
+        $invoiceId     = $result['invoice_id'];
+        $invoiceNumber = $result['invoice_number'] ?? null;
+        // Ein Entwurf (Kleinunternehmer-Rückfrage) hat noch kein PDF; der Link folgt mit dem Festschreiben
+        $receiptLink   = !empty($result['finalized']) ? habenPdfLink('invoice', $invoiceId) : null;
 
-        if (!empty($lexwareResult['quotation_reference'])) {
-            error_log("Lexware invoice references quotation: " . $lexwareResult['quotation_reference']);
-        }
-
-        // Fetch the document link (Beleg-Link) from Lexware
-        // Use local API endpoint as fallback if Lexware doesn't return a document link
-        $receiptLink = '/api/lexware-invoice-pdf.php?id=' . urlencode($lexwareInvoiceId);
-        try {
-            $docLinkResult = $lexwareService->getInvoiceDocumentLink($lexwareInvoiceId);
-            if ($docLinkResult['success'] && !empty($docLinkResult['documentLink'])) {
-                $receiptLink = $docLinkResult['documentLink'];
-                error_log("Lexware receipt link retrieved: " . $receiptLink);
-            } else {
-                error_log("Lexware receipt link not available yet, using local API endpoint");
-            }
-        } catch (Exception $e) {
-            error_log("Failed to get Lexware receipt link: " . $e->getMessage() . ", using local API endpoint");
-        }
-
-        // Update order with Lexware invoice reference, receipt link, set total_amount from quoted_amount, and set status to payment_pending
         $db->execute(
-            "UPDATE orders SET status = 'payment_pending', total_amount = quoted_amount, lexware_invoice_id = ?, receipt_link = ?, updated_at = NOW() WHERE id = ?",
-            [$lexwareInvoiceId, $receiptLink, $orderId]
+            "UPDATE orders SET status = 'payment_pending', total_amount = quoted_amount, haben_invoice_id = ?, haben_invoice_number = ?,
+                    receipt_link = ?, updated_at = NOW() WHERE id = ?",
+            [$invoiceId, $invoiceNumber, $receiptLink, $orderId]
         );
 
         $db->commit();
 
-        // Build reminder message for admin to accept quotation in Lexware
-        $lexwareReminder = null;
-        if (!empty($lexwareQuotationId)) {
-            $lexwareReminder = 'Bitte markieren Sie das Angebot in Lexware Office als "Akzeptiert" (Angebots-ID: ' . $lexwareQuotationId . ')';
-
-            // Send email notification to admin
-            try {
-                require_once __DIR__ . '/EmailService.php';
-                $emailService = new EmailService($db->getPDO());
-                $emailService->sendAdminQuoteAcceptedNotification($order, $lexwareQuotationId);
-                error_log("Admin email sent for quote acceptance: Order $orderId, Quotation $lexwareQuotationId");
-            } catch (Exception $emailEx) {
-                error_log("Failed to send admin email: " . $emailEx->getMessage());
+        // Admin informieren
+        try {
+            require_once __DIR__ . '/EmailService.php';
+            $emailService = new EmailService($db->getPDO());
+            $emailService->sendAdminQuoteAcceptedNotification($order, $invoiceNumber ?? $invoiceId);
+        } catch (Exception $emailEx) {
+            error_log("Failed to send admin email: " . $emailEx->getMessage());
+        }
+        try {
+            require_once __DIR__ . '/DiscordService.php';
+            $discordService = new DiscordService();
+            if ($discordService->isConfigured()) {
+                $discordService->sendQuoteAcceptedNotification($order, $invoiceNumber ?? $invoiceId);
             }
-
-            // Send Discord notification
-            try {
-                require_once __DIR__ . '/DiscordService.php';
-                $discordService = new DiscordService();
-                if ($discordService->isConfigured()) {
-                    $discordService->sendQuoteAcceptedNotification($order, $lexwareQuotationId);
-                    error_log("Discord notification sent for quote acceptance: Order $orderId");
-                }
-            } catch (Exception $discordEx) {
-                error_log("Failed to send Discord notification: " . $discordEx->getMessage());
-            }
+        } catch (Exception $discordEx) {
+            error_log("Failed to send Discord notification: " . $discordEx->getMessage());
         }
 
         return [
-            'success' => true,
-            'invoice_number' => $lexwareVoucherNumber,
-            'lexware_invoice_id' => $lexwareInvoiceId,
-            'lexware_quotation_id' => $lexwareQuotationId,
-            'receipt_link' => $receiptLink,
-            'amount' => $order['quoted_amount'],
-            'lexware_reminder' => $lexwareReminder
+            'success'          => true,
+            'invoice_number'   => $invoiceNumber ?? 'Rechnung',
+            'haben_invoice_id' => $invoiceId,
+            'haben_quote_id'   => $habenQuoteId,
+            'receipt_link'     => $receiptLink,
+            'amount'           => $order['quoted_amount'],
+            'needs_review'     => !empty($result['needs_review']),
         ];
     } catch (Exception $e) {
         $db->rollback();
@@ -980,47 +852,31 @@ function acceptQuoteAndCreateInvoice($orderId) {
 }
 
 /**
- * Update the receipt link for an order that already has a Lexware invoice
- * This can be used to fetch the receipt link for orders where it wasn't available during invoice creation
+ * Beleg-Link einer Bestellung mit Rechnung in Haben nachtragen, etwa wenn sie beim Anlegen noch Entwurf war
+ * (Kleinunternehmer-Rückfrage) und inzwischen in Haben festgeschrieben ist.
  */
 function updateOrderReceiptLink($orderId) {
     $db = getDB();
 
-    $order = $db->fetch("SELECT lexware_invoice_id, receipt_link FROM orders WHERE id = ?", [$orderId]);
+    $order = $db->fetch("SELECT haben_invoice_id, receipt_link FROM orders WHERE id = ?", [$orderId]);
 
-    if (!$order || empty($order['lexware_invoice_id'])) {
-        return ['success' => false, 'error' => 'No Lexware invoice ID found for this order'];
+    if (!$order || empty($order['haben_invoice_id'])) {
+        return ['success' => false, 'error' => 'Keine Rechnung in Haben zu diesem Auftrag'];
     }
 
-    // If receipt link already exists, return it
-    if (!empty($order['receipt_link'])) {
+    if (usableReceiptLink($order['receipt_link'] ?? null)) {
         return ['success' => true, 'receipt_link' => $order['receipt_link'], 'cached' => true];
     }
 
-    // Fetch from Lexware, use local API endpoint as fallback
-    require_once __DIR__ . '/LexwareService.php';
-    $lexwareService = new LexwareService();
-
-    // Default to local API endpoint
-    $receiptLink = '/api/lexware-invoice-pdf.php?id=' . urlencode($order['lexware_invoice_id']);
-
-    try {
-        $docLinkResult = $lexwareService->getInvoiceDocumentLink($order['lexware_invoice_id']);
-
-        if ($docLinkResult['success'] && !empty($docLinkResult['documentLink'])) {
-            $receiptLink = $docLinkResult['documentLink'];
-            error_log("Lexware receipt link retrieved for order $orderId: " . $receiptLink);
-        } else {
-            error_log("Lexware receipt link not available, using local API endpoint for order $orderId");
-        }
-    } catch (Exception $e) {
-        error_log("Failed to get Lexware receipt link for order $orderId: " . $e->getMessage() . ", using local API endpoint");
+    $invoice = haben()->getInvoice($order['haben_invoice_id']);
+    if (!$invoice['success'] || ($invoice['invoice']['status'] ?? '') !== 'final') {
+        return ['success' => false, 'error' => 'Die Rechnung ist in Haben noch nicht festgeschrieben'];
     }
 
-    // Save to database
+    $receiptLink = habenPdfLink('invoice', $order['haben_invoice_id']);
     $db->execute(
-        "UPDATE orders SET receipt_link = ?, updated_at = NOW() WHERE id = ?",
-        [$receiptLink, $orderId]
+        "UPDATE orders SET receipt_link = ?, haben_invoice_number = ?, updated_at = NOW() WHERE id = ?",
+        [$receiptLink, $invoice['invoice']['number'], $orderId]
     );
 
     return ['success' => true, 'receipt_link' => $receiptLink, 'cached' => false];

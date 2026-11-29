@@ -27,6 +27,8 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS `manual_invoices` (
     `remark`                 TEXT         NULL,
     `lexware_invoice_id`     VARCHAR(255) NULL,
     `lexware_voucher_number` VARCHAR(255) NULL,
+    `haben_invoice_id`       VARCHAR(64)  NULL,
+    `haben_invoice_number`   VARCHAR(64)  NULL,
     `pdf_url`                TEXT         NULL,
     `status`                 ENUM('draft','open','paid','cancelled') DEFAULT 'open',
     `created_at`             TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -34,6 +36,10 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS `manual_invoices` (
 
 // Add pdf_url column to existing installations
 $pdo->exec("ALTER TABLE `manual_invoices` ADD COLUMN IF NOT EXISTS `pdf_url` TEXT NULL AFTER `lexware_voucher_number`");
+
+// Rechnungen aus Haben (ersetzt Lexware; die lexware_*-Spalten bleiben für den Altbestand)
+$pdo->exec("ALTER TABLE `manual_invoices` ADD COLUMN IF NOT EXISTS `haben_invoice_id` VARCHAR(64) NULL AFTER `lexware_voucher_number`");
+$pdo->exec("ALTER TABLE `manual_invoices` ADD COLUMN IF NOT EXISTS `haben_invoice_number` VARCHAR(64) NULL AFTER `haben_invoice_id`");
 
 // Ensure user_id is VARCHAR so string IDs (USER_xxxx) are stored correctly
 $pdo->exec("ALTER TABLE `manual_invoices` MODIFY COLUMN `user_id` VARCHAR(50) NULL");
@@ -64,8 +70,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'updat
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'create_manual_invoice') {
-    require_once __DIR__ . '/../../includes/LexwareService.php';
-
     $userId      = trim($_POST['mi_user_id'] ?? '');
     $custName    = trim($_POST['mi_name']    ?? '');
     $custEmail   = trim($_POST['mi_email']   ?? '');
@@ -108,7 +112,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
         $miError = 'Mindestens eine Rechnungsposition erforderlich.';
     } else {
         // ── Pull user data when a known user is selected ──────────────────
-        $lexContactId = null;
         if (!empty($userId)) {
             $uStmt = $pdo->prepare("SELECT u.*, b.street, b.zip, b.city, b.country
                 FROM users u LEFT JOIN user_billing_addresses b ON b.user_id = u.id
@@ -122,108 +125,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
                 $zip          = $uRow['zip']     ?? $zip;
                 $city         = $uRow['city']    ?? $city;
                 $country      = $uRow['country'] ?? $country ?: 'DE';
-                $lexContactId = $uRow['lexware_contact_id'] ?? null;
             }
         }
 
-        // ── Resolve Lexware contact (verify → find by email → create) ─────
-        $lexware = new LexwareService();
-
-        // Verify existing contact ID is still valid in Lexware
-        if ($lexContactId) {
-            $verify = $lexware->getContact($lexContactId);
-            if (!$verify['success']) {
-                $lexContactId = null; // stale / deleted in Lexware
-            }
-        }
-
-        // If still no valid contact, find or create via email
-        if (!$lexContactId && !empty($custEmail)) {
-            $nameParts2 = explode(' ', $custName, 2);
-            $contactResult = $lexware->findOrCreateContact([
-                'first_name' => $nameParts2[0],
-                'last_name'  => $nameParts2[1] ?? '',
-                'email'      => $custEmail,
-                'company'    => $custCompany,
-                'street'     => $street,
-                'zip'        => $zip,
-                'city'       => $city,
-                'country'    => $country ?: 'DE',
-            ]);
-            if ($contactResult['success']) {
-                $lexContactId = $contactResult['contact_id'];
-                // Persist the contact ID to the user record so we don't re-create next time
-                if (!empty($userId)) {
-                    $pdo->prepare("UPDATE users SET lexware_contact_id = ? WHERE id = ?")
-                        ->execute([$lexContactId, $userId]);
-                }
-            }
-        }
-
-        // ── Build and send invoice to Lexware ─────────────────────────────
-        $nameParts = explode(' ', $custName, 2);
+        // ── Kontakt in Haben (vorhandener Kontakt des Nutzers, sonst per E-Mail finden oder anlegen) ──
+        $nameParts   = explode(' ', $custName, 2);
+        $contactData = [
+            'first_name' => $nameParts[0],
+            'last_name'  => $nameParts[1] ?? '',
+            'email'      => $custEmail,
+            'company'    => $custCompany,
+            'street'     => $street,
+            'zip'        => $zip,
+            'city'       => $city,
+            'country'    => $country ?: 'DE',
+        ];
+        $habenContactId = !empty($uRow) ? habenEnsureUserContact($userId, $contactData) : haben()->ensureContact($contactData);
 
         $invoiceData = [
-            'date'              => date('Y-m-d'),
-            'first_name'        => $nameParts[0],
-            'last_name'         => $nameParts[1] ?? '',
-            'company'           => $custCompany,
-            'email'             => $custEmail,
-            'street'            => $street,
-            'zip'               => $zip,
-            'city'              => $city,
-            'country'           => $country ?: 'DE',
+            'contact_id'        => $habenContactId,
             'items'             => $items,
             'payment_term_days' => $payDays,
         ];
-        if (!empty($title))       $invoiceData['title']         = $title;
-        if (!empty($intro))       $invoiceData['introduction']  = $intro;
-        if (!empty($remark))      $invoiceData['remark']        = $remark;
-        if ($lexContactId)        $invoiceData['contact_id']    = $lexContactId;
+        if (!empty($title))       $invoiceData['order_reference'] = $title;
+        if (!empty($intro))       $invoiceData['introduction']    = $intro;
+        if (!empty($remark))      $invoiceData['remark']          = $remark;
 
-        $lexInvoiceId = null;
-        $voucherNum   = null;
-        $pdfUrl       = null;
+        $habenInvoiceId = null;
+        $invoiceNumber  = null;
+        $pdfUrl         = null;
         try {
-            $lxResult = $lexware->createInvoice($invoiceData, true);
-
-            if ($lxResult['success'] && !empty($lxResult['invoice_id'])) {
-                $lexInvoiceId = $lxResult['invoice_id'];
-                $voucherNum   = $lxResult['voucher_number'] ?? null;
-
-                // Fetch voucher number if missing from create response
-                if (empty($voucherNum)) {
-                    $fetch = $lexware->getInvoice($lexInvoiceId);
-                    if ($fetch['success']) {
-                        $voucherNum = $fetch['data']['voucherNumber'] ?? null;
-                    }
-                }
-
-                // Trigger PDF generation so document is immediately available
-                $lexware->triggerInvoiceDocument($lexInvoiceId);
-                $pdfUrl = '/api/lexware-invoice-pdf.php?id=' . urlencode($lexInvoiceId);
-
-                $miSuccess = 'Rechnung ' . htmlspecialchars($voucherNum ?? $lexInvoiceId)
-                    . ' erfolgreich erstellt. <a href="' . $pdfUrl . '" target="_blank" class="underline font-semibold">PDF anzeigen</a>';
+            if (!habenConfigured()) {
+                $miError = 'Die Buchhaltung (Haben) ist nicht konfiguriert (HABEN_API_URL / HABEN_API_TOKEN).';
+            } elseif (!$habenContactId) {
+                $miError = 'Kontakt konnte in Haben nicht angelegt werden.';
             } else {
-                $miError = 'Lexware-Fehler: ' . ($lxResult['error'] ?? 'Unbekannt');
+                $result = haben()->createInvoice($invoiceData, true);
+                if ($result['success'] && !empty($result['invoice_id'])) {
+                    $habenInvoiceId = $result['invoice_id'];
+                    $invoiceNumber  = $result['invoice_number'];
+                    if (!empty($result['finalized'])) {
+                        $pdfUrl    = habenPdfLink('invoice', $habenInvoiceId);
+                        $miSuccess = 'Rechnung ' . htmlspecialchars($invoiceNumber ?? $habenInvoiceId)
+                            . ' erfolgreich erstellt. <a href="' . $pdfUrl . '" target="_blank" class="underline font-semibold">PDF anzeigen</a>';
+                    } else {
+                        $reviewUrl = $result['data']['url'] ?? null;
+                        $miSuccess = 'Rechnung als Entwurf in Haben angelegt: ' . htmlspecialchars($result['error'] ?? 'Bitte dort prüfen und festschreiben.')
+                            . ($reviewUrl ? ' <a href="' . htmlspecialchars($reviewUrl) . '" target="_blank" class="underline font-semibold">In Haben öffnen</a>' : '');
+                    }
+                } else {
+                    $miError = 'Haben-Fehler: ' . ($result['error'] ?? 'Unbekannt');
+                }
             }
         } catch (\Exception $e) {
             $miError = 'Fehler: ' . $e->getMessage();
         }
 
-        if ($lexInvoiceId) {
+        if ($habenInvoiceId) {
             $pdo->prepare("INSERT INTO manual_invoices
                 (user_id, customer_name, customer_email, customer_company, street, zip, city, country,
                  title, items, total_amount, payment_term_days, introduction, remark,
-                 lexware_invoice_id, lexware_voucher_number, pdf_url, status)
+                 haben_invoice_id, haben_invoice_number, pdf_url, status)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')")
                 ->execute([
                     $userId ?: null, $custName, $custEmail, $custCompany ?: null,
                     $street ?: null, $zip ?: null, $city ?: null, $country,
                     $title ?: null, json_encode($items), $total, $payDays,
                     $intro ?: null, $remark ?: null,
-                    $lexInvoiceId, $voucherNum, $pdfUrl,
+                    $habenInvoiceId, $invoiceNumber, $pdfUrl,
                 ]);
         }
     }
@@ -250,8 +219,9 @@ $allUsers = $pdo->query("
 $statusFilter = $_GET['status'] ?? '';
 $searchQuery = $_GET['search'] ?? '';
 
-// Build query for orders with invoices (lexware_invoice_id is set)
-$whereConditions = ["o.lexware_invoice_id IS NOT NULL"];
+// Aufträge mit Rechnung: aus Haben, dazu der Altbestand aus Lexware (nur noch lokal, ohne PDF)
+$hasInvoice = "(o.haben_invoice_id IS NOT NULL OR o.lexware_invoice_id IS NOT NULL)";
+$whereConditions = [$hasInvoice];
 $params = [];
 
 if ($statusFilter) {
@@ -269,13 +239,13 @@ $whereClause = implode(' AND ', $whereConditions);
 
 // Statistics
 $stats = [
-    'total' => $db->fetch("SELECT COUNT(*) as count FROM orders WHERE lexware_invoice_id IS NOT NULL")['count'] ?? 0,
-    'paid' => $db->fetch("SELECT COUNT(*) as count FROM orders WHERE lexware_invoice_id IS NOT NULL AND status = 'paid'")['count'] ?? 0,
-    'payment_pending' => $db->fetch("SELECT COUNT(*) as count FROM orders WHERE lexware_invoice_id IS NOT NULL AND status = 'payment_pending'")['count'] ?? 0,
-    'total_revenue' => $db->fetch("SELECT SUM(total_amount) as total FROM orders WHERE lexware_invoice_id IS NOT NULL AND status = 'paid'")['total'] ?? 0,
+    'total' => $db->fetch("SELECT COUNT(*) as count FROM orders o WHERE {$hasInvoice}")['count'] ?? 0,
+    'paid' => $db->fetch("SELECT COUNT(*) as count FROM orders o WHERE {$hasInvoice} AND o.status = 'paid'")['count'] ?? 0,
+    'payment_pending' => $db->fetch("SELECT COUNT(*) as count FROM orders o WHERE {$hasInvoice} AND o.status = 'payment_pending'")['count'] ?? 0,
+    'total_revenue' => $db->fetch("SELECT SUM(o.total_amount) as total FROM orders o WHERE {$hasInvoice} AND o.status = 'paid'")['total'] ?? 0,
 ];
 
-// Get all invoices (orders with lexware_invoice_id)
+// Get all invoices (orders with an invoice)
 $invoices = $db->fetchAll("
     SELECT o.*,
            u.first_name, u.last_name, u.email,
@@ -398,10 +368,13 @@ ob_start();
                 ?>
                     <tr class="hover:bg-gray-50">
                         <td class="px-4 py-3">
-                            <?php if ($mi['lexware_voucher_number']): ?>
-                                <span class="font-mono font-semibold text-gray-800"><?= htmlspecialchars($mi['lexware_voucher_number']) ?></span>
-                            <?php elseif ($mi['lexware_invoice_id']): ?>
-                                <span class="text-xs text-gray-400 font-mono"><?= htmlspecialchars(substr($mi['lexware_invoice_id'], 0, 8)) ?>…</span>
+                            <?php if ($mi['haben_invoice_number'] ?? null): ?>
+                                <span class="font-mono font-semibold text-gray-800"><?= htmlspecialchars($mi['haben_invoice_number']) ?></span>
+                            <?php elseif ($mi['haben_invoice_id'] ?? null): ?>
+                                <span class="text-xs text-amber-600 font-mono">Entwurf in Haben</span>
+                            <?php elseif ($mi['lexware_voucher_number']): ?>
+                                <span class="font-mono font-semibold text-gray-500"><?= htmlspecialchars($mi['lexware_voucher_number']) ?></span>
+                                <div class="text-xs text-gray-400">Altbestand Lexware</div>
                             <?php else: ?>
                                 <span class="text-gray-300">–</span>
                             <?php endif; ?>
@@ -444,7 +417,7 @@ ob_start();
                         <td class="px-4 py-3 text-xs text-gray-500"><?= date('d.m.Y', strtotime($mi['created_at'])) ?></td>
                         <td class="px-4 py-3">
                             <?php
-                            $pdfHref = $mi['pdf_url'] ?: ($mi['lexware_invoice_id'] ? '/api/lexware-invoice-pdf.php?id=' . urlencode($mi['lexware_invoice_id']) : null);
+                            $pdfHref = usableReceiptLink($mi['pdf_url'] ?? null);
                             ?>
                             <?php if ($pdfHref): ?>
                             <a href="<?= htmlspecialchars($pdfHref) ?>" target="_blank"
@@ -537,7 +510,13 @@ ob_start();
                             <tr class="hover:bg-orange-50 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="text-sm font-bold text-gray-900">#<?= $invoice['id'] ?></div>
-                                    <div class="text-xs text-gray-500">Lexware: <?= htmlspecialchars(substr($invoice['lexware_invoice_id'], 0, 8)) ?>...</div>
+                                    <?php if (!empty($invoice['haben_invoice_number'])): ?>
+                                        <div class="text-xs text-gray-500">Rechnung <?= htmlspecialchars($invoice['haben_invoice_number']) ?></div>
+                                    <?php elseif (!empty($invoice['haben_invoice_id'])): ?>
+                                        <div class="text-xs text-amber-600">Entwurf in Haben</div>
+                                    <?php else: ?>
+                                        <div class="text-xs text-gray-400">Altbestand Lexware</div>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="flex items-center">
@@ -591,7 +570,7 @@ ob_start();
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="flex items-center gap-2">
-                                        <?php if ($invoice['receipt_link']): ?>
+                                        <?php if (usableReceiptLink($invoice['receipt_link'])): ?>
                                             <a href="<?= htmlspecialchars($invoice['receipt_link']) ?>" target="_blank"
                                                class="p-2 bg-green-100 text-green-600 rounded-lg hover:bg-green-200 transition-colors"
                                                title="Rechnung anzeigen">
@@ -739,7 +718,7 @@ ob_start();
 
       <div class="flex gap-3 pt-2 border-t">
         <button type="submit" class="flex-1 bg-violet-600 hover:bg-violet-700 text-white py-2.5 rounded-lg font-semibold text-sm">
-          <i class="fas fa-paper-plane mr-1"></i>Rechnung in Lexware erstellen
+          <i class="fas fa-paper-plane mr-1"></i>Rechnung in Haben erstellen
         </button>
         <button type="button" onclick="document.getElementById('miModal').classList.add('hidden')"
                 class="border border-gray-300 text-gray-700 px-5 py-2.5 rounded-lg text-sm hover:bg-gray-50">Abbrechen</button>

@@ -4,14 +4,14 @@
  * On confirmed payment:
  *  - Activates / renews the subscription
  *  - Creates or extends the license key (via LicenseService)
- *  - Creates a Lexware invoice
+ *  - Creates the invoice in Haben (already paid via Mollie)
  *  - Sends an activation/receipt email including the license key
  */
 
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/mollie.php';
-require_once __DIR__ . '/../../includes/LexwareService.php';
+require_once __DIR__ . '/../../includes/haben.php';
 require_once __DIR__ . '/../../includes/LicenseService.php';
 
 error_log('[HostDesk Webhook] Received webhook call');
@@ -106,11 +106,10 @@ try {
         ->execute([$localPaymentId]);
 
     // ── Find the registered user matching this email (if any) ─────────────────
-    $userStmt = $pdo->prepare("SELECT id, lexware_contact_id FROM users WHERE email = ? LIMIT 1");
+    $userStmt = $pdo->prepare("SELECT id FROM users WHERE email = ? LIMIT 1");
     $userStmt->execute([$sub['email']]);
     $matchedUser   = $userStmt->fetch(PDO::FETCH_ASSOC);
     $matchedUserId = $matchedUser['id'] ?? null;
-    $lexContactId  = $matchedUser['lexware_contact_id'] ?? null;
 
     // Back-fill user_id on subscription if missing (allows dashboard lookup)
     if ($matchedUserId && empty($sub['user_id'])) {
@@ -159,64 +158,40 @@ try {
         error_log('[HostDesk Webhook] License renewed: ' . $licenseKey);
     }
 
-    // ── Create Lexware invoice ────────────────────────────────────────────────
+    // ── Rechnung in der Buchhaltung (Haben), bereits über Mollie bezahlt ──────
     $invoiceId = $voucherNumber = null;
     try {
-        $lexware = new LexwareService();
-        if (!$lexware->isConfigured()) {
-            error_log('[HostDesk Webhook] Lexware not configured – skipping invoice');
-        } else {
-            $nameParts   = explode(' ', $sub['name'], 2);
-            $invoiceData = [
-                'date'              => date('Y-m-d'),
-                'first_name'        => $nameParts[0],
-                'last_name'         => $nameParts[1] ?? '',
-                'company'           => $sub['company'] ?? '',
-                'email'             => $sub['email'],
-                'country'           => $sub['country'] ?: 'DE',
-                'street'            => $sub['street'] ?? '',
-                'zip'               => $sub['zip']    ?? '',
-                'city'              => $sub['city']   ?? '',
-                'title'             => 'HostDesk Lizenz',
-                'service_name'      => 'HostDesk Lizenz (monatlich)',
-                'description'       => 'HostDesk Hosting-Panel Lizenz für ' . $sub['domain'] . ' – Dohmeyer Systems',
-                'amount'            => 30.00,
-                'payment_term_days' => 0,
-                'introduction'      => 'Vielen Dank für Ihre Zahlung. Anbei Ihre Rechnung für die HostDesk Lizenz.',
-                'remark'            => 'Diese Rechnung ist bereits beglichen. Vielen Dank!',
-            ];
-            if ($lexContactId) {
-                $invoiceData['contact_id'] = $lexContactId;
-            }
+        $nameParts     = explode(' ', (string) $sub['name'], 2);
+        $invoiceResult = habenCreatePaidInvoice($matchedUserId, [
+            'items' => [[
+                'name'        => 'HostDesk Lizenz (monatlich)',
+                'description' => 'HostDesk Hosting-Panel Lizenz für ' . $sub['domain'] . ' – Dohmeyer Systems',
+                'quantity'    => 1,
+                'unit'        => 'Monat',
+                'price'       => 30.00,
+            ]],
+            'service_from' => date('Y-m-d'),
+            'service_to'   => date('Y-m-d', strtotime($nextBilling . ' -1 day')),
+        ], (string) $paymentId, 'HostDesk ' . $sub['domain'], [
+            'first_name' => $nameParts[0],
+            'last_name'  => $nameParts[1] ?? '',
+            'company'    => $sub['company'] ?? '',
+            'email'      => $sub['email'],
+            'country'    => $sub['country'] ?: 'DE',
+            'street'     => $sub['street'] ?? '',
+            'zip'        => $sub['zip'] ?? '',
+            'city'       => $sub['city'] ?? '',
+        ]);
 
-            $lxResult = $lexware->createInvoice($invoiceData, true);
-            if ($lxResult['success'] && !empty($lxResult['invoice_id'])) {
-                $invoiceId     = $lxResult['invoice_id'];
-                $voucherNumber = $lxResult['voucher_number'] ?? null;
-
-                // Lexware often omits voucherNumber in the POST response – fetch to get it
-                if (empty($voucherNumber)) {
-                    $fetchResult = $lexware->getInvoice($invoiceId);
-                    if ($fetchResult['success']) {
-                        $voucherNumber = $fetchResult['data']['voucherNumber'] ?? null;
-                    }
-                }
-
-                // Note: markInvoicePaidWithDetails is not used here – the
-                // /invoices/{id}/payments endpoint does not exist in Lexware Office API.
-                // The invoice is finalized (open) and Lexware shows it as paid
-                // once reconciled via bank import.
-
-                $pdo->prepare("UPDATE hostdesk_payments SET lexware_invoice_id=?, lexware_voucher_number=? WHERE id=?")
-                    ->execute([$invoiceId, $voucherNumber, $localPaymentId]);
-                error_log('[HostDesk Webhook] Lexware invoice created: ' . $voucherNumber . ' (ID: ' . $invoiceId . ')');
-            } else {
-                $details = !empty($lxResult['data']['details']) ? json_encode($lxResult['data']['details']) : '';
-                error_log('[HostDesk Webhook] Lexware error: ' . ($lxResult['error'] ?? '?') . ' HTTP ' . ($lxResult['http_code'] ?? '?') . ($details ? ' | ' . $details : ''));
-            }
+        if ($invoiceResult['success'] && !empty($invoiceResult['invoice_id'])) {
+            $invoiceId     = $invoiceResult['invoice_id'];
+            $voucherNumber = $invoiceResult['invoice_number'];
+            $pdo->prepare("UPDATE hostdesk_payments SET haben_invoice_id = ?, haben_invoice_number = ?, pdf_url = ? WHERE id = ?")
+                ->execute([$invoiceId, $voucherNumber, $invoiceResult['receipt_link'], $localPaymentId]);
+            error_log('[HostDesk Webhook] Haben invoice: ' . ($voucherNumber ?? $invoiceId));
         }
     } catch (\Exception $e) {
-        error_log('[HostDesk Webhook] Lexware exception: ' . $e->getMessage());
+        error_log('[HostDesk Webhook] Haben exception: ' . $e->getMessage());
     }
 
     // ── Send email with license key ───────────────────────────────────────────

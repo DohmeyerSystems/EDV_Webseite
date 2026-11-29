@@ -60,9 +60,19 @@ define('CRON_SECRET', $_ENV['CRON_SECRET'] ?? ')@ZC{_Fj{dX96}BGU#}.RMA=Dhtn}(6~'
 // GitHub API (for private repo access, e.g. HostDesk changelog)
 define('GITHUB_API_TOKEN', $_ENV['GITHUB_API_TOKEN'] ?? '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');
 
-// Lexware Office configuration
-define('LEXWARE_API_KEY', $_ENV['LEXWARE_API_KEY'] ?? 'o.doJY4UBPhCJ8lXhfGf_CD0Gert5d_.X_8usnl5.tL6csbF');
-define('LEXWARE_API_URL', 'https://api.lexware.io/v1');
+// Buchhaltung „Haben“ (ersetzt Lexware Office) – siehe includes/HabenService.php
+// HABEN_API_URL: z. B. https://haben.dohmeyer-systems.de/api/v1
+// HABEN_API_TOKEN: API-Token aus Haben (Rechte: kontakte:schreiben, rechnungen:festschreiben, angebote:festschreiben, bank:importieren)
+define('HABEN_API_URL', rtrim($_ENV['HABEN_API_URL'] ?? '', '/'));
+define('HABEN_API_TOKEN', $_ENV['HABEN_API_TOKEN'] ?? '');
+// Steuersatz der Positionen in Basispunkten: 0 als Kleinunternehmer (§ 19 UStG), 1900 bei 19 % USt
+define('HABEN_TAX_RATE', (int) ($_ENV['HABEN_TAX_RATE'] ?? 0));
+// Preise der Website netto oder brutto (nur relevant bei Steuersatz > 0)
+define('HABEN_PRICE_MODE', ($_ENV['HABEN_PRICE_MODE'] ?? 'netto') === 'brutto' ? 'brutto' : 'netto');
+// Mollie-Umsätze für den Bankabgleich (cron/haben-mollie-sync.php); Organisations-Token mit balances.read
+define('MOLLIE_BALANCE_TOKEN', $_ENV['MOLLIE_BALANCE_TOKEN'] ?? '');
+define('HABEN_MOLLIE_PROVIDER', $_ENV['HABEN_MOLLIE_PROVIDER'] ?? 'mollie');
+define('HABEN_MOLLIE_ACCOUNT_ID', $_ENV['HABEN_MOLLIE_ACCOUNT_ID'] ?? '');
 
 define('SKRIME_API_KEY', $_ENV['SKRIME_API_KEY'] ?? 'sKfbkxHJNOys1ul6RZrdcGRYXCHBIaKA0ZfX1FQZ5tLjm9xG29yWY6GxG2TVHtx97OkVrdqUk8IivaKxVSGEk4VJ2fnQ57rr3WwDwvBsPBaRf2ElmpDWKnl3aor2fzgQ');
 define('SKRIME_API_URL', 'https://skrime.eu/api');

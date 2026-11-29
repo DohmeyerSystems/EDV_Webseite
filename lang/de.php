@@ -606,8 +606,8 @@ return [
         'order_subtitle' => 'Überprüfen Sie Ihre Bestellung und schließen Sie den Kauf ab',
 
         // Error messages
-        'error_lexware_not_configured' => 'Lexware ist nicht konfiguriert.',
-        'error_account_not_linked' => 'Ihr Benutzerkonto ist nicht mit Lexware verknüpft.',
+        'error_lexware_not_configured' => 'Die Buchhaltung ist nicht konfiguriert.',
+        'error_account_not_linked' => 'Zu Ihrem Konto gibt es noch keine Rechnungen in unserer Buchhaltung.',
         'error_invoice_not_found' => 'Rechnung nicht gefunden.',
         'error_no_access' => 'Sie haben keinen Zugriff auf diese Rechnung.',
         'error_already_paid' => 'Diese Rechnung wurde bereits bezahlt.',
@@ -869,9 +869,9 @@ return [
         // Errors
         'error_loading' => 'Fehler beim Laden der Rechnungen:',
         'error_unknown' => 'Unbekannter Fehler',
-        'error_lexware' => 'Fehler beim Laden der Rechnungen aus Lexware:',
-        'error_no_contact' => 'Ihr Konto ist noch nicht mit einem Lexware-Kontakt verknüpft.',
-        'error_api_not_configured' => 'Lexware API ist nicht konfiguriert.',
+        'error_lexware' => 'Fehler beim Laden der Rechnungen aus der Buchhaltung:',
+        'error_no_contact' => 'Zu Ihrem Konto gibt es noch keine Rechnungen.',
+        'error_api_not_configured' => 'Die Buchhaltung ist derzeit nicht erreichbar. Rechnungen aus Abos und Lizenzen werden trotzdem angezeigt.',
     ],
 
     // Orders Page

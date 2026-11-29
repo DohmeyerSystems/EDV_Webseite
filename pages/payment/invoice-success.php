@@ -33,12 +33,12 @@ $paymentStatus = 'unknown';
 try {
     $db = getDB();
 
-    // Find the order with this lexware_invoice_id
+    // Find the order with this invoice from Haben
     $stmt = $db->prepare("
         SELECT o.*, c.first_name, c.last_name, c.email as customer_email
         FROM orders o
         LEFT JOIN customer_info c ON o.id = c.order_id
-        WHERE o.lexware_invoice_id = ?
+        WHERE o.haben_invoice_id = ?
     ");
     $stmt->execute([$invoiceId]);
     $order = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -73,9 +73,9 @@ try {
 
                     if (in_array($mollieStatus, ['paid', 'completed'])) {
                         // Update order status
-                        $stmt = $db->prepare("UPDATE orders SET status = 'paid', payment_status = 'paid', updated_at = NOW() WHERE lexware_invoice_id = ?");
+                        $stmt = $db->prepare("UPDATE orders SET status = 'paid', payment_status = 'paid', updated_at = NOW() WHERE haben_invoice_id = ?");
                         $stmt->execute([$invoiceId]);
-                        error_log("Order updated to paid for lexware_invoice_id: $invoiceId");
+                        error_log("Order updated to paid for haben_invoice_id: $invoiceId");
 
                         $message = 'Zahlung erfolgreich! Ihre Rechnung wurde bezahlt.';
                         $messageType = 'success';
@@ -83,22 +83,7 @@ try {
 
                         $paymentAmount = floatval($mollieData['amount']['value'] ?? $order['total_amount'] ?? 0);
 
-                        // Mark Lexware invoice as paid
-                        if (defined('LEXWARE_API_KEY') && !empty(LEXWARE_API_KEY)) {
-                            try {
-                                require_once __DIR__ . '/../../includes/LexwareService.php';
-                                $lexwareService = new LexwareService();
-                                $lexwareService->markInvoicePaidWithDetails(
-                                    $invoiceId,
-                                    $paymentAmount,
-                                    $order['mollie_payment_id'],
-                                    'Mollie Zahlung'
-                                );
-                                error_log("Lexware invoice marked as paid: $invoiceId");
-                            } catch (Exception $e) {
-                                error_log("Failed to mark Lexware invoice as paid: " . $e->getMessage());
-                            }
-                        }
+                        // In Haben kommt die Zahlung über den Bankabgleich an (cron/haben-mollie-sync.php)
 
                         // Send payment confirmation email to customer
                         $customerEmail = $order['customer_email'] ?? null;
@@ -135,7 +120,7 @@ try {
                                 'invoice_number' => $invoiceNumber,
                                 'amount' => $paymentAmount,
                                 'mollie_payment_id' => $order['mollie_payment_id'],
-                                'lexware_invoice_id' => $invoiceId,
+                                'invoice_id' => $invoiceId,
                                 'customer_name' => trim(($order['first_name'] ?? '') . ' ' . ($order['last_name'] ?? '')),
                                 'order_id' => $order['order_id']
                             ];
@@ -167,7 +152,7 @@ try {
                             SELECT o.*, c.first_name, c.last_name, c.email as customer_email
                             FROM orders o
                             LEFT JOIN customer_info c ON o.id = c.order_id
-                            WHERE o.lexware_invoice_id = ?
+                            WHERE o.haben_invoice_id = ?
                         ");
                         $stmt->execute([$invoiceId]);
                         $order = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -193,7 +178,7 @@ try {
             $paymentStatus = 'pending';
         }
     } else {
-        // No order found with this lexware_invoice_id
+        // No order found with this invoice
         // This might be an invoice without an associated order
         $message = 'Zahlung wird bearbeitet. Sie erhalten eine Bestätigung per E-Mail.';
         $messageType = 'info';

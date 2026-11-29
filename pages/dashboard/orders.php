@@ -37,6 +37,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                         "UPDATE orders SET status = 'quote_rejected', updated_at = NOW() WHERE id = ?",
                         [$orderId]
                     );
+                    // Antwort des Kunden auch am Angebot in Haben vermerken
+                    if (!empty($order['haben_quote_id']) && habenConfigured()) {
+                        $decision = haben()->setQuoteDecision($order['haben_quote_id'], 'abgelehnt');
+                        if (!$decision['success']) {
+                            error_log("Haben quote decision failed for order $orderId: " . ($decision['error'] ?? ''));
+                        }
+                    }
                     $success = t('orders.quote_rejected');
                 }
             } catch (Exception $e) {
@@ -56,7 +63,10 @@ $sortOrder = $_GET['order'] ?? 'DESC';
 $search = $_GET['search'] ?? '';
 
 // Get user orders with filters - Direct database implementation
-$sql = "SELECT o.*, o.lexware_quotation_id, o.lexware_invoice_id, o.receipt_link, o.quoted_link,
+// Links auf die entfernten Lexware-Endpunkte (/api/lexware-…) funktionieren nicht mehr und werden ausgeblendet
+$sql = "SELECT o.*,
+               CASE WHEN o.receipt_link LIKE '/api/lexware-%' THEN NULL ELSE o.receipt_link END AS receipt_link,
+               CASE WHEN o.quoted_link LIKE '/api/lexware-%' THEN NULL ELSE o.quoted_link END AS quoted_link,
                s.name as service_name, s.category as service_category,
                c.first_name, c.last_name, c.email
         FROM orders o
@@ -122,8 +132,9 @@ try {
                 THEN DATEDIFF(NOW(), dbsub.next_billing_date)
                 ELSE 0
             END as days_overdue,
-            (SELECT receipt_link FROM discord_bot_payments WHERE subscription_id = dbsub.id AND status = 'paid' ORDER BY created_at DESC LIMIT 1) as receipt_link,
-            (SELECT lexware_invoice_id FROM discord_bot_payments WHERE subscription_id = dbsub.id AND status = 'paid' ORDER BY created_at DESC LIMIT 1) as lexware_invoice_id
+            (SELECT CASE WHEN receipt_link LIKE '/api/lexware-%' THEN NULL ELSE receipt_link END
+               FROM discord_bot_payments WHERE subscription_id = dbsub.id AND status = 'paid' ORDER BY created_at DESC LIMIT 1) as receipt_link,
+            (SELECT haben_invoice_id FROM discord_bot_payments WHERE subscription_id = dbsub.id AND status = 'paid' ORDER BY created_at DESC LIMIT 1) as haben_invoice_id
         FROM discord_bot_servers dbs
         JOIN discord_bot_plans dbp ON dbs.plan_id = dbp.id
         LEFT JOIN discord_bot_subscriptions dbsub ON dbs.subscription_id = dbsub.id

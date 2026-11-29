@@ -40,6 +40,8 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS webspace_payments (
     amount              DECIMAL(10,2) NOT NULL,
     status              VARCHAR(50) NOT NULL DEFAULT 'pending',
     lexware_invoice_id  VARCHAR(255) NULL,
+    haben_invoice_id    VARCHAR(64) NULL,
+    haben_invoice_number VARCHAR(64) NULL,
     paid_at             DATETIME NULL,
     created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");

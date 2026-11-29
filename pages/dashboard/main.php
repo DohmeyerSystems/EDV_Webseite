@@ -53,7 +53,7 @@ try {
     $userEmail = $db->fetch("SELECT email FROM users WHERE id = ?", [$_SESSION['user_id']])['email'] ?? null;
     if ($userEmail) {
         foreach ($db->fetchAll(
-            "SELECT total_amount as amount, lexware_voucher_number as invoice_number, title as project_title, created_at
+            "SELECT total_amount as amount, COALESCE(haben_invoice_number, lexware_voucher_number) as invoice_number, title as project_title, created_at
              FROM manual_invoices WHERE (user_id = ? OR customer_email = ?) AND status = 'open'",
             [$_SESSION['user_id'], $userEmail]
         ) as $mi) {

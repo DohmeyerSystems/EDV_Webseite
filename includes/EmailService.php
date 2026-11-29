@@ -392,25 +392,19 @@ class EmailService {
 
     /**
      * Send admin notification when a quote is accepted
-     * Reminds admin to mark the quotation as accepted in Lexware Office
+     * Informiert den Admin: Angebot angenommen, Rechnung in Haben erstellt
      */
-    public function sendAdminQuoteAcceptedNotification($orderDetails, $lexwareQuotationId) {
+    public function sendAdminQuoteAcceptedNotification($orderDetails, $invoiceReference) {
         $adminEmail = defined('ADMIN_EMAIL') ? ADMIN_EMAIL : SMTP_FROM_EMAIL;
 
-        $subject = 'Angebot akzeptiert - Lexware Aktion erforderlich';
+        $subject = 'Angebot akzeptiert - Rechnung erstellt';
 
         $message = '
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #1a56db;">Angebot wurde akzeptiert</h2>
 
-            <p>Ein Kunde hat ein Angebot akzeptiert. Die Rechnung wurde automatisch erstellt.</p>
-
-            <div style="background-color: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 16px; margin: 20px 0;">
-                <strong style="color: #92400e;">Aktion erforderlich in Lexware Office:</strong>
-                <p style="color: #92400e; margin: 8px 0 0 0;">
-                    Bitte markieren Sie das Angebot als "Akzeptiert" in Lexware Office.
-                </p>
-            </div>
+            <p>Ein Kunde hat ein Angebot akzeptiert. Die Rechnung wurde in der Buchhaltung (Haben) automatisch erstellt,
+            das Angebot ist dort als angenommen vermerkt.</p>
 
             <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
                 <tr>
@@ -426,8 +420,8 @@ class EmailService {
                     <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">' . number_format($orderDetails['quoted_amount'] ?? 0, 2, ',', '.') . ' EUR</td>
                 </tr>
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;"><strong>Lexware Angebots-ID:</strong></td>
-                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-family: monospace;">' . htmlspecialchars($lexwareQuotationId) . '</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;"><strong>Rechnung:</strong></td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-family: monospace;">' . htmlspecialchars((string) $invoiceReference) . '</td>
                 </tr>
             </table>
 
@@ -441,12 +435,12 @@ class EmailService {
 
     /**
      * Send admin notification when a payment is received
-     * Reminds admin to record the payment in Lexware Office
+     * In Haben ordnet der Bankabgleich die Zahlung zu (Mollie-Umsätze aus cron/haben-mollie-sync.php)
      */
     public function sendAdminPaymentReceivedNotification($paymentDetails) {
         $adminEmail = defined('ADMIN_EMAIL') ? ADMIN_EMAIL : SMTP_FROM_EMAIL;
 
-        $subject = 'Zahlung eingegangen - Lexware Aktion erforderlich';
+        $subject = 'Zahlung eingegangen';
 
         $message = '
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -454,12 +448,8 @@ class EmailService {
 
             <p>Eine Zahlung wurde über Mollie erfolgreich abgeschlossen.</p>
 
-            <div style="background-color: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 16px; margin: 20px 0;">
-                <strong style="color: #92400e;">Aktion erforderlich in Lexware Office:</strong>
-                <p style="color: #92400e; margin: 8px 0 0 0;">
-                    Bitte erfassen Sie die Zahlung in Lexware Office für diese Rechnung.
-                </p>
-            </div>
+            <p>In der Buchhaltung (Haben) erscheint die Zahlung mit dem nächsten Mollie-Import im Bankabgleich;
+            dort ordnest du sie der Rechnung zu.</p>
 
             <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
                 <tr>
@@ -475,8 +465,8 @@ class EmailService {
                     <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-family: monospace;">' . htmlspecialchars($paymentDetails['mollie_payment_id'] ?? 'N/A') . '</td>
                 </tr>
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;"><strong>Lexware Rechnungs-ID:</strong></td>
-                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-family: monospace;">' . htmlspecialchars($paymentDetails['lexware_invoice_id'] ?? 'N/A') . '</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;"><strong>Rechnungs-ID (Haben):</strong></td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-family: monospace;">' . htmlspecialchars($paymentDetails['invoice_id'] ?? 'N/A') . '</td>
                 </tr>
                 <tr>
                     <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;"><strong>Kunde:</strong></td>

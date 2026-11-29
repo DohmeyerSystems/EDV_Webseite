@@ -28,70 +28,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     // Get order details
                     $order = $db->fetch(
                         "SELECT o.*, s.name as service_name, s.description as service_description,
-                                ci.first_name, ci.last_name, ci.email, ci.company, ci.street, ci.city, ci.zip, ci.country, ci.phone,
-                                u.lexware_contact_id
+                                ci.first_name, ci.last_name, ci.email, ci.company, ci.street, ci.city, ci.zip, ci.country, ci.phone
                          FROM orders o
                          LEFT JOIN services s ON o.service_id = s.id
                          LEFT JOIN customer_info ci ON o.id = ci.order_id
-                         LEFT JOIN users u ON o.user_id = u.id
                          WHERE o.id = ?",
                         [$orderId]
                     );
 
                     if ($order) {
-                        // Create quotation in Lexware Office if configured
-                        $lexwareQuotationId = null;
-                        if (defined('LEXWARE_API_KEY') && !empty(LEXWARE_API_KEY)) {
+                        // Angebot in der Buchhaltung (Haben) anlegen und festschreiben: Nummer und PDF kommen von dort
+                        $habenQuoteId = null;
+                        $quotedLink   = null;
+                        $pdfAttachment = null;
+                        $quoteError   = null;
+                        if (habenConfigured()) {
                             try {
-                                require_once __DIR__ . '/../../includes/LexwareService.php';
-                                $lexwareService = new LexwareService();
+                                $contactId = habenEnsureUserContact($order['user_id'], [
+                                    'first_name' => $order['first_name'] ?? '',
+                                    'last_name'  => $order['last_name'] ?? '',
+                                    'company'    => $order['company'] ?? '',
+                                    'email'      => $order['email'] ?? '',
+                                    'street'     => $order['street'] ?? '',
+                                    'zip'        => $order['zip'] ?? '',
+                                    'city'       => $order['city'] ?? '',
+                                    'country'    => $order['country'] ?? 'DE',
+                                ]);
+                                $quoteResult = haben()->createQuote([
+                                    'contact_id'      => $contactId,
+                                    'service_name'    => $order['project_title'] ?? $order['service_name'] ?? 'Dienstleistung',
+                                    'description'     => $order['project_description'] ?? '',
+                                    'amount'          => $quotedAmount,
+                                    'expiration_date' => date('Y-m-d', strtotime('+30 days')),
+                                    'order_reference' => 'Auftrag ' . $orderId,
+                                ]);
 
-                                $customerInfo = [
-                                    'first_name' => $order['first_name'],
-                                    'last_name' => $order['last_name'],
-                                    'company' => $order['company'] ?? '',
-                                    'street' => $order['street'] ?? '',
-                                    'zip' => $order['zip'] ?? '',
-                                    'city' => $order['city'] ?? '',
-                                    'country' => $order['country'] ?? 'DE',
-                                    'email' => $order['email'],
-                                    'lexware_contact_id' => $order['lexware_contact_id'] ?? ''
-                                ];
-
-                                $lexwareResult = $lexwareService->createQuotationFromOrder($order, $customerInfo, $quotedAmount);
-
-                                if ($lexwareResult['success'] && isset($lexwareResult['quotation_id'])) {
-                                    $lexwareQuotationId = $lexwareResult['quotation_id'];
-                                    error_log("Lexware quotation created: " . $lexwareQuotationId);
-
-                                    // Try to fetch the document link from Lexware
-                                    $quotedLink = '/api/lexware-quotation-pdf.php?id=' . urlencode($lexwareQuotationId);
-                                    try {
-                                        $docLinkResult = $lexwareService->getQuotationDocumentLink($lexwareQuotationId);
-                                        if ($docLinkResult['success'] && !empty($docLinkResult['documentLink'])) {
-                                            $quotedLink = $docLinkResult['documentLink'];
-                                            error_log("Lexware quotation document link retrieved: " . $quotedLink);
-                                        } else {
-                                            error_log("Lexware quotation document link not available yet, using local API endpoint");
-                                        }
-                                    } catch (Exception $docEx) {
-                                        error_log("Failed to get Lexware quotation document link: " . $docEx->getMessage());
+                                if ($quoteResult['success'] && !empty($quoteResult['finalized'])) {
+                                    $habenQuoteId = $quoteResult['quote_id'];
+                                    $quotedLink   = habenPdfLink('quote', $habenQuoteId);
+                                    $pdfResult    = haben()->getQuotePdf($habenQuoteId);
+                                    if ($pdfResult['success']) {
+                                        $pdfAttachment = [
+                                            'content'  => $pdfResult['pdf'],
+                                            'filename' => $pdfResult['filename'] ?? 'Angebot.pdf',
+                                            'type'     => 'application/pdf',
+                                        ];
                                     }
-                                    error_log("Lexware quotation link stored: " . $quotedLink);
                                 } else {
-                                    error_log("Lexware quotation creation failed: " . ($lexwareResult['error'] ?? 'Unknown error'));
+                                    $quoteError = $quoteResult['error'] ?? 'Unbekannter Fehler';
+                                    error_log("Haben quote creation failed for order $orderId: " . $quoteError);
                                 }
                             } catch (Exception $e) {
-                                error_log("Lexware quotation creation error: " . $e->getMessage());
+                                $quoteError = $e->getMessage();
+                                error_log("Haben quote creation error: " . $quoteError);
                             }
                         }
 
-                        // Update order status to quote_sent (include Lexware quotation ID and document link if created)
-                        $quotedLink = $quotedLink ?? null;
-                        if ($lexwareQuotationId) {
+                        if ($habenQuoteId) {
                             $db->execute(
-                                "UPDATE orders SET status = 'quote_sent', quote_sent_at = NOW(), lexware_quotation_id = ?, quoted_link = ?, updated_at = NOW() WHERE id = ?",
-                                [$lexwareQuotationId, $quotedLink, $orderId]
+                                "UPDATE orders SET status = 'quote_sent', quote_sent_at = NOW(), haben_quote_id = ?, haben_quote_number = ?,
+                                        quoted_link = ?, updated_at = NOW() WHERE id = ?",
+                                [$habenQuoteId, $quoteResult['quote_number'] ?? null, $quotedLink, $orderId]
                             );
                         } else {
                             $db->execute(
@@ -112,33 +109,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                 'amount' => $quotedAmount
                             ];
 
-                            // Try to download PDF from Lexware if quotation was created
-                            $pdfAttachment = null;
-                            if ($lexwareQuotationId && isset($lexwareService)) {
-                                try {
-                                    $pdfResult = $lexwareService->getQuotationPdf($lexwareQuotationId);
-                                    if ($pdfResult['success'] && !empty($pdfResult['content'])) {
-                                        $pdfAttachment = [
-                                            'content' => $pdfResult['content'],
-                                            'filename' => $pdfResult['filename'] ?? 'Angebot.pdf',
-                                            'type' => 'application/pdf'
-                                        ];
-                                        error_log("Lexware PDF downloaded successfully: " . ($pdfResult['filename'] ?? 'Angebot.pdf'));
-                                    } else {
-                                        error_log("Lexware PDF download failed: " . ($pdfResult['error'] ?? 'Unknown error'));
-                                    }
-                                } catch (Exception $pdfEx) {
-                                    error_log("Lexware PDF download exception: " . $pdfEx->getMessage());
-                                }
-                            }
-
                             $emailService->sendQuoteEmail($order['user_id'], $order['email'], $customerName, $quoteDetails, $pdfAttachment);
                             $success = 'Angebot wurde erstellt und per E-Mail versendet!';
-                            if ($lexwareQuotationId) {
-                                $success .= ' (Lexware ID: ' . $lexwareQuotationId . ')';
+                            if ($habenQuoteId) {
+                                $success .= ' (Angebot ' . ($quoteResult['quote_number'] ?? $habenQuoteId) . ' in Haben)';
                                 if ($pdfAttachment) {
                                     $success .= ' - PDF angehängt';
                                 }
+                            } elseif ($quoteError) {
+                                $success .= ' Achtung: Angebot in Haben fehlgeschlagen (' . $quoteError . ').';
                             }
                         } catch (Exception $e) {
                             error_log('Quote email failed: ' . $e->getMessage());

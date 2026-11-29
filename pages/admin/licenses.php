@@ -56,6 +56,8 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS `hostdesk_payments` (
     `status`                 ENUM('pending','paid','failed','cancelled') DEFAULT 'pending',
     `lexware_invoice_id`     VARCHAR(255) NULL,
     `lexware_voucher_number` VARCHAR(255) NULL,
+    `haben_invoice_id`       VARCHAR(64)  NULL,
+    `haben_invoice_number`   VARCHAR(64)  NULL,
     `paid_at`                TIMESTAMP NULL,
     `created_at`             TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
@@ -73,6 +75,9 @@ foreach ([
     "ALTER TABLE hostdesk_subscriptions ADD COLUMN `license_key` VARCHAR(25) NULL",
     "ALTER TABLE hostdesk_subscriptions ADD COLUMN `user_id` INT NULL",
     "ALTER TABLE hostdesk_payments ADD COLUMN `pdf_url` VARCHAR(2048) NULL",
+    // Rechnungen aus Haben (ersetzt Lexware)
+    "ALTER TABLE hostdesk_payments ADD COLUMN `haben_invoice_id` VARCHAR(64) NULL",
+    "ALTER TABLE hostdesk_payments ADD COLUMN `haben_invoice_number` VARCHAR(64) NULL",
 ] as $sql) {
     try { $pdo->exec($sql); } catch (\PDOException $e) { /* already exists */ }
 }
@@ -80,7 +85,7 @@ foreach ([
 // ── Handle AJAX / form actions ────────────────────────────────────────────────
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 
-// Assign HostDesk license + Lexware invoice
+// Assign HostDesk license (die Rechnung legt der HostDesk-Webhook nach der Zahlung in Haben an)
 $hdSuccess = '';
 $hdError   = '';
 
@@ -99,7 +104,7 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($userId > 0) {
             $uStmt = $pdo->prepare("
                 SELECT u.id, u.first_name, u.last_name, u.email,
-                       u.mollie_customer_id, u.lexware_contact_id,
+                       u.mollie_customer_id,
                        b.street, b.zip, b.city, b.country
                 FROM users u
                 LEFT JOIN user_billing_addresses b ON b.user_id = u.id
@@ -131,7 +136,7 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $invCity    = $hdReq['city']    ?? '';
             $invCountry = $hdReq['country'] ?? 'DE';
         }
-        // Final safety: name must never be empty for Lexware
+        // Final safety: name must never be empty (Kontakt in Haben)
         if (empty(trim($invName))) { $invName = $invEmail; }
 
         // ── Create/reuse Mollie customer ──────────────────────────────────────
@@ -282,7 +287,7 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:16px 20px;margin:20px 0;font-size:14px;color:#374151;">
           <p style="margin:0 0 6px;font-weight:700;color:#0369a1;">📋 Was passiert nach der Zahlung?</p>
           <p style="margin:0 0 4px;">✅ Deine Lizenz wird sofort aktiviert</p>
-          <p style="margin:0 0 4px;">✅ Du erhältst eine Lexware-Rechnung über <strong>30,00 €</strong></p>
+          <p style="margin:0 0 4px;">✅ Du erhältst eine Rechnung über <strong>30,00 €</strong></p>
           <p style="margin:0;">✅ Monatlich wird automatisch abgebucht – du kannst jederzeit kündigen</p>
         </div>
         <table cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;font-size:14px;">
@@ -396,7 +401,7 @@ $hdStmt = $pdo->prepare("
            s.next_billing_date,
            s.mollie_mandate_id,
            p.id            AS payment_id,
-           p.lexware_voucher_number AS last_voucher,
+           COALESCE(p.haben_invoice_number, p.lexware_voucher_number) AS last_voucher,
            p.pdf_url       AS payment_pdf_url,
            p.paid_at       AS last_paid_at
     FROM hostdesk_license_requests r
@@ -752,7 +757,7 @@ $pageTitle = 'Lizenzen – Admin';
         <div class="flex items-center justify-between p-5 border-b sticky top-0 bg-white">
             <div>
                 <h2 class="text-lg font-bold">Lizenz zuweisen</h2>
-                <p class="text-sm text-gray-500">Lexware-Rechnung über 30 € wird erstellt</p>
+                <p class="text-sm text-gray-500">Rechnung über 30 € wird nach der Zahlung in Haben erstellt</p>
             </div>
             <button onclick="document.getElementById('hdAssignModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
         </div>
@@ -854,7 +859,7 @@ $pageTitle = 'Lizenzen – Admin';
                 <input type="url" name="hd_pdf_url" id="hdPdfUrl"
                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-sky-500 focus:border-sky-500"
                        placeholder="https://...">
-                <p class="text-xs text-gray-400 mt-1">Link zur Rechnungs-PDF (z.B. Lexware Download-Link)</p>
+                <p class="text-xs text-gray-400 mt-1">Link zur Rechnungs-PDF (wird nach der Zahlung automatisch aus Haben gesetzt)</p>
             </div>
             <div class="flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('hdPdfModal').classList.add('hidden')"

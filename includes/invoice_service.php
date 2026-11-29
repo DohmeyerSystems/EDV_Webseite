@@ -87,10 +87,10 @@ class InvoiceService {
      * Flow:
      *   1. Validate the license (active, subscription type, not expired, user exists).
      *   2. Guard against duplicate billing (app-level check + DB UNIQUE constraint).
-     *   3. Create the invoice in Lexware Office if the API is configured.
-     *   4. Persist a local invoice record that mirrors the Lexware entry.
+     *   3. Create and finalize the invoice in Haben if the API is configured.
+     *   4. Persist a local invoice record that mirrors the Haben invoice.
      *
-     * If Lexware is unavailable or returns an error the method falls back to a
+     * If Haben is unavailable or returns an error the method falls back to a
      * locally-generated invoice number so billing is never silently dropped.
      *
      * @param  int    $licenseId     Primary key from licenses.id
@@ -115,7 +115,6 @@ class InvoiceService {
                        u.email            AS user_email,
                        u.first_name,
                        u.last_name,
-                       u.lexware_contact_id,
                        uba.street,
                        uba.zip,
                        uba.city,
@@ -167,54 +166,50 @@ class InvoiceService {
                 return '';
             }
 
-            // ── Lexware Office invoice ────────────────────────────────────────
-            $lexwareInvoiceId = null;
-            $invoiceNumber    = null;
+            // ── Rechnung in der Buchhaltung (Haben) ──────────────────────────
+            $habenInvoiceId = null;
+            $invoiceNumber  = null;
 
-            require_once __DIR__ . '/LexwareService.php';
-            $lexwareService = new LexwareService();
+            require_once __DIR__ . '/haben.php';
 
-            if ($lexwareService->isConfigured()) {
+            if (habenConfigured()) {
                 $periodLabel = $this->formatBillingPeriodLabel($billingPeriod);
+                $periodStart = $billingPeriod . '-01';
 
-                $lexwareData = [
-                    'first_name'        => $license['first_name'],
-                    'last_name'         => $license['last_name'],
-                    'email'             => $license['user_email'],
-                    'contact_id'        => $license['lexware_contact_id'] ?? '',
-                    'street'            => $license['street']  ?? '',
-                    'zip'               => $license['zip']     ?? '',
-                    'city'              => $license['city']    ?? '',
-                    'country'           => $license['country'] ?? 'DE',
-                    // title is limited to 25 chars by the Lexware API
-                    'title'             => mb_substr('Lizenz ' . $periodLabel, 0, 25),
-                    'service_name'      => $license['product_name'],
-                    'description'       => 'Monatliches Lizenz-Abonnement – ' . $periodLabel,
-                    'amount'            => $amount,
+                $contactId = habenEnsureUserContact($license['user_id']);
+                // Die externe Referenz macht den Aufruf wiederholbar: Lizenz und Monat ergeben genau eine Rechnung
+                $habenResult = haben()->createInvoice([
+                    'contact_id'        => $contactId,
+                    'external_id'       => 'license-' . $licenseId . '-' . $billingPeriod,
+                    'items'             => [[
+                        'name'        => $license['product_name'],
+                        'description' => 'Monatliches Lizenz-Abonnement – ' . $periodLabel . ' (' . $license['license_key'] . ')',
+                        'quantity'    => 1,
+                        'unit'        => 'Monat',
+                        'price'       => $amount,
+                    ]],
+                    'service_from'      => $periodStart,
+                    'service_to'        => date('Y-m-t', strtotime($periodStart)),
                     'payment_term_days' => 14,
-                    'introduction'      => 'Vielen Dank für Ihr Vertrauen. Wir stellen Ihnen folgende Leistungen in Rechnung:',
-                    'remark'            => 'Gemäß §19 UStG wird keine Umsatzsteuer berechnet.',
-                ];
+                ]);
 
-                $lexwareResult = $lexwareService->createInvoice($lexwareData, true);
-
-                if ($lexwareResult['success']) {
-                    $lexwareInvoiceId = $lexwareResult['invoice_id'];
-                    // Use the official Lexware voucher number as the local invoice number
-                    $invoiceNumber = $lexwareResult['voucher_number'] ?? null;
-                    error_log("[SubscriptionBilling] Lexware invoice created: $lexwareInvoiceId"
-                        . " voucher=$invoiceNumber license={$license['license_key']}");
+                if (habenHandleInvoiceResult($habenResult, 'Lizenz ' . $license['license_key'] . ' ' . $periodLabel)
+                    && !empty($habenResult['invoice_id'])) {
+                    $habenInvoiceId = $habenResult['invoice_id'];
+                    // Die Nummer aus Haben ist die Rechnungsnummer; ein Entwurf (Rückfrage) hat noch keine
+                    $invoiceNumber = $habenResult['invoice_number'] ?? null;
+                    error_log("[SubscriptionBilling] Haben invoice $habenInvoiceId number=" . ($invoiceNumber ?? 'Entwurf')
+                        . " license={$license['license_key']}");
                 } else {
-                    // Log and fall through to local number generation – billing must not be silently lost
-                    error_log("[SubscriptionBilling] Lexware invoice FAILED for license $licenseId"
-                        . " ({$license['license_key']}): " . ($lexwareResult['error'] ?? 'unknown error')
+                    error_log("[SubscriptionBilling] Haben invoice FAILED for license $licenseId"
+                        . " ({$license['license_key']}): " . ($habenResult['error'] ?? 'unknown error')
                         . ' – falling back to local invoice number.');
                 }
             } else {
-                error_log("[SubscriptionBilling] Lexware not configured – creating local-only invoice for license $licenseId.");
+                error_log("[SubscriptionBilling] Haben not configured – creating local-only invoice for license $licenseId.");
             }
 
-            // Fall back to a locally generated number when Lexware is unavailable
+            // Lokale Nummer, wenn Haben nicht erreichbar ist oder die Rechnung noch Entwurf ist
             if ($invoiceNumber === null) {
                 $invoiceNumber = $this->generateInvoiceNumber();
             }
@@ -225,7 +220,7 @@ class InvoiceService {
             $stmt = $this->db->prepare("
                 INSERT INTO invoices
                     (invoice_number, order_id, license_id, billing_period,
-                     amount, status, due_date, lexware_invoice_id, created_at, updated_at)
+                     amount, status, due_date, haben_invoice_id, created_at, updated_at)
                 VALUES
                     (?, NULL, ?, ?, ?, 'open', ?, ?, NOW(), NOW())
             ");
@@ -235,7 +230,7 @@ class InvoiceService {
                 $billingPeriod,
                 $amount,
                 $dueDate,
-                $lexwareInvoiceId,
+                $habenInvoiceId,
             ]);
 
             $this->db->commit();
@@ -243,7 +238,7 @@ class InvoiceService {
             error_log("[SubscriptionBilling] Invoice $invoiceNumber persisted"
                 . " license={$license['license_key']} (id=$licenseId)"
                 . " period=$billingPeriod amount={$amount} EUR"
-                . " lexware=" . ($lexwareInvoiceId ?? 'none')
+                . " haben=" . ($habenInvoiceId ?? 'none')
                 . " customer={$license['user_email']}");
 
             return $invoiceNumber;
