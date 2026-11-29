@@ -5,73 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo $pageTitle ?? 'Dashboard – Dohmeyer Systems'; ?></title>
     <meta name="description" content="<?php echo $pageDescription ?? 'Ihr persönliches Dashboard.'; ?>">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: {
-                            50:  '#eff6ff',
-                            100: '#dbeafe',
-                            400: '#60a5fa',
-                            500: '#3b82f6',
-                            600: '#2563eb',
-                            700: '#1d4ed8',
-                            900: '#1e3a8a',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <meta name="robots" content="noindex">
+    <?php require __DIR__ . '/partials/ds-head.php'; ?>
     <style>
+        /* Kundenbereich – Navigation */
+        .ds-side { background: #0A1424; border-right: 1px solid rgba(255,255,255,.06); }
         .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 0.625rem;
-            padding: 0.5rem 0.875rem;
-            border-radius: 0.5rem;
-            font-size: 0.875rem;
-            font-weight: 500;
-            color: #9ca3af;
-            transition: background 0.15s, color 0.15s;
-            position: relative;
+            display: flex; align-items: center; gap: .7rem;
+            padding: .55rem .8rem; border-radius: 8px;
+            font-size: 14px; font-weight: 500; color: #A8B3C5;
+            transition: background .15s, color .15s; position: relative;
         }
-        .nav-item:hover {
-            background: rgba(255,255,255,0.06);
-            color: #f9fafb;
-        }
-        .nav-item.active {
-            background: rgba(59,130,246,0.15);
-            color: #60a5fa;
-        }
+        .nav-item:hover { background: rgba(255,255,255,.05); color: #FFFFFF; }
+        .nav-item.active { background: rgba(214,179,112,.12); color: #E2C487; }
         .nav-item.active::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 25%;
-            bottom: 25%;
-            width: 3px;
-            background: #3b82f6;
-            border-radius: 0 3px 3px 0;
+            content: ''; position: absolute; left: -12px; top: 22%; bottom: 22%;
+            width: 3px; background: #D6B370; border-radius: 0 3px 3px 0;
         }
-        .nav-item .icon { width: 1.1rem; text-align: center; flex-shrink: 0; }
+        .nav-item .icon { width: 1.1rem; text-align: center; flex-shrink: 0; opacity: .9; }
         .sidebar-section-label {
-            padding: 0 0.875rem;
-            margin-top: 1.25rem;
-            margin-bottom: 0.25rem;
-            font-size: 0.65rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: #4b5563;
+            padding: 0 .8rem; margin: 1.35rem 0 .35rem;
+            font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #6B7A93;
         }
+        /* Seiten-Wrapper der einzelnen Dashboard-Seiten an das Layout angleichen */
+        #page-content > .min-h-screen { min-height: 0; background: transparent; padding-top: 0; }
+        #page-content > .min-h-screen > .max-w-7xl, #page-content > .min-h-screen > .container { padding-left: 0; padding-right: 0; }
+        .ds-topbar { background: rgba(244,246,249,.92); backdrop-filter: saturate(160%) blur(8px); border-bottom: 1px solid #E1E6EE; }
     </style>
     <link rel="stylesheet" href="/assets/css/custom-modals.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
-<body class="bg-gray-50 antialiased">
+<body class="antialiased" style="background:#F4F6F9">
+<a href="#page-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10000] focus:bg-white focus:px-4 focus:py-2 focus:rounded-md">Zum Inhalt springen</a>
 
 <!-- Banner -->
 <div id="top-fixed" style="position:fixed;top:0;left:0;right:0;z-index:9999;">
@@ -79,10 +44,8 @@
 </div>
 
 <!-- Mobile overlay -->
-<div id="sidebar-overlay" onclick="toggleSidebar()"
-     class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"></div>
+<div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 z-40 hidden lg:hidden" style="background:rgba(6,13,24,.6)"></div>
 
-<!-- ═══════════════ SIDEBAR ═══════════════ -->
 <?php
     $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     function navActive(string $path, bool $exact = false): string {
@@ -90,104 +53,80 @@
         if ($exact) return $uri === $path ? 'active' : '';
         return (str_starts_with($uri, $path)) ? 'active' : '';
     }
+    function navCurrent(string $path, bool $exact = false): string {
+        return navActive($path, $exact) ? ' aria-current="page"' : '';
+    }
     $dashUser = getCurrentUser();
     $initial  = strtoupper(mb_substr($dashUser['first_name'] ?? 'U', 0, 1));
     $fullName = htmlspecialchars(trim(($dashUser['first_name'] ?? '') . ' ' . ($dashUser['last_name'] ?? '')));
     $email    = htmlspecialchars($dashUser['email'] ?? '');
+    $navItems = [
+        'Übersicht'      => [['/dashboard', 'fas fa-house', 'Dashboard', true]],
+        'Meine Services' => [
+            ['/dashboard/webspaces', 'fas fa-server', 'Webspaces', false],
+            ['/dashboard/discord-bots', 'fab fa-discord', 'Discord Bots', false],
+            ['/dashboard/domains', 'fas fa-globe', 'Domains', false],
+            ['/dashboard/licenses', 'fas fa-key', 'Lizenzen', false],
+        ],
+        'Abrechnung'     => [
+            ['/dashboard/orders', 'fas fa-bag-shopping', 'Bestellungen', false],
+            ['/dashboard/invoices', 'fas fa-file-invoice', 'Rechnungen', false],
+        ],
+        'Projekte'       => [['/dashboard/projects', 'fas fa-folder-open', 'Meine Projekte', false]],
+        'Konto'          => [
+            ['/dashboard/profile', 'fas fa-circle-user', 'Profil', false],
+            ['/dashboard/security', 'fas fa-shield-halved', 'Sicherheit', true],
+            ['/dashboard/security-log', 'fas fa-list-check', 'Aktivitätslog', false],
+        ],
+    ];
 ?>
-<aside id="sidebar"
-       class="fixed top-0 left-0 h-screen w-60 bg-gray-900 border-r border-gray-800 z-50
-              flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<aside id="sidebar" aria-label="Kundenbereich"
+       class="ds-side fixed top-0 left-0 h-screen w-64 z-50 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
 
     <!-- Logo -->
-    <div class="flex items-center gap-3 px-5 py-5 border-b border-gray-800 flex-shrink-0">
-        <a href="/" class="flex items-center gap-2.5 group">
-            <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center shadow group-hover:scale-105 transition-transform">
-                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
-                </svg>
-            </div>
-            <span class="text-sm font-bold text-white leading-tight">Dohmeyer<br><span class="text-primary-400">Systems</span></span>
+    <div class="flex items-center gap-3 px-5 h-[68px] flex-shrink-0" style="border-bottom:1px solid rgba(255,255,255,.06)">
+        <a href="/" class="flex items-center gap-3 text-white" aria-label="Dohmeyer Systems – Website">
+            <img src="/assets/images/brand/ds-logo-mark-128.webp" srcset="/assets/images/brand/ds-logo-mark-128.webp 1x, /assets/images/brand/ds-logo-mark-256.webp 2x" width="38" height="38" alt="">
+            <span class="flex flex-col leading-none">
+                <span class="font-display font-extrabold text-[16px]">Dohmeyer</span>
+                <span class="text-[12px] mt-[3px]" style="color:#A8B3C5">Kundenbereich</span>
+            </span>
         </a>
     </div>
 
     <!-- User card -->
-    <div class="flex items-center gap-3 px-4 py-3.5 mx-3 mt-3 rounded-xl bg-gray-800/60 border border-gray-700/50 flex-shrink-0">
-        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+    <div class="flex items-center gap-3 px-3.5 py-3 mx-3 mt-4 rounded-xl flex-shrink-0" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0" style="background:#D6B370;color:#0E1A2B">
             <?= $initial ?>
         </div>
         <div class="min-w-0">
             <div class="text-sm font-semibold text-white truncate"><?= $fullName ?></div>
-            <div class="text-xs text-gray-400 truncate"><?= $email ?></div>
+            <div class="text-xs truncate" style="color:#A8B3C5"><?= $email ?></div>
         </div>
     </div>
 
     <!-- Navigation -->
-    <nav class="flex-1 overflow-y-auto px-3 pt-2 pb-4">
+    <nav class="flex-1 overflow-y-auto px-3 pt-1 pb-4">
+        <?php foreach ($navItems as $section => $items): ?>
+            <div class="sidebar-section-label"><?= $section ?></div>
+            <?php foreach ($items as [$href, $icon, $label, $exact]): ?>
+                <a href="<?= $href ?>" class="nav-item <?= navActive($href, $exact) ?>"<?= navCurrent($href, $exact) ?>>
+                    <i class="icon <?= $icon ?>" aria-hidden="true"></i> <?= $label ?>
+                </a>
+            <?php endforeach; ?>
+        <?php endforeach; ?>
 
-        <!-- Übersicht -->
-        <div class="sidebar-section-label">Übersicht</div>
-        <a href="/dashboard" class="nav-item <?= navActive('/dashboard', true) ?>">
-            <i class="icon fas fa-home"></i> Dashboard
-        </a>
-
-        <!-- Meine Services -->
-        <div class="sidebar-section-label">Meine Services</div>
-        <a href="/dashboard/webspaces" class="nav-item <?= navActive('/dashboard/webspaces') ?>">
-            <i class="icon fas fa-server"></i> Webspaces
-        </a>
-        <a href="/dashboard/discord-bots" class="nav-item <?= navActive('/dashboard/discord-bots') ?>">
-            <i class="icon fab fa-discord"></i> Discord Bots
-        </a>
-        <a href="/dashboard/licenses" class="nav-item <?= navActive('/dashboard/licenses') ?>">
-            <i class="icon fas fa-key"></i> Lizenzen
-        </a>
-
-        <!-- Abrechnung -->
-        <div class="sidebar-section-label">Abrechnung</div>
-        <a href="/dashboard/orders" class="nav-item <?= navActive('/dashboard/orders') ?>">
-            <i class="icon fas fa-shopping-bag"></i> Bestellungen
-        </a>
-        <a href="/dashboard/invoices" class="nav-item <?= navActive('/dashboard/invoices') ?>">
-            <i class="icon fas fa-file-invoice"></i> Rechnungen
-        </a>
-
-        <!-- Projekte -->
-        <div class="sidebar-section-label">Projekte</div>
-        <a href="/dashboard/projects" class="nav-item <?= navActive('/dashboard/projects') ?>">
-            <i class="icon fas fa-folder-open"></i> Meine Projekte
-        </a>
-
-        <!-- Konto -->
-        <div class="sidebar-section-label">Konto</div>
-        <a href="/dashboard/profile" class="nav-item <?= navActive('/dashboard/profile') ?>">
-            <i class="icon fas fa-user-circle"></i> Profil
-        </a>
-        <a href="/dashboard/security" class="nav-item <?= navActive('/dashboard/security', true) ?>">
-            <i class="icon fas fa-shield-alt"></i> Sicherheit
-        </a>
-        <a href="/dashboard/security-log" class="nav-item <?= navActive('/dashboard/security-log') ?>">
-            <i class="icon fas fa-list-alt"></i> Aktivitätslog
-        </a>
-
-        <!-- Weitere -->
         <div class="sidebar-section-label">Weitere</div>
-        <a href="/hostdesk" class="nav-item">
-            <i class="icon fas fa-headset"></i> HostDesk Support
-        </a>
-        <a href="/services" class="nav-item">
-            <i class="icon fas fa-th-large"></i> Alle Services
-        </a>
-        <a href="/" class="nav-item">
-            <i class="icon fas fa-arrow-left"></i> Zurück zur Website
-        </a>
+        <a href="/ticket" class="nav-item"><i class="icon fas fa-headset" aria-hidden="true"></i> Support-Ticket</a>
+        <a href="/services" class="nav-item"><i class="icon fas fa-table-cells-large" aria-hidden="true"></i> Alle Services</a>
+        <a href="/" class="nav-item"><i class="icon fas fa-arrow-left" aria-hidden="true"></i> Zur Website</a>
 
         <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
         <div class="sidebar-section-label">Administration</div>
-        <a href="/admin" class="nav-item" style="background:rgba(249,115,22,0.12);color:#fb923c;">
-            <i class="icon fas fa-shield-alt"></i>
-            <span>Admin-Bereich</span>
-            <span class="ml-auto text-xs bg-orange-500/20 text-orange-400 px-1.5 py-0.5 rounded font-bold">ADMIN</span>
+        <a href="/admin" class="nav-item">
+            <i class="icon fas fa-shield-halved" aria-hidden="true"></i> <span>Admin-Bereich</span>
+            <span class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(214,179,112,.16);color:#E2C487">ADMIN</span>
         </a>
         <?php endif; ?>
 
@@ -195,31 +134,29 @@
         <?php if (($_SESSION['user_role'] ?? '') === 'project_manager'): ?>
         <div class="sidebar-section-label">Management</div>
         <?php endif; ?>
-        <a href="/pm/projects" class="nav-item" style="background:rgba(139,92,246,0.12);color:#a78bfa;">
-            <i class="icon fas fa-tasks"></i>
-            <span>Projekt Manager</span>
-            <span class="ml-auto text-xs bg-violet-500/20 text-violet-400 px-1.5 py-0.5 rounded font-bold">PM</span>
+        <a href="/pm/projects" class="nav-item">
+            <i class="icon fas fa-list-check" aria-hidden="true"></i> <span>Projekt-Manager</span>
+            <span class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(214,179,112,.16);color:#E2C487">PM</span>
         </a>
         <?php endif; ?>
-
     </nav>
 
     <!-- Logout -->
-    <div class="px-3 py-3 border-t border-gray-800 flex-shrink-0">
-        <a href="/logout" class="nav-item text-red-400 hover:text-red-300 hover:bg-red-500/10">
-            <i class="icon fas fa-sign-out-alt"></i> Abmelden
+    <div class="px-3 py-3 flex-shrink-0" style="border-top:1px solid rgba(255,255,255,.06)">
+        <a href="/logout" class="nav-item" style="color:#FCA5A5">
+            <i class="icon fas fa-arrow-right-from-bracket" aria-hidden="true"></i> Abmelden
         </a>
     </div>
 </aside>
 
 <!-- ═══════════════ MAIN ═══════════════ -->
-<main id="main-content" class="lg:ml-60 min-h-screen flex flex-col">
+<main id="main-content" class="lg:ml-64 min-h-screen flex flex-col">
 
     <?php if (!empty($_SESSION['admin_impersonating'])): ?>
-    <div class="sticky top-0 z-40 bg-amber-500 text-white px-4 py-2 flex items-center justify-between text-sm shadow">
-        <span><i class="fas fa-user-secret mr-2"></i>Admin-Ansicht als <strong><?= htmlspecialchars($_SESSION['user_name']) ?></strong></span>
-        <button onclick="stopImpersonation()" class="bg-white/20 hover:bg-white/30 px-3 py-0.5 rounded text-xs font-bold transition-colors">
-            <i class="fas fa-arrow-left mr-1"></i>Zurück
+    <div class="sticky top-0 z-40 px-4 py-2 flex items-center justify-between text-sm" style="background:#D6B370;color:#0E1A2B">
+        <span><i class="fas fa-user-secret mr-2" aria-hidden="true"></i>Admin-Ansicht als <strong><?= htmlspecialchars($_SESSION['user_name']) ?></strong></span>
+        <button type="button" onclick="stopImpersonation()" class="px-3 py-1 rounded text-xs font-bold" style="background:rgba(14,26,43,.12)">
+            <i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Zurück
         </button>
     </div>
     <script>
@@ -232,53 +169,59 @@
     </script>
     <?php endif; ?>
 
-    <!-- Mobile topbar -->
-    <div class="lg:hidden sticky top-0 z-30 bg-gray-900 border-b border-gray-800 px-4 py-3 flex items-center justify-between">
-        <button id="mobile-menu-button" onclick="toggleSidebar()" class="text-gray-400 hover:text-white transition-colors">
-            <svg id="hamburger-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-            </svg>
-            <svg id="close-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-            </svg>
-        </button>
-        <span class="text-sm font-bold text-white">Dohmeyer<span class="text-primary-400">Systems</span></span>
-        <div class="w-5"></div>
+    <!-- Top bar -->
+    <div class="ds-topbar sticky top-0 z-30">
+        <div class="flex items-center justify-between gap-4 px-4 sm:px-7 lg:px-8 h-[68px] max-w-7xl mx-auto w-full">
+            <div class="flex items-center gap-3">
+                <button type="button" id="mobile-menu-button" onclick="toggleSidebar()" aria-controls="sidebar" aria-label="Menü öffnen"
+                        class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg" style="border:1px solid #C9D2E0;color:#0E1A2B">
+                    <svg id="hamburger-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    <svg id="close-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+                <span class="text-sm font-semibold hidden sm:inline" style="color:#556274">Kundenbereich</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="/ticket" class="ds-btn ds-btn--light ds-btn--sm hidden md:inline-flex"><i class="fas fa-headset text-xs" aria-hidden="true"></i> Support</a>
+                <a href="/services" class="ds-btn ds-btn--gold ds-btn--sm"><i class="fas fa-plus text-xs" aria-hidden="true"></i> <span class="hidden sm:inline">Service bestellen</span><span class="sm:hidden">Bestellen</span></a>
+            </div>
+        </div>
     </div>
 
     <!-- Page content -->
-    <div class="flex-1 p-5 sm:p-7 lg:p-8 max-w-7xl w-full mx-auto">
+    <div id="page-content" class="ds-form flex-1 p-4 sm:p-7 lg:p-8 max-w-7xl w-full mx-auto">
         <?php echo $content; ?>
     </div>
 </main>
 
 <script>
 function toggleSidebar() {
-    const sidebar   = document.getElementById('sidebar');
-    const overlay   = document.getElementById('sidebar-overlay');
-    const ham       = document.getElementById('hamburger-icon');
-    const close     = document.getElementById('close-icon');
-    const isOpen    = !sidebar.classList.contains('-translate-x-full');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebar-overlay');
+    const ham     = document.getElementById('hamburger-icon');
+    const close   = document.getElementById('close-icon');
+    const isOpen  = !sidebar.classList.contains('-translate-x-full');
     sidebar.classList.toggle('-translate-x-full', isOpen);
     overlay.classList.toggle('hidden', isOpen);
     ham?.classList.toggle('hidden', !isOpen);
     close?.classList.toggle('hidden', isOpen);
 }
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !document.getElementById('sidebar').classList.contains('-translate-x-full') && window.innerWidth < 1024) toggleSidebar();
+});
 </script>
 <script src="/assets/js/custom-modals.js"></script>
+<script src="/assets/js/ds-reveal.js"></script>
 <script>
 function syncBannerOffsets() {
     var h = (document.getElementById('top-fixed') || {}).offsetHeight || 0;
     var sidebar = document.getElementById('sidebar');
-    if (sidebar) { sidebar.style.top = h+'px'; sidebar.style.height = 'calc(100vh - '+h+'px)'; }
-    var topbars = document.querySelectorAll('.lg\\:ml-60 .sticky');
-    topbars.forEach(function(el) { /* handled by sticky */ });
-    document.getElementById('main-content').style.paddingTop = h+'px';
+    if (sidebar) { sidebar.style.top = h + 'px'; sidebar.style.height = 'calc(100vh - ' + h + 'px)'; }
+    document.getElementById('main-content').style.paddingTop = h + 'px';
 }
 window.onBannerDismissed = syncBannerOffsets;
-requestAnimationFrame(function(){ requestAnimationFrame(syncBannerOffsets); });
+requestAnimationFrame(function () { requestAnimationFrame(syncBannerOffsets); });
 window.addEventListener('resize', syncBannerOffsets);
-window.addEventListener('load',   syncBannerOffsets);
+window.addEventListener('load', syncBannerOffsets);
 </script>
 <?php if (isset($additionalScripts)) echo $additionalScripts; ?>
 </body>
