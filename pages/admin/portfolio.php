@@ -38,19 +38,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         $stats      = showcaseLinesToJson($_POST['stats'] ?? '', $showcaseKeys['stats']);
         $services   = showcaseLinesToJson($_POST['services'] ?? '', $showcaseKeys['services']);
         $gallery    = showcaseLinesToJson($_POST['gallery'] ?? '', $showcaseKeys['gallery']);
+        $content    = trim($_POST['content'] ?? '') ?: null;
 
         if ($_POST['action'] === 'create') {
             $stmt = $db->prepare("
                 INSERT INTO projects (title, slug, description, category, status, client, year, duration,
                                     technologies, featured_image, project_url, github_url, demo_url,
                                     is_featured, is_public, sort_order,
-                                    tagline, role_label, stats, services, gallery)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                    tagline, role_label, stats, services, gallery, content)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
             $stmt->execute([$title, $slug, $description, $category, $status, $client, $year, $duration,
                           $technologies, $featured_image, $project_url, $github_url, $demo_url,
                           $is_featured, $is_public, $sort_order,
-                          $tagline, $role_label, $stats, $services, $gallery]);
+                          $tagline, $role_label, $stats, $services, $gallery, $content]);
             $message = "Projekt erfolgreich erstellt!";
             $messageType = "success";
         } else {
@@ -60,13 +61,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 SET title = ?, slug = ?, description = ?, category = ?, status = ?, client = ?,
                     year = ?, duration = ?, technologies = ?, featured_image = ?, project_url = ?,
                     github_url = ?, demo_url = ?, is_featured = ?, is_public = ?, sort_order = ?,
-                    tagline = ?, role_label = ?, stats = ?, services = ?, gallery = ?
+                    tagline = ?, role_label = ?, stats = ?, services = ?, gallery = ?, content = ?
                 WHERE id = ?
             ");
             $stmt->execute([$title, $slug, $description, $category, $status, $client, $year, $duration,
                           $technologies, $featured_image, $project_url, $github_url, $demo_url,
                           $is_featured, $is_public, $sort_order,
-                          $tagline, $role_label, $stats, $services, $gallery, $id]);
+                          $tagline, $role_label, $stats, $services, $gallery, $content, $id]);
             $message = "Projekt erfolgreich aktualisiert!";
             $messageType = "success";
         }
@@ -277,6 +278,12 @@ ob_start();
                                    placeholder="z.B. Eigenes Projekt · komplette Umsetzung"
                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500">
                         </div>
+                    </div>
+                    <div>
+                        <label for="content" class="block text-sm font-medium text-gray-700 mb-2">Ausführlicher Projekttext</label>
+                        <textarea id="content" name="content" rows="8" placeholder="## Ausgangslage&#10;Text …&#10;&#10;## Umsetzung&#10;- Punkt eins&#10;- Punkt zwei"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-primary-500"><?php echo htmlspecialchars($editProject['content'] ?? ''); ?></textarea>
+                        <p class="text-xs text-gray-500 mt-1">Erscheint auf der Detailseite unter „Über das Projekt“. Erlaubt: <code>## Überschrift</code>, <code>**fett**</code>, <code>*kursiv*</code>, Listen mit <code>-</code>. Die Beschreibung oben bleibt der kurze Teaser (ca. 2–3 Sätze).</p>
                     </div>
                     <div>
                         <label for="stats" class="block text-sm font-medium text-gray-700 mb-2">Kennzahlen</label>

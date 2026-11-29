@@ -66,9 +66,13 @@ echo ds_hero([
                     $reverse = $i % 2 === 1;
                 ?>
                     <article class="ds-card overflow-hidden grid lg:grid-cols-2" data-reveal>
-                        <a href="/projekt/<?php echo htmlspecialchars($project['slug']); ?>" class="flex items-center justify-center relative <?php echo $reverse ? 'lg:order-2' : ''; ?>" style="background:#0F1D33" tabindex="-1" aria-hidden="true">
-                            <?php if ($project['featured_image']): ?>
-                                <img src="<?php echo htmlspecialchars($project['featured_image']); ?>" alt="" loading="lazy" class="w-full h-auto object-contain" style="aspect-ratio:16/10">
+                        <a href="/projekt/<?php echo htmlspecialchars($project['slug']); ?>" class="flex items-center justify-center relative self-stretch <?php echo $reverse ? 'lg:order-2' : ''; ?>" style="background:#0F1D33" tabindex="-1" aria-hidden="true">
+                            <?php $img = ds_project_image($project, $sc); if ($img): ?>
+                                <img src="<?php echo htmlspecialchars($img); ?>" alt="" loading="lazy" class="w-full h-auto object-contain" style="aspect-ratio:16/10">
+                            <?php else: ?>
+                                <span class="ds-waves w-full flex items-center justify-center p-10" style="aspect-ratio:16/10">
+                                    <span class="font-display font-extrabold text-white text-3xl text-center"><?php echo htmlspecialchars($project['client'] ?: $project['title']); ?></span>
+                                </span>
                             <?php endif; ?>
                         </a>
                         <div class="p-7 md:p-10 flex flex-col gap-4">
@@ -82,7 +86,7 @@ echo ds_hero([
                                     <a href="/projekt/<?php echo htmlspecialchars($project['slug']); ?>" class="hover:underline underline-offset-4"><?php echo htmlspecialchars($project['title']); ?></a>
                                 </h2>
                             </div>
-                            <p class="text-[15px] leading-relaxed" style="color:#556274"><?php echo htmlspecialchars($project['description']); ?></p>
+                            <p class="text-[15px] leading-relaxed" style="color:#556274"><?php echo htmlspecialchars(ds_plain_excerpt($project['description'], 280)); ?></p>
                             <?php if ($sc && $sc['services']): ?>
                                 <ul class="grid gap-2 text-sm" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));">
                                     <?php foreach ($sc['services'] as $sv): ?>
