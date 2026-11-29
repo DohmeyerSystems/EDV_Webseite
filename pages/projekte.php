@@ -61,7 +61,7 @@ echo ds_hero([
         <?php else: ?>
             <div class="flex flex-col gap-10">
                 <?php foreach ($projects as $i => $project):
-                    $sc = getProjectShowcase($project['slug']);
+                    $sc = getProjectShowcase($project);
                     $tech = $project['technologies'] ? array_map('trim', explode(',', $project['technologies'])) : [];
                     $reverse = $i % 2 === 1;
                 ?>
@@ -83,10 +83,10 @@ echo ds_hero([
                                 </h2>
                             </div>
                             <p class="text-[15px] leading-relaxed" style="color:#556274"><?php echo htmlspecialchars($project['description']); ?></p>
-                            <?php if ($sc): ?>
+                            <?php if ($sc && $sc['services']): ?>
                                 <ul class="grid gap-2 text-sm" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));">
-                                    <?php foreach ($sc['services'] as [$icon, $label]): ?>
-                                        <li class="flex items-center gap-2"><i class="fas <?php echo $icon; ?> text-xs" style="color:#8A6A2C" aria-hidden="true"></i><?php echo $label; ?></li>
+                                    <?php foreach ($sc['services'] as $sv): ?>
+                                        <li class="flex items-center gap-2"><i class="fas <?php echo htmlspecialchars(preg_replace('/[^a-z0-9-]/', '', $sv['icon'] ?? '') ?: 'fa-check'); ?> text-xs" style="color:#8A6A2C" aria-hidden="true"></i><?php echo htmlspecialchars($sv['title'] ?? ''); ?></li>
                                     <?php endforeach; ?>
                                 </ul>
                             <?php endif; ?>

@@ -1,52 +1,76 @@
 <?php
 /**
- * Zusatzinhalte für Projektseiten (Referenzen), passend zum Slug in der
- * Tabelle `projects`. Grunddaten (Titel, Beschreibung, Bild, Technologien)
- * kommen weiterhin aus der Datenbank bzw. dem Admin-Bereich „Portfolio“;
- * hier stehen nur Inhalte, für die es keine Datenbankfelder gibt.
+ * Fallstudien-Inhalte für Projekte (Referenzen).
+ *
+ * Gespeichert in der Tabelle `projects`:
+ *   tagline      VARCHAR(255)  Kernaussage unter dem Projektnamen
+ *   role_label   VARCHAR(255)  Rolle von Dohmeyer Systems im Projekt
+ *   stats        TEXT (JSON)   [{"value": "...", "label": "..."}]
+ *   services     TEXT (JSON)   [{"icon": "fa-server", "title": "...", "text": "..."}]
+ *   gallery      TEXT (JSON)   [{"src": "/assets/...", "alt": "..."}]
+ *
+ * Gepflegt im Admin unter „Portfolio“ (je Zeile ein Eintrag, Felder mit | getrennt).
  */
-function getProjectShowcase(string $slug): ?array
-{
-    $showcases = [
-        'spectrahost' => [
-            'tagline'  => 'Hosting, das mitwächst – von der Infrastruktur bis zum Kundenkonto.',
-            'role'     => 'Eigenes Projekt · komplette Umsetzung',
-            'stats'    => [
-                ['2', 'Rechenzentren (DE &amp; NL)'],
-                ['10 Gbit/s', 'Netzwerk-Uplink'],
-                ['99,9 %', 'Uptime-SLA'],
-                ['24/7', 'Support per Ticket &amp; Discord'],
-            ],
-            'services' => [
-                ['fa-window-maximize', 'Website &amp; Shop', 'Produktseiten für KVM, Webhosting, Gameserver, Cloud-Storage und Domains, KVM-Konfigurator, Bestellstrecke und Kundenkonto.'],
-                ['fa-gauge-high', 'Panel &amp; Backend', 'Kunden- und Verwaltungs-Panel auf Basis von HostDesk: Abrechnung, Zahlungen und automatische Bereitstellung über Proxmox, Plesk und WISP.'],
-                ['fa-server', 'Infrastruktur', 'KVM-Knoten auf Proxmox mit NVMe-Speicher, DDoS-Schutz und täglichen Backups – verteilt auf Deutschland und die Niederlande.'],
-            ],
-            'gallery'  => [
-                ['/assets/img/projects/spectrahost-start.webp', 'Startseite von SpectraHost'],
-                ['/assets/img/projects/spectrahost-produkte.webp', 'Produktübersicht mit KVM-Konfigurator, Webhosting, Gameserver und Domains'],
-            ],
-        ],
-        'ravex-studio' => [
-            'tagline'  => 'Premium-FiveM-Ressourcen – vom eigenen Store bis zum fertigen Script.',
-            'role'     => 'Eigenes Projekt · Store, Integration &amp; Scripts',
-            'stats'    => [
-                ['3', 'Frameworks: ESX, QBCore, Qbox'],
-                ['DE / EN', 'zweisprachiger Store'],
-                ['Tebex', 'Checkout &amp; Zahlungen'],
-                ['Sofort', 'Auslieferung über Cfx.re Keymaster'],
-            ],
-            'services' => [
-                ['fa-store', 'Store-Website', 'Zweisprachiger Shop (DE/EN) mit Produktseiten, Filtern nach Framework, Warenkorb, Währungswahl, Docs und kostenlosen Scripts.'],
-                ['fa-credit-card', 'Tebex-Integration', 'Checkout und Zahlungen laufen über Tebex; gekaufte Ressourcen werden automatisch über Cfx.re Keymaster ausgeliefert.'],
-                ['fa-code', 'FiveM-Scripts', 'Eigene Ressourcen wie RAVEX HUD, Business-System, Multicharacter, Character Creator und Blackbox (3D-Replays für Reports).'],
-            ],
-            'gallery'  => [
-                ['/assets/img/projects/ravex-studio-start.webp', 'Startseite von RAVEX Studio'],
-                ['/assets/img/projects/ravex-studio-scripts.webp', 'Script-Übersicht mit Preisen und Framework-Angaben'],
-            ],
-        ],
-    ];
 
-    return $showcases[$slug] ?? null;
+/** Fehlende Spalten anlegen (MySQL und MariaDB). Wird vom Admin-Portfolio aufgerufen. */
+function ensureProjectShowcaseColumns(PDO $pdo): void
+{
+    $existing = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+                             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'projects'")
+                    ->fetchAll(PDO::FETCH_COLUMN);
+    $wanted = [
+        'tagline'    => "ADD COLUMN `tagline` VARCHAR(255) NULL",
+        'role_label' => "ADD COLUMN `role_label` VARCHAR(255) NULL",
+        'stats'      => "ADD COLUMN `stats` TEXT NULL",
+        'services'   => "ADD COLUMN `services` TEXT NULL",
+        'gallery'    => "ADD COLUMN `gallery` TEXT NULL",
+    ];
+    foreach ($wanted as $col => $ddl) {
+        if (!in_array($col, $existing, true)) {
+            $pdo->exec("ALTER TABLE `projects` $ddl");
+        }
+    }
+}
+
+/** Fallstudien-Daten eines Projekts; null, wenn nichts gepflegt ist. */
+function getProjectShowcase(array $project): ?array
+{
+    $json = function ($v) {
+        $d = is_string($v) && $v !== '' ? json_decode($v, true) : null;
+        return is_array($d) ? $d : [];
+    };
+    $sc = [
+        'tagline'  => trim((string) ($project['tagline'] ?? '')),
+        'role'     => trim((string) ($project['role_label'] ?? '')),
+        'stats'    => $json($project['stats'] ?? null),
+        'services' => $json($project['services'] ?? null),
+        'gallery'  => $json($project['gallery'] ?? null),
+    ];
+    $hasContent = $sc['tagline'] !== '' || $sc['role'] !== '' || $sc['stats'] || $sc['services'] || $sc['gallery'];
+    return $hasContent ? $sc : null;
+}
+
+/** Textarea („a | b | c“ je Zeile) → JSON für die Datenbank. */
+function showcaseLinesToJson(?string $text, array $keys): ?string
+{
+    $rows = [];
+    foreach (preg_split('/\R/', (string) $text) as $line) {
+        $line = trim($line);
+        if ($line === '') continue;
+        $parts = array_map('trim', explode('|', $line, count($keys)));
+        $row = [];
+        foreach ($keys as $i => $k) {
+            $row[$k] = $parts[$i] ?? '';
+        }
+        $rows[] = $row;
+    }
+    return $rows ? json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null;
+}
+
+/** JSON aus der Datenbank → Textarea-Inhalt. */
+function showcaseJsonToLines(?string $json, array $keys): string
+{
+    $rows = $json ? json_decode($json, true) : [];
+    if (!is_array($rows)) return '';
+    return implode("\n", array_map(fn($r) => implode(' | ', array_map(fn($k) => $r[$k] ?? '', $keys)), $rows));
 }

@@ -13,7 +13,8 @@ if (!$project) {
 }
 
 require_once __DIR__ . '/../includes/project-showcases.php';
-$sc = getProjectShowcase($project['slug']);
+$sc = getProjectShowcase($project);
+$icon = fn($i) => htmlspecialchars(preg_replace('/[^a-z0-9-]/', '', (string) $i) ?: 'fa-check');
 
 $pageTitle = htmlspecialchars($project['client'] ?: $project['title']) . ' – Referenz | Dohmeyer Systems';
 $pageDescription = htmlspecialchars(mb_substr($project['description'], 0, 160));
@@ -47,7 +48,7 @@ ob_start();
                 <h1 class="font-display font-extrabold leading-[1.06] tracking-tight" style="font-size:clamp(34px,4.4vw,56px);">
                     <?php echo htmlspecialchars($project['client']); ?>
                 </h1>
-                <p class="text-xl font-display font-semibold" style="color:#E2C487"><?php echo $sc['tagline'] ?? htmlspecialchars($project['title']); ?></p>
+                <p class="text-xl font-display font-semibold" style="color:#E2C487"><?php echo htmlspecialchars(($sc['tagline'] ?? '') !== '' ? $sc['tagline'] : $project['title']); ?></p>
                 <p class="text-lg leading-relaxed" style="color:#C9D2E0"><?php echo htmlspecialchars($project['description']); ?></p>
                 <div class="flex flex-wrap gap-3 mt-1">
                     <?php if ($host): ?>
@@ -65,7 +66,7 @@ ob_start();
     </div>
 </section>
 
-<?php if ($sc && !empty($sc['stats'])) echo ds_stats(array_map(fn($s) => ['value' => $s[0], 'label' => $s[1]], $sc['stats'])); ?>
+<?php if ($sc && !empty($sc['stats'])) echo ds_stats(array_map(fn($s) => ['value' => htmlspecialchars($s['value'] ?? ''), 'label' => htmlspecialchars($s['label'] ?? '')], $sc['stats'])); ?>
 
 <!-- Steckbrief + Leistungen -->
 <section class="py-16 md:py-24">
@@ -74,7 +75,7 @@ ob_start();
             <h2 class="font-display font-bold text-lg">Steckbrief</h2>
             <dl class="flex flex-col gap-3 text-sm">
                 <div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Projekt</dt><dd class="font-semibold"><?php echo htmlspecialchars($project['client']); ?></dd></div>
-                <?php if ($sc): ?><div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Rolle</dt><dd class="font-semibold"><?php echo $sc['role']; ?></dd></div><?php endif; ?>
+                <?php if ($sc && $sc['role'] !== ''): ?><div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Rolle</dt><dd class="font-semibold"><?php echo htmlspecialchars($sc['role']); ?></dd></div><?php endif; ?>
                 <div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Kategorie</dt><dd class="font-semibold"><?php echo htmlspecialchars($project['category']); ?></dd></div>
                 <div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Status</dt><dd class="font-semibold"><?php echo $statusText; ?></dd></div>
                 <?php if (!empty($project['year'])): ?><div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Seit</dt><dd class="font-semibold"><?php echo (int) $project['year']; ?></dd></div><?php endif; ?>
@@ -92,16 +93,18 @@ ob_start();
 
         <div class="flex flex-col gap-14 min-w-0">
             <?php if ($sc): ?>
+                <?php if (!empty($sc['services'])): ?>
                 <div>
                     <?php echo ds_section_head('Umsetzung', 'Was wir gebaut haben'); ?>
-                    <?php echo ds_feature_grid(array_map(fn($s) => ['icon' => $s[0], 'title' => $s[1], 'text' => $s[2]], $sc['services']), 240); ?>
+                    <?php echo ds_feature_grid(array_map(fn($s) => ['icon' => $icon($s['icon'] ?? ''), 'title' => htmlspecialchars($s['title'] ?? ''), 'text' => htmlspecialchars($s['text'] ?? '')], $sc['services']), 240); ?>
                 </div>
+                <?php endif; ?>
 
                 <?php if (!empty($sc['gallery'])): ?>
                 <div>
                     <?php echo ds_section_head('Einblicke', 'So sieht es live aus'); ?>
                     <div class="grid gap-6">
-                        <?php foreach ($sc['gallery'] as [$src, $alt]): ?>
+                        <?php foreach ($sc['gallery'] as $g): $src = $g['src'] ?? ''; $alt = $g['alt'] ?? ''; if ($src === '') continue; ?>
                             <figure class="ds-card overflow-hidden">
                                 <div class="flex items-center gap-2 px-4 py-3" style="background:#16284A">
                                     <span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span><span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span><span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>

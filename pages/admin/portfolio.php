@@ -2,6 +2,16 @@
 $pageTitle = 'Portfolio-Verwaltung - Admin';
 $pageDescription = 'Verwalte Showcase-Projekte für Portfolio';
 
+require_once __DIR__ . '/../../includes/project-showcases.php';
+// Spalten für Fallstudien-Inhalte bei Bedarf anlegen
+ensureProjectShowcaseColumns(getDB()->getConnection());
+
+$showcaseKeys = [
+    'stats'    => ['value', 'label'],
+    'services' => ['icon', 'title', 'text'],
+    'gallery'  => ['src', 'alt'],
+];
+
 // Projekt hinzufügen/bearbeiten
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $db = getDB();
@@ -23,17 +33,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         $is_featured = isset($_POST['is_featured']) ? 1 : 0;
         $is_public = isset($_POST['is_public']) ? 1 : 0;
         $sort_order = intval($_POST['sort_order'] ?? 0);
+        $tagline    = trim($_POST['tagline'] ?? '') ?: null;
+        $role_label = trim($_POST['role_label'] ?? '') ?: null;
+        $stats      = showcaseLinesToJson($_POST['stats'] ?? '', $showcaseKeys['stats']);
+        $services   = showcaseLinesToJson($_POST['services'] ?? '', $showcaseKeys['services']);
+        $gallery    = showcaseLinesToJson($_POST['gallery'] ?? '', $showcaseKeys['gallery']);
 
         if ($_POST['action'] === 'create') {
             $stmt = $db->prepare("
                 INSERT INTO projects (title, slug, description, category, status, client, year, duration,
                                     technologies, featured_image, project_url, github_url, demo_url,
-                                    is_featured, is_public, sort_order)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                    is_featured, is_public, sort_order,
+                                    tagline, role_label, stats, services, gallery)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ");
             $stmt->execute([$title, $slug, $description, $category, $status, $client, $year, $duration,
                           $technologies, $featured_image, $project_url, $github_url, $demo_url,
-                          $is_featured, $is_public, $sort_order]);
+                          $is_featured, $is_public, $sort_order,
+                          $tagline, $role_label, $stats, $services, $gallery]);
             $message = "Projekt erfolgreich erstellt!";
             $messageType = "success";
         } else {
@@ -42,12 +59,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 UPDATE projects
                 SET title = ?, slug = ?, description = ?, category = ?, status = ?, client = ?,
                     year = ?, duration = ?, technologies = ?, featured_image = ?, project_url = ?,
-                    github_url = ?, demo_url = ?, is_featured = ?, is_public = ?, sort_order = ?
+                    github_url = ?, demo_url = ?, is_featured = ?, is_public = ?, sort_order = ?,
+                    tagline = ?, role_label = ?, stats = ?, services = ?, gallery = ?
                 WHERE id = ?
             ");
             $stmt->execute([$title, $slug, $description, $category, $status, $client, $year, $duration,
                           $technologies, $featured_image, $project_url, $github_url, $demo_url,
-                          $is_featured, $is_public, $sort_order, $id]);
+                          $is_featured, $is_public, $sort_order,
+                          $tagline, $role_label, $stats, $services, $gallery, $id]);
             $message = "Projekt erfolgreich aktualisiert!";
             $messageType = "success";
         }
@@ -122,13 +141,19 @@ ob_start();
                     <!-- Kategorie -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Kategorie *</label>
-                        <select name="category" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500">
-                            <option value="Webentwicklung" <?php echo ($editProject['category'] ?? '') === 'Webentwicklung' ? 'selected' : ''; ?>>Webentwicklung</option>
-                            <option value="Minecraft Plugin" <?php echo ($editProject['category'] ?? '') === 'Minecraft Plugin' ? 'selected' : ''; ?>>Minecraft Plugin</option>
-                            <option value="API Development" <?php echo ($editProject['category'] ?? '') === 'API Development' ? 'selected' : ''; ?>>API Development</option>
-                            <option value="Consulting" <?php echo ($editProject['category'] ?? '') === 'Consulting' ? 'selected' : ''; ?>>Consulting</option>
-                            <option value="Custom Development" <?php echo ($editProject['category'] ?? '') === 'Custom Development' ? 'selected' : ''; ?>>Custom Development</option>
-                        </select>
+                        <?php
+                            $catSuggestions = array_unique(array_merge(
+                                ['Webentwicklung', 'Minecraft Plugin', 'API Development', 'Consulting', 'Custom Development', 'Hosting & Infrastruktur', 'E-Commerce & FiveM'],
+                                array_column($db->fetchAll("SELECT DISTINCT category FROM projects WHERE category IS NOT NULL"), 'category')
+                            ));
+                        ?>
+                        <input type="text" name="category" required list="category-suggestions"
+                               value="<?php echo htmlspecialchars($editProject['category'] ?? ''); ?>"
+                               placeholder="z.B. Hosting & Infrastruktur"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500">
+                        <datalist id="category-suggestions">
+                            <?php foreach ($catSuggestions as $c): ?><option value="<?php echo htmlspecialchars($c); ?>"><?php endforeach; ?>
+                        </datalist>
                     </div>
 
                     <!-- Status -->
@@ -200,9 +225,9 @@ ob_start();
                     <!-- Bild URL -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Bild-URL</label>
-                        <input type="url" name="featured_image"
+                        <input type="text" name="featured_image"
                                value="<?php echo htmlspecialchars($editProject['featured_image'] ?? ''); ?>"
-                               placeholder="https://..."
+                               placeholder="/assets/img/projects/... oder https://..."
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500">
                     </div>
 
@@ -233,6 +258,45 @@ ob_start();
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500">
                     </div>
                 </div>
+
+                <!-- Fallstudie (Detailseite) -->
+                <fieldset class="border border-gray-200 rounded-xl p-5 space-y-5">
+                    <legend class="px-2 text-sm font-semibold text-gray-900">Fallstudie (Projekt-Detailseite)</legend>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="tagline" class="block text-sm font-medium text-gray-700 mb-2">Kernaussage</label>
+                            <input type="text" id="tagline" name="tagline" maxlength="255"
+                                   value="<?php echo htmlspecialchars($editProject['tagline'] ?? ''); ?>"
+                                   placeholder="z.B. Hosting, das mitwächst – von der Infrastruktur bis zum Kundenkonto."
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500">
+                        </div>
+                        <div>
+                            <label for="role_label" class="block text-sm font-medium text-gray-700 mb-2">Unsere Rolle</label>
+                            <input type="text" id="role_label" name="role_label" maxlength="255"
+                                   value="<?php echo htmlspecialchars($editProject['role_label'] ?? ''); ?>"
+                                   placeholder="z.B. Eigenes Projekt · komplette Umsetzung"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="stats" class="block text-sm font-medium text-gray-700 mb-2">Kennzahlen</label>
+                        <textarea id="stats" name="stats" rows="4" placeholder="99,9 % | Uptime-SLA"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-primary-500"><?php echo htmlspecialchars(showcaseJsonToLines($editProject['stats'] ?? null, $showcaseKeys['stats'])); ?></textarea>
+                        <p class="text-xs text-gray-500 mt-1">Je Zeile: <code>Wert | Beschriftung</code> – am besten 4 Zeilen</p>
+                    </div>
+                    <div>
+                        <label for="services" class="block text-sm font-medium text-gray-700 mb-2">Leistungen</label>
+                        <textarea id="services" name="services" rows="4" placeholder="fa-server | Infrastruktur | KVM-Knoten auf Proxmox mit NVMe-Speicher …"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-primary-500"><?php echo htmlspecialchars(showcaseJsonToLines($editProject['services'] ?? null, $showcaseKeys['services'])); ?></textarea>
+                        <p class="text-xs text-gray-500 mt-1">Je Zeile: <code>Font-Awesome-Icon | Titel | Text</code> (Icons z.B. fa-server, fa-store, fa-code)</p>
+                    </div>
+                    <div>
+                        <label for="gallery" class="block text-sm font-medium text-gray-700 mb-2">Galerie (Screenshots)</label>
+                        <textarea id="gallery" name="gallery" rows="3" placeholder="/assets/img/projects/beispiel-start.webp | Startseite"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-primary-500"><?php echo htmlspecialchars(showcaseJsonToLines($editProject['gallery'] ?? null, $showcaseKeys['gallery'])); ?></textarea>
+                        <p class="text-xs text-gray-500 mt-1">Je Zeile: <code>Bild-URL | Beschreibung</code></p>
+                    </div>
+                </fieldset>
 
                 <!-- Checkboxes -->
                 <div class="flex items-center space-x-6">
