@@ -1,15 +1,14 @@
 <?php
+/**
+ * Rücksprung von Stripe Checkout nach der Zahlung einer Bestellung (?order=…&session_id=cs_…).
+ * Bezahlt verarbeitet derselbe Handler wie der Webhook die Zahlung sofort (wiederholbar); bei SEPA-Lastschrift kommt
+ * die Bestätigung erst später über den Webhook.
+ */
 require_once __DIR__ . '/../../includes/functions.php';
-require_once __DIR__ . '/../../includes/mollie.php';
-require_once __DIR__ . '/../../includes/invoice_service.php';
+require_once __DIR__ . '/../../includes/payment-handlers.php';
 
-$orderId = $_GET['order'] ?? null;
-$paymentId = $_GET['payment_id'] ?? null;
-$molliePaymentId = $_GET['mollie_payment_id'] ?? null;
-
-// Debug logging - show all GET parameters
-error_log("Payment success page called with GET parameters: " . print_r($_GET, true));
-error_log("Extracted values - order: $orderId, payment: $paymentId, mollie_payment: $molliePaymentId");
+$orderId   = $_GET['order'] ?? null;
+$sessionId = $_GET['session_id'] ?? null;
 
 if (!$orderId) {
     header('Location: /');
@@ -22,243 +21,44 @@ $order = null;
 $payment = null;
 
 try {
-    // Get order from database with service and customer info
     $db = getDB();
+    $state = paymentCheckReturn($sessionId, 'order', 'order_id', (string) $orderId);
+
     $stmt = $db->prepare("
         SELECT o.*, s.name as service_name, s.category as service_category,
-               ci.first_name, ci.last_name, ci.email, ci.company, 
+               ci.first_name, ci.last_name, ci.email, ci.company,
                ci.street, ci.city, ci.zip, ci.country
-        FROM orders o 
+        FROM orders o
         LEFT JOIN services s ON o.service_id = s.id
         LEFT JOIN customer_info ci ON o.id = ci.order_id
         WHERE o.order_id = ?
     ");
     $stmt->execute([$orderId]);
     $order = $stmt->fetch(PDO::FETCH_ASSOC);
-    
+
     if (!$order) {
         throw new Exception('Bestellung nicht gefunden');
     }
-    
-    // Always get mollie_payment_id from database as primary source
-    $molliePaymentId = $order['mollie_payment_id'];
-    
-    // Use URL parameter as fallback if database value is empty
-    if (!$molliePaymentId) {
-        $molliePaymentId = $_GET['mollie_payment_id'] ?? $paymentId;
-    }
-    
-    // Ensure we have a payment ID for API calls
-    if (!$paymentId) {
-        $paymentId = $molliePaymentId;
-    }
-    
-    // Log the mollie_payment_id source for debugging
-    error_log("mollie_payment_id from database: " . ($order['mollie_payment_id'] ?? 'null'));
-    error_log("Final mollie_payment_id used: " . ($molliePaymentId ?? 'null'));
-    
-    // Check payment status directly with Mollie
-    if ($molliePaymentId || $paymentId) {
-        // Check if Mollie API key is configured
-        if (empty(MOLLIE_API_KEY)) {
-            $message = 'Mollie API-Schlüssel ist nicht konfiguriert.';
-            $messageType = 'error';
-        } else {
-            $mollieService = new MollieService();
-            $mollieId = $molliePaymentId ?: $paymentId;
-            
-            // Debug: Log the Mollie ID being checked
-            error_log("Checking Mollie status for ID: " . $mollieId);
-        
-        try {
-            // Determine if this is an order or payment
-            $isOrder = strpos($mollieId, 'ord_') === 0;
-            
-            error_log("Mollie ID type: " . ($isOrder ? 'order' : 'payment') . " for ID: " . $mollieId);
-            
-            if ($isOrder) {
-                $mollieData = $mollieService->getOrder($mollieId);
-            } else {
-                $mollieData = $mollieService->getPayment($mollieId);
-            }
-            
-            if ($mollieData) {
-                $status = $mollieData['status'];
-                
-                // Update order status based on Mollie status
-                if ($status === 'paid' || $status === 'completed') {
-                    if ($order['status'] !== 'paid') {
-                        // Update order to paid
-                        $stmt = $db->prepare("UPDATE orders SET status = 'paid', payment_status = 'paid', updated_at = NOW() WHERE order_id = ?");
-                        $stmt->execute([$orderId]);
-                        
-                        // Create invoice if not exists
-                        $invoiceService = new InvoiceService();
-                        $invoiceService->createInvoiceForOrder($order['id']);
-                        
-                        $order['status'] = 'paid';
-                        $message = 'Zahlung erfolgreich! Ihre Rechnung wurde automatisch erstellt.';
-                        $messageType = 'success';
-                    }
-                } elseif (in_array($status, ['failed', 'canceled', 'cancelled', 'expired'])) {
-                    $message = 'Zahlung fehlgeschlagen oder abgebrochen.';
-                    $messageType = 'error';
-                } else {
-                    $message = 'Zahlung wird noch verarbeitet.';
-                    $messageType = 'info';
-                }
-                
-                $payment = $mollieData;
-            }
-        } catch (Exception $e) {
-            error_log("Mollie status check failed: " . $e->getMessage());
-            $message = 'Status konnte nicht überprüft werden: ' . $e->getMessage();
-            $messageType = 'warning';
-        }
-        }
-    }
-    
-    // Check Mollie Order status first (preferred method)
-    if ($molliePaymentId) {
-        try {
-            $mollie = new MollieService();
-            $mollieOrder = $mollie->getOrder($molliePaymentId);
-            
-            if ($mollieOrder) {
-                $orderStatus = $mollieOrder['status'];
-                $payments = $mollieOrder['_embedded']['payments'] ?? [];
-                $latestPayment = !empty($payments) ? end($payments) : null;
-                
-                error_log("Mollie Order Status: $orderStatus for order $orderId");
-                
-                switch ($orderStatus) {
-                    case 'paid':
-                    case 'completed':
-                        // Update order to paid
-                        $stmt = $db->prepare("UPDATE orders SET status = 'paid', payment_status = 'paid', updated_at = NOW() WHERE order_id = ?");
-                        $stmt->execute([$orderId]);
-                        
-                        // Create invoice using InvoiceService
-                        $invoiceService = new InvoiceService();
-                        try {
-                            $invoiceNumber = $invoiceService->createInvoiceForOrder($orderId, $molliePaymentId, 'order');
-                            error_log("Successfully created/found invoice $invoiceNumber for order $orderId");
-                        } catch (Exception $e) {
-                            error_log("Invoice creation failed for order $orderId: " . $e->getMessage());
-                        }
-                        
-                        $message = 'Zahlung erfolgreich! Ihre Bestellung wurde bestätigt und bei Mollie registriert.';
-                        $messageType = 'success';
-                        break;
-                        
-                    case 'canceled':
-                    case 'expired':
-                        $stmt = $db->prepare("UPDATE orders SET status = 'cancelled', payment_status = 'cancelled', updated_at = NOW() WHERE order_id = ?");
-                        $stmt->execute([$orderId]);
-                        
-                        $message = 'Bestellung wurde storniert oder ist abgelaufen.';
-                        $messageType = 'error';
-                        break;
-                        
-                    case 'pending':
-                    case 'authorized':
-                        $stmt = $db->prepare("UPDATE orders SET payment_status = 'pending', updated_at = NOW() WHERE order_id = ?");
-                        $stmt->execute([$orderId]);
-                        
-                        $message = 'Ihre Bestellung wird bearbeitet. Sie erhalten eine Bestätigung per E-Mail.';
-                        $messageType = 'info';
-                        break;
-                }
-                
-                // Store latest payment info if available
-                if ($latestPayment) {
-                    $payment = $latestPayment;
-                    $paymentId = $payment['id'];
-                }
-            }
-        } catch (Exception $e) {
-            error_log('Mollie Order status check failed: ' . $e->getMessage());
-        }
-    }
-    // Fallback to payment API if no order info available
-    elseif ($paymentId) {
-        try {
-            $mollie = new MollieService();
-            $payment = $mollie->getPayment($paymentId);
-            
-            if ($payment) {
-                // Update order status based on payment status
-                $paymentStatus = $payment['status'];
-                $paymentMethod = $payment['method'] ?? 'unknown';
-                
-                switch ($paymentStatus) {
-                    case 'paid':
-                        // Update order to paid
-                        $stmt = $db->prepare("UPDATE orders SET status = 'paid', payment_status = 'paid', mollie_payment_id = ?, payment_method = ?, updated_at = NOW() WHERE order_id = ?");
-                        $stmt->execute([$paymentId, $paymentMethod, $orderId]);
-                        
-                        // Create invoice using InvoiceService
-                        $invoiceService = new InvoiceService();
-                        try {
-                            $invoiceNumber = $invoiceService->createInvoiceForOrder($orderId, $paymentId, $paymentMethod);
-                            error_log("Successfully created/found invoice $invoiceNumber for order $orderId");
-                        } catch (Exception $e) {
-                            error_log("Invoice creation failed for order $orderId: " . $e->getMessage());
-                        }
-                        
-                        $message = 'Zahlung erfolgreich! Ihre Bestellung wurde bestätigt.';
-                        $messageType = 'success';
-                        break;
-                        
-                    case 'failed':
-                    case 'canceled':
-                    case 'expired':
-                        $stmt = $db->prepare("UPDATE orders SET status = 'cancelled', payment_status = ?, mollie_payment_id = ?, payment_method = ?, updated_at = NOW() WHERE order_id = ?");
-                        $stmt->execute([$paymentStatus, $paymentId, $paymentMethod, $orderId]);
-                        
-                        $message = 'Zahlung fehlgeschlagen. Bitte versuchen Sie es erneut.';
-                        $messageType = 'error';
-                        break;
-                        
-                    case 'pending':
-                    case 'open':
-                        $stmt = $db->prepare("UPDATE orders SET payment_status = ?, mollie_payment_id = ?, payment_method = ?, updated_at = NOW() WHERE order_id = ?");
-                        $stmt->execute([$paymentStatus, $paymentId, $paymentMethod, $orderId]);
-                        
-                        $message = 'Zahlung wird bearbeitet. Sie erhalten eine Bestätigung per E-Mail.';
-                        $messageType = 'info';
-                        break;
-                }
-            }
-        } catch (Exception $e) {
-            error_log('Payment status check failed: ' . $e->getMessage());
-            $message = 'Zahlungsstatus wird überprüft. Sie erhalten eine Bestätigung per E-Mail.';
-            $messageType = 'info';
-        }
+
+    if ($order['status'] === 'paid' || $state === 'paid') {
+        $message = 'Zahlung erfolgreich! Ihre Bestellung wurde bestätigt, die Rechnung erhalten Sie per E-Mail und im Kundenportal.';
+        $messageType = 'success';
+    } elseif ($state === 'failed' || $order['status'] === 'cancelled') {
+        $message = 'Zahlung fehlgeschlagen oder abgebrochen.';
+        $messageType = 'error';
     } else {
-        // No payment ID available, but show order information
-        if ($order['status'] === 'paid') {
-            $message = 'Ihre Bestellung wurde erfolgreich bezahlt und bestätigt.';
-            $messageType = 'success';
-        } else {
-            $message = 'Ihre Bestellung wurde aufgegeben. Die Zahlung wird bearbeitet.';
-            $messageType = 'info';
-        }
+        $message = 'Ihre Bestellung wurde aufgegeben. Die Zahlung wird bearbeitet, Sie erhalten eine Bestätigung per E-Mail.';
+        $messageType = 'info';
     }
-    
-    // Refresh order data with full details
-    $stmt = $db->prepare("
-        SELECT o.*, s.name as service_name, s.category as service_category,
-               ci.first_name, ci.last_name, ci.email, ci.company, 
-               ci.street, ci.city, ci.zip, ci.country
-        FROM orders o 
-        LEFT JOIN services s ON o.service_id = s.id
-        LEFT JOIN customer_info ci ON o.id = ci.order_id
-        WHERE o.order_id = ?
-    ");
-    $stmt->execute([$orderId]);
-    $order = $stmt->fetch(PDO::FETCH_ASSOC);
-    
+
+    if (!empty($order['stripe_payment_intent_id'])) {
+        $payment = [
+            'id'     => $order['stripe_payment_intent_id'],
+            'status' => $order['payment_status'] ?: $order['status'],
+            'amount' => ['value' => number_format((float) $order['total_amount'], 2, '.', ''), 'currency' => 'EUR'],
+            'method' => 'Stripe',
+        ];
+    }
 } catch (Exception $e) {
     error_log('Payment success page error: ' . $e->getMessage());
     $message = 'Fehler beim Abrufen der Bestellinformationen: ' . $e->getMessage();

@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!in_array($language, $supportedLanguages)) {
                 $error = 'Diese Sprache wird von diesem Plan nicht unterstützt.';
             } else {
-                // Get user details for Mollie
+                // Get user details
                 $user = $db->query("SELECT * FROM users WHERE id = ?", [$userId])->fetch(PDO::FETCH_ASSOC);
 
                 try {
@@ -89,72 +89,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // Update server with subscription ID
                     $db->query("UPDATE discord_bot_servers SET subscription_id = ? WHERE id = ?", [$subscriptionId, $serverId]);
 
-                    // Create Mollie payment
-                    require_once __DIR__ . '/../../includes/mollie.php';
-                    $mollieService = new MollieService();
-
-                    // Ensure customer has Mollie ID (or create new one)
-                    $customerName = trim($user['first_name'] . ' ' . $user['last_name']);
-                    if (empty($user['mollie_customer_id'])) {
-                        $mollieCustomer = $mollieService->createCustomer($user['email'], $customerName);
-                        if ($mollieCustomer && isset($mollieCustomer['id'])) {
-                            $db->query("UPDATE users SET mollie_customer_id = ? WHERE id = ?", [$mollieCustomer['id'], $userId]);
-                            $user['mollie_customer_id'] = $mollieCustomer['id'];
-                        }
-                    }
-
-                    // Create first payment (with retry if customer is in wrong mode)
-                    $paymentData = [
-                        'amount' => [
-                            'currency' => 'EUR',
-                            'value' => number_format($plan['monthly_price'], 2, '.', '')
-                        ],
-                        'description' => 'Discord Bot Hosting: ' . $plan['name'] . ' - ' . $botName,
-                        'redirectUrl' => SITE_URL . '/dashboard/discord-bots?payment=success&subscription=' . $subscriptionId,
-                        'webhookUrl' => SITE_URL . '/api/webhook/discord-bot-payment.php',
-                        'metadata' => [
-                            'type' => 'discord_bot_subscription',
-                            'subscription_id' => $subscriptionId,
-                            'server_id' => $serverId,
-                            'user_id' => $userId,
-                            'plan_id' => $planId
-                        ],
-                        'customerId' => $user['mollie_customer_id'],
-                        'sequenceType' => 'first' // For recurring payments
-                    ];
-
-                    try {
-                        $payment = $mollieService->createPayment($paymentData);
-                    } catch (Exception $mollieEx) {
-                        // If customer is in wrong mode (test vs live), create new customer
-                        if (strpos($mollieEx->getMessage(), 'wrong mode') !== false) {
-                            $mollieCustomer = $mollieService->createCustomer($user['email'], $customerName);
-                            if ($mollieCustomer && isset($mollieCustomer['id'])) {
-                                $db->query("UPDATE users SET mollie_customer_id = ? WHERE id = ?", [$mollieCustomer['id'], $userId]);
-                                $paymentData['customerId'] = $mollieCustomer['id'];
-                                $payment = $mollieService->createPayment($paymentData);
-                            } else {
-                                throw $mollieEx;
-                            }
-                        } else {
-                            throw $mollieEx;
-                        }
-                    }
-
-                    if ($payment && isset($payment['_links']['checkout']['href'])) {
-                        // Save payment ID
-                        $db->query("
-                            INSERT INTO discord_bot_payments
-                            (subscription_id, user_id, mollie_payment_id, amount, status, created_at)
-                            VALUES (?, ?, ?, ?, 'pending', NOW())
-                        ", [$subscriptionId, $userId, $payment['id'], $plan['monthly_price']]);
-
-                        // Redirect to Mollie
-                        header('Location: ' . $payment['_links']['checkout']['href']);
+                    // Abo über Stripe Billing: Checkout, danach bucht Stripe monatlich ab
+                    require_once __DIR__ . '/../../includes/subscriptions.php';
+                    $checkout = subscriptionStartCheckout('discord_bot', (int) $subscriptionId);
+                    if ($checkout['success']) {
+                        header('Location: ' . $checkout['url']);
                         exit;
-                    } else {
-                        $error = 'Fehler beim Erstellen der Zahlung. Bitte versuche es erneut.';
                     }
+                    error_log("Discord Bot Order: Stripe checkout failed: " . $checkout['error']);
+                    $error = 'Fehler beim Erstellen der Zahlung. Bitte versuche es erneut.';
                 } catch (Exception $e) {
                     error_log("Discord Bot Order Error: " . $e->getMessage());
                     $error = 'Ein Fehler ist aufgetreten. Bitte versuche es später erneut.';
@@ -344,7 +287,7 @@ ob_start();
                 </button>
 
                 <p class="text-center text-sm text-gray-500 mt-4">
-                    <i class="fas fa-lock mr-1"></i> Sichere Zahlung über Mollie
+                    <i class="fas fa-lock mr-1"></i> Sichere Zahlung über Stripe
                 </p>
             </div>
         </form>

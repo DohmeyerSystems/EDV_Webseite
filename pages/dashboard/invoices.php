@@ -47,7 +47,7 @@ $safeFetchAll = function (string $sql, array $params) use ($db): array {
 };
 
 // ── Lokaler Stand je Haben-Rechnung ──────────────────────────────────────────
-// Haben sieht eine Mollie-Zahlung erst nach dem Bankabgleich; der lokale Stand zeigt sie sofort als bezahlt.
+// Haben sieht eine Stripe-Zahlung erst nach dem Bankabgleich; der lokale Stand zeigt sie sofort als bezahlt.
 $localPaid = [];
 $paidRows = array_merge(
     $safeFetchAll("SELECT haben_invoice_id AS id, status, payment_status FROM orders
@@ -68,7 +68,7 @@ foreach ($paidRows as $row) {
 
 // HostDesk- und Lizenz-Rechnungen haben eigene Blöcke (mit Lizenzschlüssel); dort nicht doppelt zeigen
 $hdPayments = $currentUserEmail ? $safeFetchAll("
-    SELECT hp.id, hp.mollie_payment_id, hp.amount, hp.status,
+    SELECT hp.id, hp.amount, hp.status,
            hp.haben_invoice_id, hp.haben_invoice_number, hp.lexware_voucher_number, hp.pdf_url, hp.paid_at, hp.created_at,
            hs.domain, hs.license_key
     FROM hostdesk_payments hp
@@ -229,6 +229,14 @@ ob_start();
         <div class="mb-8">
             <h1 class="text-3xl font-bold text-gray-900"><?php echo t('invoices.title'); ?></h1>
             <p class="text-gray-600 mt-2"><?php echo t('invoices.subtitle'); ?></p>
+            <?php if (defined('STRIPE_SECRET_KEY') && STRIPE_SECRET_KEY !== ''): ?>
+            <a href="/api/stripe-portal.php" class="inline-flex items-center mt-3 text-sm text-primary-600 hover:text-primary-700">
+                <i class="fas fa-credit-card mr-2"></i><?php echo t('invoices.manage_payment_methods'); ?>
+            </a>
+            <?php if (($_GET['portal'] ?? '') === 'error'): ?>
+            <p class="text-sm text-red-600 mt-1"><?php echo t('invoices.portal_error'); ?></p>
+            <?php endif; ?>
+            <?php endif; ?>
         </div>
 
         <!-- Back to Dashboard -->

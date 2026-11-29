@@ -36,7 +36,7 @@ $server = $db->query("
         dbsub.current_period_start as start_date,
         dbsub.next_billing_date,
         dbsub.cancelled_at,
-        dbsub.mollie_mandate_id
+        dbsub.stripe_subscription_id
     FROM discord_bot_servers dbs
     JOIN discord_bot_plans dbp ON dbs.plan_id = dbp.id
     LEFT JOIN discord_bot_subscriptions dbsub ON dbs.subscription_id = dbsub.id
@@ -710,8 +710,19 @@ async function processRenewal() {
         const data = await response.json();
 
         if (data.success && data.checkout_url) {
-            // Redirect to Mollie checkout
+            // Weiter zu Stripe Checkout
             window.location.href = data.checkout_url;
+        } else if (data.success) {
+            // Kündigung bei Stripe zurückgenommen, das Abo läuft weiter
+            await new Promise(resolve => setTimeout(resolve, 250));
+            showModal({
+                type: 'success',
+                title: 'Abo verlängert',
+                message: data.message,
+                confirmText: 'OK',
+                showCancel: false,
+                onConfirm: () => location.reload()
+            });
         } else {
             await new Promise(resolve => setTimeout(resolve, 250));
             showModal({

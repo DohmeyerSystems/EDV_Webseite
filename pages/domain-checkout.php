@@ -105,58 +105,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     WHERE id = ?
                 ", [json_encode($contact), $authCode ?: null, $orderId]);
 
-                // Create Mollie payment via cURL
+                // Zahlung über Stripe Checkout
+                require_once __DIR__ . '/../includes/payment-handlers.php';
                 $totalAmount = floatval($domainOrder['total_amount']);
-
-                $paymentData = [
-                    'amount' => [
-                        'currency' => 'EUR',
-                        'value' => number_format($totalAmount, 2, '.', '')
-                    ],
-                    'description' => 'Domain: ' . $fullDomain . ' (' . ($isTransfer ? 'Transfer' : 'Registrierung') . ')',
-                    'redirectUrl' => SITE_URL . '/domain-checkout?order=' . $orderId . '&payment=complete',
-                    'webhookUrl' => SITE_URL . '/api/webhook/mollie.php',
-                    'metadata' => [
+                $label = 'Domain: ' . $fullDomain . ' (' . ($isTransfer ? 'Transfer' : 'Registrierung') . ')';
+                $checkout = stripeCheckoutPayment([
+                    'amount'              => $totalAmount,
+                    'name'                => $label,
+                    'payment_description' => $label,
+                    'metadata'            => [
+                        'type'            => 'domain_order',
                         'domain_order_id' => $orderId,
-                        'domain' => $fullDomain,
-                        'order_type' => $domainOrder['order_type'],
-                        'user_id' => $_SESSION['user_id']
-                    ]
-                ];
-
-                $ch = curl_init('https://api.mollie.com/v2/payments');
-                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-                curl_setopt($ch, CURLOPT_POST, true);
-                curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($paymentData));
-                curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                    'Authorization: Bearer ' . MOLLIE_API_KEY,
-                    'Content-Type: application/json'
+                        'domain'          => $fullDomain,
+                        'order_type'      => $domainOrder['order_type'],
+                        'user_id'         => $_SESSION['user_id'],
+                    ],
+                    'customer'    => stripeCustomerForUser($_SESSION['user_id']),
+                    'success_url' => stripeReturnUrl('/domain-checkout', ['order' => $orderId, 'payment' => 'complete']),
+                    'cancel_url'  => SITE_URL . '/domain-checkout?order=' . urlencode((string) $orderId) . '&payment=cancelled',
+                    'reference'   => 'domain-' . $orderId,
                 ]);
-
-                $response = curl_exec($ch);
-                $statusCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                curl_close($ch);
-
-                if ($statusCode !== 201) {
-                    error_log("Mollie payment creation failed: " . $response);
+                if (!$checkout['success']) {
+                    error_log("Stripe checkout for domain order $orderId failed: " . $checkout['error']);
                     throw new Exception('Zahlung konnte nicht erstellt werden');
                 }
 
-                $payment = json_decode($response, true);
-
-                if (!$payment || empty($payment['id']) || empty($payment['_links']['checkout']['href'])) {
-                    throw new Exception('Ungültige Antwort von Mollie');
-                }
-
-                // Save Mollie payment ID
                 $db->execute("
                     UPDATE domain_orders
-                    SET mollie_payment_id = ?, status = 'payment_pending', updated_at = NOW()
+                    SET stripe_session_id = ?, status = 'payment_pending', updated_at = NOW()
                     WHERE id = ?
-                ", [$payment['id'], $orderId]);
+                ", [$checkout['id'], $orderId]);
 
-                // Redirect to Mollie payment page
-                header('Location: ' . $payment['_links']['checkout']['href']);
+                header('Location: ' . $checkout['url']);
                 exit;
 
             } catch (Exception $e) {
@@ -169,38 +149,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Handle payment return
 if (isset($_GET['payment']) && $_GET['payment'] === 'complete') {
-    // Check payment status via cURL
-    if (!empty($domainOrder['mollie_payment_id'])) {
-        try {
-            $ch = curl_init('https://api.mollie.com/v2/payments/' . $domainOrder['mollie_payment_id']);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Authorization: Bearer ' . MOLLIE_API_KEY,
-                'Content-Type: application/json'
-            ]);
-
-            $response = curl_exec($ch);
-            $statusCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
-
-            if ($statusCode === 200) {
-                $payment = json_decode($response, true);
-                $paymentStatus = $payment['status'] ?? '';
-
-                if ($paymentStatus === 'paid') {
-                    $success = 'Zahlung erfolgreich! Ihre Domain wird jetzt registriert.';
-                    // Status will be updated by webhook
-                } elseif (in_array($paymentStatus, ['failed', 'canceled', 'expired'])) {
-                    $error = 'Zahlung fehlgeschlagen oder abgebrochen. Bitte versuchen Sie es erneut.';
-                    // Reset payment status
-                    $db->execute("UPDATE domain_orders SET status = 'pending', mollie_payment_id = NULL WHERE id = ?", [$orderId]);
-                } else {
-                    $success = 'Zahlung wird verarbeitet. Sie erhalten eine Bestätigung per E-Mail.';
-                }
-            }
-        } catch (Exception $e) {
-            error_log("Payment check error: " . $e->getMessage());
+    // Stand bei Stripe prüfen; bezahlt startet derselbe Handler wie der Webhook die Registrierung
+    try {
+        require_once __DIR__ . '/../includes/payment-handlers.php';
+        $state = paymentCheckReturn($_GET['session_id'] ?? null, 'domain_order', 'domain_order_id', (string) $orderId);
+        if ($state === 'paid') {
+            $success = 'Zahlung erfolgreich! Ihre Domain wird jetzt registriert.';
+        } elseif ($state === 'failed') {
+            $error = 'Zahlung fehlgeschlagen oder abgebrochen. Bitte versuchen Sie es erneut.';
+            $db->execute("UPDATE domain_orders SET status = 'pending', stripe_session_id = NULL WHERE id = ? AND status IN ('payment_pending', 'payment_failed')",
+                [$orderId]);
+        } elseif ($state !== 'unknown') {
+            $success = 'Zahlung wird verarbeitet. Sie erhalten eine Bestätigung per E-Mail.';
         }
+    } catch (Exception $e) {
+        error_log("Payment check error: " . $e->getMessage());
     }
 
     // Reload order data

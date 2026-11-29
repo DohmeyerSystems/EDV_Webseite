@@ -211,7 +211,7 @@ ob_start();
         </div>
 
         <p class="text-center text-sm text-gray-400 mt-8">
-            <i class="fas fa-lock mr-1"></i>Sichere Zahlung über Mollie &nbsp;·&nbsp;
+            <i class="fas fa-lock mr-1"></i>Sichere Zahlung über Stripe &nbsp;·&nbsp;
             <i class="fas fa-sync-alt mr-1"></i>Monatlich kündbar &nbsp;·&nbsp;
             <i class="fas fa-headset mr-1"></i>Support auf Deutsch
         </p>

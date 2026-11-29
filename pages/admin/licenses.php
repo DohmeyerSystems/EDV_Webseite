@@ -39,8 +39,9 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS `hostdesk_subscriptions` (
     `country`           VARCHAR(5)   DEFAULT 'DE',
     `amount`            DECIMAL(10,2) NOT NULL DEFAULT 30.00,
     `status`            ENUM('pending_payment','active','cancelled','suspended') DEFAULT 'pending_payment',
-    `mollie_customer_id` VARCHAR(255) NULL,
-    `mollie_mandate_id`  VARCHAR(255) NULL,
+    `stripe_customer_id` VARCHAR(64) NULL,
+    `stripe_subscription_id` VARCHAR(64) NULL,
+    `legacy_link_sent_at` DATETIME NULL,
     `current_period_start` DATE NULL,
     `current_period_end`   DATE NULL,
     `next_billing_date`    DATE NULL,
@@ -51,7 +52,7 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS `hostdesk_subscriptions` (
 $pdo->exec("CREATE TABLE IF NOT EXISTS `hostdesk_payments` (
     `id`                     INT AUTO_INCREMENT PRIMARY KEY,
     `subscription_id`        INT NOT NULL,
-    `mollie_payment_id`      VARCHAR(255) NULL,
+    `stripe_invoice_id`      VARCHAR(64)  NULL,
     `amount`                 DECIMAL(10,2) NOT NULL DEFAULT 30.00,
     `status`                 ENUM('pending','paid','failed','cancelled') DEFAULT 'pending',
     `lexware_invoice_id`     VARCHAR(255) NULL,
@@ -78,6 +79,11 @@ foreach ([
     // Rechnungen aus Haben (ersetzt Lexware)
     "ALTER TABLE hostdesk_payments ADD COLUMN `haben_invoice_id` VARCHAR(64) NULL",
     "ALTER TABLE hostdesk_payments ADD COLUMN `haben_invoice_number` VARCHAR(64) NULL",
+    // Stripe Billing (ersetzt Mollie)
+    "ALTER TABLE hostdesk_subscriptions ADD COLUMN `stripe_customer_id` VARCHAR(64) NULL",
+    "ALTER TABLE hostdesk_subscriptions ADD COLUMN `stripe_subscription_id` VARCHAR(64) NULL",
+    "ALTER TABLE hostdesk_subscriptions ADD COLUMN `legacy_link_sent_at` DATETIME NULL",
+    "ALTER TABLE hostdesk_payments ADD COLUMN `stripe_invoice_id` VARCHAR(64) NULL",
 ] as $sql) {
     try { $pdo->exec($sql); } catch (\PDOException $e) { /* already exists */ }
 }
@@ -104,7 +110,6 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($userId > 0) {
             $uStmt = $pdo->prepare("
                 SELECT u.id, u.first_name, u.last_name, u.email,
-                       u.mollie_customer_id,
                        b.street, b.zip, b.city, b.country
                 FROM users u
                 LEFT JOIN user_billing_addresses b ON b.user_id = u.id
@@ -139,103 +144,19 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         // Final safety: name must never be empty (Kontakt in Haben)
         if (empty(trim($invName))) { $invName = $invEmail; }
 
-        // ── Create/reuse Mollie customer ──────────────────────────────────────
-        $mollieCustomerId = null;
-        $mollieErr        = null;
-        try {
-            require_once __DIR__ . '/../../includes/mollie.php';
-            $mollie = new MollieService();
-
-            // Prefer the matched user's stored Mollie ID
-            if ($useCustomer && !empty($uRow['mollie_customer_id'])) {
-                $mollieCustomerId = $uRow['mollie_customer_id'];
-            } else {
-                // Fall back to email lookup (covers request-form path)
-                $uMollie = $pdo->prepare("SELECT mollie_customer_id FROM users WHERE email = ? AND mollie_customer_id IS NOT NULL");
-                $uMollie->execute([$invEmail]);
-                $mollieCustomerId = $uMollie->fetchColumn() ?: null;
-            }
-
-            if (!$mollieCustomerId) {
-                $mc = $mollie->createCustomer($invEmail, $invName);
-                $mollieCustomerId = $mc['id'] ?? null;
-                if ($mollieCustomerId) {
-                    $pdo->prepare("UPDATE users SET mollie_customer_id = ? WHERE email = ? AND mollie_customer_id IS NULL")
-                        ->execute([$mollieCustomerId, $invEmail]);
-                }
-            }
-        } catch (\Exception $e) {
-            $mollieErr = $e->getMessage();
-            error_log('HostDesk Mollie Customer: ' . $e->getMessage());
-        }
-
         // ── Create subscription record ────────────────────────────────────────
         $pdo->prepare("INSERT INTO hostdesk_subscriptions
-            (request_id, user_id, email, name, company, domain, street, zip, city, country, amount, status, mollie_customer_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 30.00, 'pending_payment', ?)")
+            (request_id, user_id, email, name, company, domain, street, zip, city, country, amount, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 30.00, 'pending_payment')")
             ->execute([$id, $useCustomer ? $userId : null,
                        $invEmail, $invName, $invCompany ?: null, $hdReq['domain'],
-                       $invStreet ?: null, $invZip ?: null, $invCity ?: null, $invCountry ?: 'DE',
-                       $mollieCustomerId]);
+                       $invStreet ?: null, $invZip ?: null, $invCity ?: null, $invCountry ?: 'DE']);
         $subscriptionId = (int)$pdo->lastInsertId();
 
-        // ── Create Mollie first payment (with wrong-mode retry) ───────────────
-        $checkoutUrl = null;
-        if (!$mollieErr && $mollieCustomerId) {
-            $paymentData = [
-                'amount'      => ['currency' => 'EUR', 'value' => '30.00'],
-                'description' => 'HostDesk Lizenz – ' . $hdReq['domain'],
-                'redirectUrl' => SITE_URL . '/hostdesk?payment=success&sub=' . $subscriptionId,
-                'webhookUrl'  => SITE_URL . '/api/webhook/hostdesk-payment.php',
-                'metadata'    => [
-                    'type'            => 'hostdesk_subscription',
-                    'subscription_id' => $subscriptionId,
-                    'request_id'      => $id,
-                ],
-                'customerId'   => $mollieCustomerId,
-                'sequenceType' => 'first',
-            ];
-
-            try {
-                $payment = $mollie->createPayment($paymentData);
-            } catch (\Exception $e) {
-                // Customer exists in wrong mode (test ↔ live) → create a fresh one
-                if (strpos($e->getMessage(), 'wrong mode') !== false) {
-                    error_log('HostDesk Mollie: wrong mode for customer ' . $mollieCustomerId . ' – creating new one');
-                    try {
-                        $mc = $mollie->createCustomer($invEmail, $invName);
-                        $mollieCustomerId = $mc['id'] ?? null;
-                        if ($mollieCustomerId) {
-                            // Overwrite stored customer ID with the correct-mode one
-                            $pdo->prepare("UPDATE users SET mollie_customer_id = ? WHERE email = ?")
-                                ->execute([$mollieCustomerId, $invEmail]);
-                            $pdo->prepare("UPDATE hostdesk_subscriptions SET mollie_customer_id = ? WHERE id = ?")
-                                ->execute([$mollieCustomerId, $subscriptionId]);
-                            $paymentData['customerId'] = $mollieCustomerId;
-                            $payment = $mollie->createPayment($paymentData);
-                        } else {
-                            throw $e; // re-throw original
-                        }
-                    } catch (\Exception $retryEx) {
-                        $mollieErr = $retryEx->getMessage();
-                        error_log('HostDesk Mollie Retry: ' . $retryEx->getMessage());
-                    }
-                } else {
-                    $mollieErr = $e->getMessage();
-                    error_log('HostDesk Mollie Payment: ' . $e->getMessage());
-                }
-            }
-
-            if (!$mollieErr && isset($payment['id'])) {
-                $pdo->prepare("INSERT INTO hostdesk_payments (subscription_id, mollie_payment_id, amount, status) VALUES (?, ?, 30.00, 'pending')")
-                    ->execute([$subscriptionId, $payment['id']]);
-                $checkoutUrl = $payment['_links']['checkout']['href'] ?? null;
-                if (!$checkoutUrl) {
-                    $mollieErr = 'Keine Checkout-URL erhalten';
-                    error_log('HostDesk Mollie: no checkout URL. Response: ' . json_encode($payment));
-                }
-            }
-        }
+        // ── Zahlungslink: startet beim Klick ein Stripe-Abo (Checkout verfällt nach 24 h, der Link nicht) ──
+        require_once __DIR__ . '/../../includes/payments.php';
+        $paymentErr  = stripeConfigured() ? null : 'Stripe ist nicht konfiguriert (STRIPE_SECRET_KEY).';
+        $checkoutUrl = $paymentErr ? null : stripePaymentLink('hostdesk', $subscriptionId);
 
         // ── Update request: mark approved, link subscription ─────────────────
         $pdo->prepare("UPDATE hostdesk_license_requests SET status='approved', approved_at=NOW(), subscription_id=? WHERE id=?")
@@ -313,8 +234,8 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         // ── Admin-Feedback ────────────────────────────────────────────────────
-        if ($mollieErr) {
-            $hdError = 'Mollie-Fehler: ' . htmlspecialchars($mollieErr) . ' – Antrag wurde trotzdem als genehmigt markiert.';
+        if ($paymentErr) {
+            $hdError = 'Zahlungsfehler: ' . htmlspecialchars($paymentErr) . ' – Antrag wurde trotzdem als genehmigt markiert.';
         } else {
             $hdSuccess = 'Lizenz genehmigt – Zahlungslink an <strong>' . htmlspecialchars($invEmail) . '</strong> gesendet.';
             if ($checkoutUrl) {
@@ -399,7 +320,7 @@ $hdStmt = $pdo->prepare("
     SELECT r.*,
            s.status        AS sub_status,
            s.next_billing_date,
-           s.mollie_mandate_id,
+           s.stripe_subscription_id,
            p.id            AS payment_id,
            COALESCE(p.haben_invoice_number, p.lexware_voucher_number) AS last_voucher,
            p.pdf_url       AS payment_pdf_url,

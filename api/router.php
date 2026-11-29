@@ -2,7 +2,7 @@
 require_once 'config/database.php';
 require_once 'config/config.php';
 require_once 'includes/functions.php';
-require_once 'includes/mollie.php';
+require_once 'includes/payment-handlers.php';
 
 // Get the API route
 $request = $_SERVER['REQUEST_URI'];
@@ -156,12 +156,12 @@ try {
                 }
                 
                 $userId = isLoggedIn() ? $_SESSION['user_id'] : null;
-                $result = createOrderWithMollie($serviceId, $projectTitle, $amount, $customerInfo, $userId);
+                $result = createOrderRecord($serviceId, $projectTitle, $amount, $customerInfo, $userId);
                 
+                // Bezahlt wird anschließend über payments/create bzw. /checkout?order=… (Stripe Checkout)
                 sendJsonResponse([
                     'message' => 'Bestellung erstellt',
-                    'orderId' => $result['orderId'],
-                    'mollieOrderId' => $result['mollieOrderId']
+                    'orderId' => $result['orderId']
                 ]);
             }
             break;
@@ -185,43 +185,20 @@ try {
                 sendErrorResponse('Bestellung nicht gefunden');
             }
             
-            $mollie = getMollie();
-            
-            // Get Mollie customer ID for logged-in users
-            $mollieCustomerId = null;
-            if (isLoggedIn()) {
-                $mollieCustomerId = getMollieCustomerId($_SESSION['user_id']);
+            // Betrag und Kunde kommen aus der Bestellung, nicht aus der Anfrage
+            $checkout = paymentCheckoutForOrder($order);
+            if (!$checkout['success']) {
+                sendErrorResponse('Zahlung konnte nicht erstellt werden: ' . $checkout['error']);
             }
-            
-            $payment = $mollie->createPayment($amount, $description, $orderId, [
-                'email' => $order['email'],
-                'street' => $order['street'],
-                'city' => $order['city'],
-                'zip' => $order['zip'],
-                'country' => $order['country']
-            ], $mollieCustomerId);
-            
             sendJsonResponse([
-                'paymentUrl' => $payment['_links']['checkout']['href'],
-                'paymentId' => $payment['id']
+                'paymentUrl' => $checkout['url'],
+                'paymentId' => $checkout['id']
             ]);
             break;
             
-        // Webhook routes
+        // Webhook routes: Zahlungen meldet Stripe direkt an /api/webhook/stripe.php
         case 'webhooks/mollie':
-            if ($method !== 'POST') {
-                sendErrorResponse('Method not allowed', 405);
-            }
-            
-            $paymentId = $input['id'] ?? $_POST['id'] ?? '';
-            if (empty($paymentId)) {
-                sendErrorResponse('Payment ID fehlt');
-            }
-            
-            $mollie = getMollie();
-            $payment = $mollie->handleWebhook($paymentId);
-            
-            sendJsonResponse(['status' => 'ok', 'payment_status' => $payment['status']]);
+            sendErrorResponse('Mollie wird nicht mehr verwendet; Stripe meldet Zahlungen an /api/webhook/stripe.php', 410);
             break;
             
         // Invoice routes
@@ -294,20 +271,28 @@ try {
             }
             
             try {
-                $mollie = getMollie();
-                $mollieCustomerId = getMollieCustomerId($_SESSION['user_id']);
-                
-                $payment = $mollie->createPayment(
-                    $invoice['amount'],
-                    'Rechnung #' . $invoice['invoice_number'],
-                    $invoice['order_identifier'],
-                    [],
-                    $mollieCustomerId
-                );
-                
+                if (!empty($invoice['haben_invoice_id'])) {
+                    $payable = habenPayableInvoice($invoice['haben_invoice_id'], $_SESSION['user_id']);
+                    if (!$payable['ok']) {
+                        sendErrorResponse($payable['error'][1], 409);
+                    }
+                    $checkout = paymentCheckoutForHabenInvoice($payable, $_SESSION['user_id']);
+                } else {
+                    $checkout = stripeCheckoutPayment([
+                        'amount'      => (float) $invoice['amount'],
+                        'name'        => 'Rechnung #' . $invoice['invoice_number'],
+                        'metadata'    => ['type' => 'order', 'order_id' => $invoice['order_identifier'], 'user_id' => $_SESSION['user_id']],
+                        'customer'    => stripeCustomerForUser($_SESSION['user_id']),
+                        'success_url' => stripeReturnUrl('/payment/success', ['order' => $invoice['order_identifier']]),
+                        'cancel_url'  => SITE_URL . '/dashboard/invoices?payment=cancelled',
+                    ]);
+                }
+                if (!$checkout['success']) {
+                    throw new Exception($checkout['error'] ?? 'Keine Checkout-URL');
+                }
                 sendJsonResponse([
-                    'paymentUrl' => $payment['_links']['checkout']['href'],
-                    'paymentId' => $payment['id']
+                    'paymentUrl' => $checkout['url'],
+                    'paymentId' => $checkout['id']
                 ]);
             } catch (Exception $e) {
                 sendErrorResponse('Fehler beim Erstellen der Zahlung: ' . $e->getMessage());
@@ -396,24 +381,13 @@ try {
                     WHERE id = ?
                 ", [$orderId]);
                 
-                // Use MollieOrderManager to complete order and send emails
-                require_once 'includes/MollieOrderManager.php';
-                $mollieManager = new MollieOrderManager($db->getPDO());
-                $result = $mollieManager->completeOrder($orderId);
-                
-                if ($result) {
-                    sendJsonResponse([
-                        'success' => true,
-                        'message' => 'Projekt erfolgreich abgeschlossen',
-                        'order_id' => $orderId
-                    ]);
-                } else {
-                    sendJsonResponse([
-                        'success' => true,
-                        'message' => 'Projekt abgeschlossen (Mollie-Aktualisierung fehlgeschlagen)',
-                        'order_id' => $orderId
-                    ]);
-                }
+                // Abschluss vermerken und Kunden benachrichtigen
+                completeOrderAndNotify($db->getPDO(), $orderId);
+                sendJsonResponse([
+                    'success' => true,
+                    'message' => 'Projekt erfolgreich abgeschlossen',
+                    'order_id' => $orderId
+                ]);
                 
             } catch (Exception $e) {
                 error_log('Error completing project: ' . $e->getMessage());

@@ -3,7 +3,6 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
-require_once __DIR__ . '/../includes/MollieOrderManager.php';
 require_once __DIR__ . '/../includes/EmailService.php';
 
 session_start();
@@ -60,23 +59,13 @@ try {
         WHERE id = ?
     ", [$orderId]);
     
-    // Use MollieOrderManager to complete order and send emails
-    $mollieManager = new MollieOrderManager($db->getPDO());
-    $result = $mollieManager->completeOrder($orderId);
-    
-    if ($result) {
-        echo json_encode([
-            'success' => true,
-            'message' => 'Projekt erfolgreich abgeschlossen',
-            'order_id' => $orderId
-        ]);
-    } else {
-        echo json_encode([
-            'success' => true,
-            'message' => 'Projekt abgeschlossen (Mollie-Aktualisierung fehlgeschlagen)',
-            'order_id' => $orderId
-        ]);
-    }
+    // Abschluss vermerken und Kunden benachrichtigen
+    completeOrderAndNotify($db->getPDO(), $orderId);
+    echo json_encode([
+        'success' => true,
+        'message' => 'Projekt erfolgreich abgeschlossen',
+        'order_id' => $orderId
+    ]);
     
 } catch (Exception $e) {
     error_log('Error completing project: ' . $e->getMessage());

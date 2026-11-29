@@ -11,76 +11,79 @@ class InvoiceService {
     /**
      * Create invoice for a paid order
      */
+    /**
+     * Rechnung zu einer bezahlten Bestellung: in Haben mit „bereits bezahlt“ (Zahlungsanbieter Stripe) anlegen und
+     * festschreiben, dazu ein lokaler Eintrag in invoices mit der Nummer aus Haben. Ist Haben nicht erreichbar, bleibt
+     * eine lokale Nummer, und der Admin bekommt einen Hinweis. Wiederholbar: Es gibt höchstens eine Rechnung je Bestellung.
+     *
+     * $paymentId: Kennung der Zahlung beim Anbieter (Stripe pi_…); sie ist die externe Referenz in Haben.
+     */
     public function createInvoiceForOrder($orderId, $paymentId = null, $paymentMethod = null) {
-        try {
-            // Get order with all details
-            $stmt = $this->db->prepare("
-                SELECT o.*, s.name as service_name, s.category as service_category,
-                       ci.first_name, ci.last_name, ci.email, ci.company, 
-                       ci.street, ci.city, ci.zip, ci.country
-                FROM orders o 
-                LEFT JOIN services s ON o.service_id = s.id
-                LEFT JOIN customer_info ci ON o.id = ci.order_id
-                WHERE o.order_id = ?
-            ");
-            $stmt->execute([$orderId]);
-            $order = $stmt->fetch(PDO::FETCH_ASSOC);
-            
-            if (!$order) {
-                throw new Exception("Order not found: $orderId");
-            }
-            
-            // Check if invoice already exists
-            $stmt = $this->db->prepare("SELECT * FROM invoices WHERE order_id = ?");
-            $stmt->execute([$order['id']]);
-            $existingInvoice = $stmt->fetch(PDO::FETCH_ASSOC);
-            
-            if ($existingInvoice) {
-                error_log("Invoice already exists for order $orderId: {$existingInvoice['invoice_number']}");
-                return $existingInvoice['invoice_number'];
-            }
-            
-            // Generate unique invoice number
-            $invoiceNumber = $this->generateInvoiceNumber();
-            
-            // Calculate amounts - Kleinunternehmer-Regelung (0% VAT)
-            $totalAmount = floatval($order['total_amount']);
-            $vatRate = 0.0; // 0% VAT (Kleinunternehmer-Regelung)
-            $netAmount = $totalAmount; // Net amount equals total for small business
-            $vatAmount = 0.0;
-            
-            // Insert invoice
-            $stmt = $this->db->prepare("
-                INSERT INTO invoices (
-                    invoice_number, 
-                    order_id, 
-                    amount, 
-                    status, 
-                    mollie_payment_id, 
-                    payment_method, 
-                    created_at, 
-                    updated_at
-                ) VALUES (?, ?, ?, 'paid', ?, ?, NOW(), NOW())
-            ");
-            
-            $stmt->execute([
-                $invoiceNumber,
-                $order['id'],
-                $totalAmount,
-                $paymentId,
-                $paymentMethod
-            ]);
-            
-            error_log("Successfully created invoice $invoiceNumber for order $orderId (Amount: {$totalAmount} EUR)");
-            
-            return $invoiceNumber;
-            
-        } catch (Exception $e) {
-            error_log("Failed to create invoice for order $orderId: " . $e->getMessage());
-            throw $e;
+        $order = $this->db->fetch("
+            SELECT o.*, s.name as service_name, s.category as service_category,
+                   ci.first_name, ci.last_name, ci.email, ci.company,
+                   ci.street, ci.city, ci.zip, ci.country
+            FROM orders o
+            LEFT JOIN services s ON o.service_id = s.id
+            LEFT JOIN customer_info ci ON o.id = ci.order_id
+            WHERE o.order_id = ?
+        ", [$orderId]);
+
+        if (!$order) {
+            throw new Exception("Order not found: $orderId");
         }
+
+        $existingInvoice = $this->db->fetch("SELECT * FROM invoices WHERE order_id = ?", [$order['id']]);
+        if ($existingInvoice) {
+            return $existingInvoice['invoice_number'];
+        }
+
+        $totalAmount    = floatval($order['total_amount']);
+        $invoiceNumber  = null;
+        $habenInvoiceId = null;
+
+        require_once __DIR__ . '/haben.php';
+        if (habenConfigured()) {
+            $result = habenCreatePaidInvoice($order['user_id'] ?? null, [
+                'items' => [[
+                    'name'        => $order['project_title'] ?: ($order['service_name'] ?? 'Dienstleistung'),
+                    'description' => $order['service_name'] ?? '',
+                    'quantity'    => 1,
+                    'unit'        => 'Stk.',
+                    'price'       => $totalAmount,
+                ]],
+                'order_reference' => 'Bestellung ' . $orderId,
+            ], (string) ($paymentId ?: 'order-' . $orderId), 'Bestellung ' . $orderId, [
+                'first_name' => $order['first_name'] ?? '',
+                'last_name'  => $order['last_name'] ?? '',
+                'company'    => $order['company'] ?? '',
+                'email'      => $order['email'] ?? '',
+                'street'     => $order['street'] ?? '',
+                'zip'        => $order['zip'] ?? '',
+                'city'       => $order['city'] ?? '',
+                'country'    => $order['country'] ?? '',
+            ]);
+            if (!empty($result['invoice_id'])) {
+                $habenInvoiceId = $result['invoice_id'];
+                $invoiceNumber  = $result['invoice_number'] ?? null;
+            }
+        }
+        $invoiceNumber = $invoiceNumber ?: $this->generateInvoiceNumber();
+
+        $this->db->execute("
+            INSERT INTO invoices (invoice_number, order_id, amount, status, stripe_payment_intent_id, payment_method,
+                                  haben_invoice_id, created_at, updated_at)
+            VALUES (?, ?, ?, 'paid', ?, ?, ?, NOW(), NOW())
+        ", [$invoiceNumber, $order['id'], $totalAmount, $paymentId, $paymentMethod, $habenInvoiceId]);
+
+        if ($habenInvoiceId) {
+            $this->db->execute("UPDATE orders SET haben_invoice_id = ?, haben_invoice_number = ?,
+                                       receipt_link = COALESCE(receipt_link, ?) WHERE id = ?",
+                [$habenInvoiceId, $invoiceNumber, habenPdfLink('invoice', $habenInvoiceId), $order['id']]);
+        }
+        return $invoiceNumber;
     }
-    
+
     /**
      * Create a subscription invoice for one billing period of a license.
      *

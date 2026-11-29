@@ -178,20 +178,22 @@ ob_start();
             </div>
         </div>
 
-        <!-- 8. Zahlungsabwicklung über Mollie -->
+        <!-- 8. Zahlungsabwicklung über Stripe -->
         <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-red-500 to-red-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-lg">§8</span>
                 </div>
-                <h2 class="text-2xl font-bold text-gray-900">Zahlungsabwicklung über Mollie</h2>
+                <h2 class="text-2xl font-bold text-gray-900">Zahlungsabwicklung über Stripe</h2>
             </div>
 
             <div class="prose prose-lg max-w-none">
-                <p>Für die Zahlungsabwicklung nutzen wir Mollie B.V., Keizersgracht 126, 1015 CW Amsterdam, Niederlande.</p>
-                <p>Hierbei werden zur Durchführung der Zahlung die erforderlichen Bestell- und Zahlungsdaten an Mollie übermittelt (z. B. Betrag, Währung, Transaktionsdaten, ggf. Rechnungsdaten, Zahlungsart). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>
-                <p>Weitere Informationen zur Datenverarbeitung durch Mollie:
-                <a href="https://www.mollie.com/de/privacy" target="_blank" rel="noopener noreferrer" class="text-primary-600 hover:text-primary-700">https://www.mollie.com/de/privacy</a></p>
+                <p>Für die Zahlungsabwicklung nutzen wir Stripe Payments Europe, Ltd., 1 Grand Canal Street Lower, Grand Canal Dock, Dublin, D02 H210, Irland („Stripe“).</p>
+                <p>Hierbei werden zur Durchführung der Zahlung die erforderlichen Bestell- und Zahlungsdaten an Stripe übermittelt (z. B. Name, E-Mail-Adresse, Betrag, Währung, Transaktionsdaten, ggf. Rechnungsdaten, Zahlungsart und Zahlungsmitteldaten). Die Eingabe der Zahlungsmitteldaten erfolgt direkt auf einer Seite von Stripe; wir erhalten keine vollständigen Karten- oder Kontodaten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung).</p>
+                <p>Bei Abonnements speichert Stripe das gewählte Zahlungsmittel, um die laufenden Entgelte zu den vereinbarten Terminen einzuziehen (Art. 6 Abs. 1 lit. b DSGVO). Zur Betrugsprävention verarbeitet Stripe zudem Geräte- und Transaktionsdaten auf Grundlage unseres und des berechtigten Interesses von Stripe an sicheren Zahlungen (Art. 6 Abs. 1 lit. f DSGVO).</p>
+                <p>Dabei kann eine Übermittlung an Stripe, Inc. in die USA erfolgen. Stripe ist unter dem EU-U.S. Data Privacy Framework zertifiziert; ergänzend gelten die Standardvertragsklauseln der EU-Kommission.</p>
+                <p>Weitere Informationen zur Datenverarbeitung durch Stripe:
+                <a href="https://stripe.com/de/privacy" target="_blank" rel="noopener noreferrer" class="text-primary-600 hover:text-primary-700">https://stripe.com/de/privacy</a></p>
             </div>
         </div>
 

@@ -3,13 +3,13 @@
  * HabenService – Anbindung an die Buchhaltung „Haben“ (Fork DohmeyerSystems/Buchhaltung) über die REST-API /api/v1.
  *
  * Ersetzt Lexware Office vollständig: Kontakte, Rechnungen (anlegen + festschreiben), Angebote (anlegen, festschreiben,
- * PDF, Rechnung daraus) und die Lieferung der Mollie-Umsätze für den Bankabgleich.
+ * PDF, Rechnung daraus). Die Stripe-Umsätze holt Haben für den Bankabgleich selbst ab (Einstellungen → Bank → Stripe).
  *
  * Einheiten wie in Haben: Beträge in Cent, Steuersätze in Basispunkten (1900 = 19 %), Mengen in Tausendsteln.
  * Nach außen (Website) arbeitet der Service mit Euro-Beträgen als float, wie bisher LexwareService.
  *
  * Benötigte Token-Rechte (Haben → Einstellungen → KI-Assistenten und API):
- *   kontakte:schreiben, rechnungen:festschreiben, angebote:festschreiben, bank:importieren
+ *   kontakte:schreiben, rechnungen:festschreiben, angebote:festschreiben
  *
  * Doku der API: docs/api.md im Buchhaltungs-Repo bzw. https://<haben>/api/v1/openapi.json
  */
@@ -17,6 +17,9 @@ class HabenService
 {
     /** Kennung dieser Website als externe Quelle in Haben (externalSource) */
     public const EXTERNAL_SOURCE = 'website';
+
+    /** Präfix der externen Referenz für Rechnungen, die beim Anlegen schon über Stripe bezahlt sind */
+    public const PAID_PREFIX = 'stripe-';
 
     private string $baseUrl;
     private string $token;
@@ -435,9 +438,9 @@ class HabenService
         if (in_array($status, ['storniert', 'storno', 'korrektur'], true)) return 'cancelled';
         if (in_array($status, ['bezahlt', 'ausgebucht'], true)) return 'paid';
         if (($normalized['payment_method'] ?? '') === 'bereits_bezahlt') return 'paid';
-        // Die Liste von Haben (GET /rechnungen) nennt die Zahlungsart nicht. Die Referenz mollie-<Payment-ID> vergibt die
-        // Website nur für Rechnungen, die schon über Mollie bezahlt sind (habenCreatePaidInvoice).
-        if (strpos((string) ($normalized['external_id'] ?? ''), 'mollie-') === 0) return 'paid';
+        // Die Liste von Haben (GET /rechnungen) nennt die Zahlungsart nicht. Die Referenz stripe-<ID> vergibt die
+        // Website nur für Rechnungen, die schon über Stripe bezahlt sind (habenCreatePaidInvoice).
+        if (strpos((string) ($normalized['external_id'] ?? ''), self::PAID_PREFIX) === 0) return 'paid';
         if ($status === 'ueberfaellig') return 'overdue';
         return 'open';
     }
@@ -575,18 +578,5 @@ class HabenService
                                        : $current + ['invoice_id' => $invoiceId];
         }
         return $this->finalizeInvoice($invoiceId);
-    }
-
-    // ── Bank ──────────────────────────────────────────────────────────────────
-
-    public function listBankSources(): array
-    {
-        return $this->request('GET', '/bankquellen');
-    }
-
-    /** Eine Lieferung nach dem Importvertrag (Schema BankImport) */
-    public function importBankBatch(array $batch): array
-    {
-        return $this->request('POST', '/bankimporte', $batch);
     }
 }

@@ -394,6 +394,33 @@ class EmailService {
      * Send admin notification when a quote is accepted
      * Informiert den Admin: Angebot angenommen, Rechnung in Haben erstellt
      */
+    /**
+     * Umstellung eines Abos auf Stripe: Der Kunde hinterlegt einmal seine Zahlungsmethode über den Link;
+     * die erste Abbuchung bei Stripe liegt am Ende der schon bezahlten Periode.
+     * $details: service (Bezeichnung), amount (Euro je Monat), link, first_charge (JJJJ-MM-TT)
+     */
+    public function sendPaymentMethodSwitchEmail($userId, $userEmail, $userName, array $details) {
+        $h = fn($v) => htmlspecialchars((string) $v);
+        $firstCharge = !empty($details['first_charge']) ? date('d.m.Y', strtotime($details['first_charge'])) : null;
+        $subject = 'Bitte Zahlungsmethode hinterlegen – ' . $details['service'];
+        $message = '
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #1a56db;">Neue Zahlungsabwicklung für dein Abo</h2>
+            <p>Hallo ' . $h($userName ?: 'Kunde') . ',</p>
+            <p>wir haben unsere Zahlungsabwicklung auf <strong>Stripe</strong> umgestellt. Damit dein Abo
+            <strong>' . $h($details['service']) . '</strong> ohne Unterbrechung weiterläuft, hinterlege bitte einmalig deine
+            Zahlungsmethode (z. B. Karte oder SEPA-Lastschrift).</p>
+            <p style="text-align:center;margin:28px 0;">
+                <a href="' . $h($details['link']) . '" style="display:inline-block;background:#1a56db;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;">Zahlungsmethode hinterlegen</a>
+            </p>
+            <p>Betrag: <strong>' . number_format((float) $details['amount'], 2, ',', '.') . ' € pro Monat</strong>'
+            . ($firstCharge ? '<br>Erste Abbuchung über Stripe: <strong>' . $firstCharge . '</strong> (deine bezahlte Laufzeit bleibt erhalten)' : '') . '</p>
+            <p style="color: #6b7280; font-size: 14px;">Ohne hinterlegte Zahlungsmethode kann das Abo nach Ablauf der bezahlten Laufzeit nicht verlängert werden.
+            Bei Fragen antworte einfach auf diese E-Mail.</p>
+        </div>';
+        return $this->sendEmail($userId, $userEmail, $subject, $message, 'payment_method_switch');
+    }
+
     public function sendAdminQuoteAcceptedNotification($orderDetails, $invoiceReference) {
         $adminEmail = defined('ADMIN_EMAIL') ? ADMIN_EMAIL : SMTP_FROM_EMAIL;
 
@@ -435,7 +462,7 @@ class EmailService {
 
     /**
      * Send admin notification when a payment is received
-     * In Haben ordnet der Bankabgleich die Zahlung zu (Mollie-Umsätze aus cron/haben-mollie-sync.php)
+     * In Haben ordnet der Bankabgleich die Zahlung zu (Haben ruft die Stripe-Umsätze selbst ab)
      */
     public function sendAdminPaymentReceivedNotification($paymentDetails) {
         $adminEmail = defined('ADMIN_EMAIL') ? ADMIN_EMAIL : SMTP_FROM_EMAIL;
@@ -446,9 +473,9 @@ class EmailService {
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #059669;">Zahlung eingegangen</h2>
 
-            <p>Eine Zahlung wurde über Mollie erfolgreich abgeschlossen.</p>
+            <p>Eine Zahlung wurde über Stripe erfolgreich abgeschlossen.</p>
 
-            <p>In der Buchhaltung (Haben) erscheint die Zahlung mit dem nächsten Mollie-Import im Bankabgleich;
+            <p>In der Buchhaltung (Haben) erscheint die Zahlung mit dem nächsten Stripe-Abruf im Bankabgleich;
             dort ordnest du sie der Rechnung zu.</p>
 
             <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
@@ -461,8 +488,8 @@ class EmailService {
                     <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; color: #059669; font-weight: bold;">' . number_format($paymentDetails['amount'] ?? 0, 2, ',', '.') . ' EUR</td>
                 </tr>
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;"><strong>Mollie Payment-ID:</strong></td>
-                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-family: monospace;">' . htmlspecialchars($paymentDetails['mollie_payment_id'] ?? 'N/A') . '</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;"><strong>Stripe-Zahlung:</strong></td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-family: monospace;">' . htmlspecialchars($paymentDetails['payment_reference'] ?? 'N/A') . '</td>
                 </tr>
                 <tr>
                     <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;"><strong>Rechnungs-ID (Haben):</strong></td>
