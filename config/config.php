@@ -1,12 +1,19 @@
 <?php
-// Load environment variables
-if (file_exists('.env')) {
-    $lines = file('.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+// Umgebungsvariablen aus der .env im Hauptverzeichnis. Fester Pfad, nicht relativ: Direkt aufgerufene Skripte
+// (api/*.php, api/webhook/stripe.php, Cronjobs) laufen in ihrem eigenen Verzeichnis und fanden die .env sonst nicht.
+$envFile = dirname(__DIR__) . '/.env';
+if (is_readable($envFile)) {
+    $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
-        if (strpos(trim($line), '#') === 0) continue;
+        $line = trim($line);
+        if ($line === '' || $line[0] === '#' || strpos($line, '=') === false) continue;
         list($name, $value) = explode('=', $line, 2);
-        $name = trim($name);
+        $name = trim(preg_replace('/^export\s+/', '', trim($name)));
         $value = trim($value);
+        // Wert in Anführungszeichen: "…" oder '…'
+        if (strlen($value) >= 2 && ($value[0] === '"' || $value[0] === "'") && substr($value, -1) === $value[0]) {
+            $value = substr($value, 1, -1);
+        }
         if (!array_key_exists($name, $_SERVER) && !array_key_exists($name, $_ENV)) {
             putenv(sprintf('%s=%s', $name, $value));
             $_ENV[$name] = $value;
