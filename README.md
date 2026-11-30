@@ -12,7 +12,7 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 |---|---|---|
 | **Website** | Landingpage, Services, Projekt-Portfolio, Jobs, Rechtstexte (Impressum, Datenschutz, AGB, Widerruf) | `pages/landing.php`, `pages/services.php`, `pages/projekte.php`, `pages/jobs.php`, `pages/legal/` |
 | **Accounts** | Registrierung, E-Mail-Verifizierung, Login, Passwort-Reset, 2FA, Security-Log, Cloudflare Turnstile | `pages/login.php`, `includes/TwoFactorAuth*.php`, `includes/SecurityLogger.php` |
-| **Bestellungen & Projekte** | Service-Bestellung, Angebote (Annahme per Link), Projektstatus, Nachrichten, Dateiversionen | `pages/order.php`, `pages/accept-quote.php`, `includes/ProjectManager.php` |
+| **Bestellungen & Projekte** | Service-Bestellung, Angebote (Mail aus Haben, Annahme im Kundenbereich, Rechnung per Mail), Projektstatus, Nachrichten, Dateiversionen | `pages/order.php`, `pages/admin/quotes.php`, `pages/dashboard/orders.php`, `includes/quote-mail.php`, `includes/ProjectManager.php` |
 | **Zahlungen & Rechnungen** | **Stripe**: Einmalzahlungen über Stripe Checkout, Abos über Stripe Billing; Angebote und Rechnungen (Nummer, PDF, E-Rechnung) aus der Buchhaltung **Haben** | `includes/StripeService.php`, `includes/payments.php`, `includes/subscriptions.php`, `api/webhook/stripe.php`, `includes/HabenService.php`, `api/haben-pdf.php` |
 | **Domains** | Domainsuche, -bestellung und -verwaltung über Skrime | `includes/SkrimeService.php`, `pages/domains.php`, `api/domain-*.php` |
 | **Webspace** | Webspace-Abos inkl. Reselling, Provisionierung über Plesk | `includes/PleskService.php`, `pages/webspace.php`, `pages/reselling/` |
@@ -108,6 +108,7 @@ Einzelne Endpunkte unter `api/*.php` und `api/webhook/*.php` werden direkt aufge
 | `cron/license-subscription-billing.php` | täglich | Lizenz-Abos abrechnen (1 Rechnung pro Monat) |
 | `cron/suspend-overdue-servers.php` | täglich | überfällige Discord-Bot-Server sperren (fragt bei Stripe-Abos erst Stripe) |
 | `cron/stripe-legacy-renewals.php` | täglich, z. B. 09:20 | Altabos aus der Mollie-Zeit: Zahlungslink zur Umstellung auf Stripe |
+| `cron/quote-invoice-mails.php` | stündlich | Rechnungen zu angenommenen Angeboten senden, die bei der Annahme noch Entwurf waren |
 
 Die monatliche Abbuchung der Abos übernimmt Stripe Billing selbst, dafür gibt es keinen Cronjob.
 
@@ -138,12 +139,13 @@ Die monatliche Abbuchung der Abos übernimmt Stripe Billing selbst, dafür gibt 
 Lexware Office ist vollständig ersetzt durch **Haben**, die eigene Buchhaltung aus [DohmeyerSystems/Buchhaltung](https://github.com/DohmeyerSystems/Buchhaltung) (Fork von Haben, Open Source, AGPL-3.0). Haben läuft als eigene Anwendung, z. B. unter `haben.dohmeyer-systems.de` (Docker, Anleitung für Plesk dort in `docs/plesk.md`). Die Website spricht nur über die REST-API `/api/v1` mit ihr, Code wird nicht geteilt.
 
 > [!IMPORTANT]
-> Die Website braucht die Angebots-Endpunkte aus dem Fork-Branch `angebote-abschliessen-api` (`POST /angebote/{id}/festschreiben`, `GET /angebote/{id}/pdf`, `POST /angebote/{id}/entscheidung`, `POST /angebote/{id}/rechnung`). Erst nach dessen Merge und Deployment funktionieren Angebote.
+> Die Website braucht die Endpunkte aus dem Fork: Angebote abschließen (`POST /angebote/{id}/festschreiben`, `GET /angebote/{id}/pdf`, `POST /angebote/{id}/entscheidung`, `POST /angebote/{id}/rechnung`, auf `main`) und Belege versenden (`POST /angebote/{id}/versenden`, `POST /rechnungen/{id}/versenden`, Branch `belege-per-api-versenden`). Solange der Versand fehlt, schickt die Website ihre eigene Mail mit dem PDF aus Haben.
 
 ### Einrichtung
 
 1. In Haben die **Firmendaten** vollständig pflegen (sonst lässt sich nichts festschreiben), Kleinunternehmer ja/nein wie bisher.
-2. **Einstellungen → KI-Assistenten und API**: Zugang einschalten, Token „Website“ mit den Rechten `kontakte:schreiben`, `rechnungen:festschreiben`, `angebote:festschreiben`; den Haken bei MCP entfernen.
+2. **Einstellungen → KI-Assistenten und API**: Zugang einschalten, Token „Website“ mit den Rechten `kontakte:schreiben`, `rechnungen:festschreiben`, `angebote:festschreiben`, `angebote:versenden`, `rechnungen:versenden`; den Haken bei MCP entfernen.
+   Unter **Einstellungen → E-Mail-Versand** den Mail-Zugang einrichten und die Vorlagen für Angebot und Rechnung prüfen: Mit ihnen schickt Haben Angebote und Rechnungen an die Kunden.
 3. In `.env`: `HABEN_API_URL=https://haben.…/api/v1`, `HABEN_API_TOKEN=hb_…`, `HABEN_TAX_RATE=0` (Kleinunternehmer) bzw. `1900`.
 4. **Stripe im Bankabgleich**: Haben holt die Stripe-Umsätze selbst ab. Unter **Bank** ein Konto der Art **Zahlungsdienstleister** mit Anbieter **Stripe** anlegen, dann unter **Einstellungen → Bank → Stripe** einen eingeschränkten Stripe-Schlüssel nur mit Lesezugriff auf Guthaben und Konto eintragen (Live-Modus; Testschlüssel nimmt Haben nicht an). Zahlungen, Gebühren und Auszahlungen kommen dann mit Geldtransit zum Bankkonto (Doku im Buchhaltungs-Repo: `docs/bank-zahlungsdienstleister.md`).
 5. `php scripts/run-haben-migration.php` (legt die Spalten `haben_*` an; `--dry-run` zeigt sie nur).
@@ -153,8 +155,9 @@ Lexware Office ist vollständig ersetzt durch **Haben**, die eigene Buchhaltung 
 | Vorgang | Haben |
 | --- | --- |
 | Erster Beleg eines Kunden | Kontakt anlegen bzw. per E-Mail finden (`users.haben_contact_id`); erst dann, weil Kontakte in Haben versioniert sind und sich nicht löschen lassen. Profiländerungen gehen danach mit. |
-| Admin erstellt Angebot (`/admin/quotes`) | Angebot anlegen und festschreiben; das PDF geht per E-Mail an den Kunden (`orders.haben_quote_id`) |
-| Kunde nimmt Angebot an / lehnt ab | Rechnung aus dem Angebot und festschreiben (`orders.haben_invoice_id`) bzw. Absage am Angebot vermerken |
+| Admin erstellt Angebot (`/admin/quotes`) | Angebot anlegen und festschreiben (`orders.haben_quote_id`); Haben schickt es mit seiner Mail-Vorlage und dem PDF an den Kunden, dazu den Link zum Annehmen im Kundenbereich |
+| Kunde nimmt Angebot an (Kundenbereich → Bestellungen) | Rechnung aus dem Angebot und festschreiben (`orders.haben_invoice_id`); Haben schickt sie mit Zahlungslink (`/checkout?invoice=…`) an den Kunden. Bleibt sie wegen einer Rückfrage Entwurf, sendet `cron/quote-invoice-mails.php` sie nach dem Festschreiben |
+| Kunde lehnt Angebot ab | Absage am Angebot vermerken |
 | Bezahlte Stripe-Periode eines Abos (Discord-Bot, Webspace, HostDesk) | Rechnung mit „bereits bezahlt“ (Stripe) und dem Leistungszeitraum der Periode, Referenz `stripe-<Stripe-Rechnung>`: ein wiederholter Webhook erzeugt keine zweite Rechnung |
 | Bezahlte Bestellung, Domain | Rechnung mit „bereits bezahlt“ (Stripe), Referenz `stripe-<Zahlung>` |
 | Lizenz-Abo (Cron) | Rechnung je Lizenz und Monat, Referenz `license-<id>-<JJJJ-MM>` |
@@ -165,6 +168,12 @@ Lexware Office ist vollständig ersetzt durch **Haben**, die eigene Buchhaltung 
 Kann Haben eine Rechnung nicht festschreiben (Kundenanschrift fehlt, Kleinunternehmergrenze zu bestätigen, Firmendaten unvollständig), bleibt sie dort als **Entwurf**; der Admin bekommt einen Hinweis im Log und per Discord. Nach dem Ergänzen in Haben festschreiben; ein erneuter Aufruf mit derselben Referenz schreibt ebenfalls fest.
 
 **Altbestand:** Rechnungen aus Lexware bleiben nur als lokale Datensätze (`lexware_*`-Spalten) sichtbar, ohne PDF. Für die Bücher übernimmt Haben die Lexware-Daten mit seinem Import (Doku im Buchhaltungs-Repo: `docs/lexoffice.md`).
+
+### Angebote per Mail
+
+Haben sendet Angebot und Rechnung, nicht die Website: Betreff, Text und Signatur kommen aus den Mail-Vorlagen in Haben, das PDF hängt an, und der Versand steht im Mail-Protokoll am Beleg. Die Website gibt nur einen Absatz dazu, der vor der Grußformel steht: beim Angebot den Link in den Kundenbereich, bei der Rechnung den Zahlungslink. Kann Haben nicht senden (kein Mail-Zugang, Mailserver lehnt ab, Haben nicht erreichbar), geht die Mail der Website mit dem PDF aus Haben (`includes/quote-mail.php`).
+
+Angenommen wird nur angemeldet im Kundenbereich: auf der Startseite ein Hinweis auf offene Angebote, unter **Bestellungen** die Knöpfe Annehmen und Ablehnen. Die alte Adresse `/accept-quote` leitet dorthin; sie nahm früher Angebote ohne Anmeldung an. Bezahlt wird die Rechnung aus dem Angebot über `/checkout?invoice=…`; das bezahlt genau diese Rechnung, statt in Haben eine zweite anzulegen.
 
 ### Tests
 
@@ -227,13 +236,14 @@ Per `.gitignore` ausgeschlossen (liegen weiterhin in `Dohmeyer-Systems.zip` bzw.
 
 **Sicherheit (hohe Priorität)**
 
-1. **Hartcodierte Live-Zugangsdaten im Code** (Lexware und Mollie sind entfernt, ihre alten Schlüssel stehen aber noch in der Git-Historie und sollten widerrufen werden): `config/config.php` enthält als Fallback-Werte echte Schlüssel (GitHub-Token, Skrime, Pterodactyl Application + Client, Discord-Webhook, Turnstile-Secret, `CRON_SECRET`; auskommentiert auch Plesk), `config/database.php` das DB-Passwort, `test-token.php` einen sevDesk-Token. Empfehlung: alle betroffenen Schlüssel rotieren, Fallbacks durch `''` ersetzen und Werte nur noch über `.env` setzen.
+1. **Hartcodierte Live-Zugangsdaten im Code** (Lexware und Mollie sind entfernt, ihre alten Schlüssel stehen aber noch in der Git-Historie und sollten widerrufen werden): `config/config.php` enthält als Fallback-Werte echte Schlüssel (GitHub-Token, Skrime, Pterodactyl Application + Client, Discord-Webhook, Turnstile-Secret, `CRON_SECRET`, SMTP-Zugang (Microsoft 365); auskommentiert auch Plesk), `config/database.php` das DB-Passwort, `test-token.php` einen sevDesk-Token. Empfehlung: alle betroffenen Schlüssel rotieren, Fallbacks durch `''` ersetzen und Werte nur noch über `.env` setzen.
 2. **`.env.php` statt `.env`**: `config/config.php` liest nur `.env`. Die Datei `.env.php` wird nicht geladen – die Seite läuft daher vermutlich auf den hartcodierten Fallbacks. Zusätzlich hat `.env.php` kein `<?php`-Tag; ist sie im Webroot erreichbar, gibt PHP ihren Inhalt als Klartext aus.
 3. **Direkt abrufbare sensible Dateien**: `.htaccess` liefert existierende Dateien direkt aus. Ohne zusätzliche Serverregeln sind u. a. `config/*.json`, `config/license_private.pem`, `uploads/…` und `uploads/upload-debug.log` per URL abrufbar. Empfehlung: `Require all denied` für `config/`, `cron/`, `scripts/`, `database/`, `includes/`, `cache/` sowie für Dateien in `uploads/` (Auslieferung nur über `api/download*.php`).
 4. **Debug-/Testskripte im Webroot**: `debug-query.php` (gibt Benutzerdaten ohne Login-Prüfung aus), `debug-discord-bots.php`, `test-token.php`, `test_existing_sevdesk_order.php`. Empfehlung: vom Produktivserver entfernen.
+5. **Kein CSRF-Schutz**: Formulare im Kundenbereich und im Admin (z. B. Angebot annehmen) prüfen kein CSRF-Token, und das Sitzungscookie setzt kein `SameSite`. Eine fremde Seite könnte so einen angemeldeten Kunden ein Angebot annehmen lassen. Empfehlung: `session.cookie_samesite=Lax` und ein Token je Formular.
 
 **Funktional**
 
-5. **Defekte Dateinamen**: `includes/BannerService.php#U200e` und `lang/de_webspace.php#U200e` – im Original-ZIP mit unsichtbarem Zeichen U+200E am Ende. Folge: die deutschen Webspace-Übersetzungen werden nicht geladen (`language.php` sucht `de_*.php`). `BannerService` ist zusätzlich in `includes/functions.php` definiert, dort also folgenlos.
-6. **Unvollständiges DB-Schema**: Basistabellen (`users`, `orders`, `services`, `invoices` …) fehlen als SQL. Ein Dump vom Produktivserver (`mysqldump --no-data`) sollte nach `database/` übernommen werden.
-7. **Altlasten**: sevDesk-Testskripte, `pages/legal/legals.zip`, `uploads/nova.zip`, leeres `attached_assets/`.
+6. **Defekte Dateinamen**: `includes/BannerService.php#U200e` und `lang/de_webspace.php#U200e` – im Original-ZIP mit unsichtbarem Zeichen U+200E am Ende. Folge: die deutschen Webspace-Übersetzungen werden nicht geladen (`language.php` sucht `de_*.php`). `BannerService` ist zusätzlich in `includes/functions.php` definiert, dort also folgenlos.
+7. **Unvollständiges DB-Schema**: Basistabellen (`users`, `orders`, `services`, `invoices` …) fehlen als SQL. Ein Dump vom Produktivserver (`mysqldump --no-data`) sollte nach `database/` übernommen werden.
+8. **Altlasten**: sevDesk-Testskripte, `pages/legal/legals.zip`, `uploads/nova.zip`, leeres `attached_assets/`.

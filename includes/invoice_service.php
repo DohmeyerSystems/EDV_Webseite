@@ -38,6 +38,18 @@ class InvoiceService {
             return $existingInvoice['invoice_number'];
         }
 
+        // Auftrag aus einem angenommenen Angebot: Die Rechnung gibt es in Haben schon; keine zweite anlegen.
+        // Den Zahlungseingang ordnet der Bankimport in Haben der vorhandenen Rechnung zu.
+        if (!empty($order['haben_invoice_id'])) {
+            $invoiceNumber = $order['haben_invoice_number'] ?: $this->generateInvoiceNumber();
+            $this->db->execute("
+                INSERT INTO invoices (invoice_number, order_id, amount, status, stripe_payment_intent_id, payment_method,
+                                      haben_invoice_id, created_at, updated_at)
+                VALUES (?, ?, ?, 'paid', ?, ?, ?, NOW(), NOW())
+            ", [$invoiceNumber, $order['id'], floatval($order['total_amount']), $paymentId, $paymentMethod, $order['haben_invoice_id']]);
+            return $invoiceNumber;
+        }
+
         $totalAmount    = floatval($order['total_amount']);
         $invoiceNumber  = null;
         $habenInvoiceId = null;

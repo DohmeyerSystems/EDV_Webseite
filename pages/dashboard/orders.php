@@ -29,7 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     // Accept quote and create invoice
                     $result = acceptQuoteAndCreateInvoice($orderId);
                     if ($result['success']) {
-                        $success = t('orders.quote_accepted', ['number' => $result['invoice_number']]);
+                        $success = !empty($result['needs_review']) ? t('orders.quote_accepted_review')
+                            : t(!empty($result['invoice_mailed']) ? 'orders.quote_accepted_mailed' : 'orders.quote_accepted',
+                                ['number' => $result['invoice_number']]);
                     }
                 } elseif ($action === 'reject_quote') {
                     // Reject quote
@@ -408,6 +410,12 @@ ob_start();
                                                 </svg>
                                                 <?php echo t('orders.view_quote'); ?>
                                             </button>
+                                        <?php elseif ($order['status'] === 'payment_pending' && !empty($order['haben_invoice_id']) && !empty($order['receipt_link'])): ?>
+                                            <?php /* Rechnung aus dem Angebot: genau diese Rechnung in Haben bezahlen, keine zweite anlegen */ ?>
+                                            <a href="/checkout?invoice=<?php echo urlencode($order['haben_invoice_id']); ?>"
+                                               class="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded text-white bg-primary-600 hover:bg-primary-700">
+                                                <?php echo t('orders.pay'); ?>
+                                            </a>
                                         <?php elseif ($order['status'] === 'pending'): ?>
                                             <a href="/checkout?order=<?php echo urlencode($order['order_id']); ?>"
                                                class="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded text-white bg-primary-600 hover:bg-primary-700">

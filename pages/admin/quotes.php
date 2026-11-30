@@ -40,7 +40,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                         // Angebot in der Buchhaltung (Haben) anlegen und festschreiben: Nummer und PDF kommen von dort
                         $habenQuoteId = null;
                         $quotedLink   = null;
-                        $pdfAttachment = null;
                         $quoteError   = null;
                         if (habenConfigured()) {
                             try {
@@ -66,14 +65,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                 if ($quoteResult['success'] && !empty($quoteResult['finalized'])) {
                                     $habenQuoteId = $quoteResult['quote_id'];
                                     $quotedLink   = habenPdfLink('quote', $habenQuoteId);
-                                    $pdfResult    = haben()->getQuotePdf($habenQuoteId);
-                                    if ($pdfResult['success']) {
-                                        $pdfAttachment = [
-                                            'content'  => $pdfResult['pdf'],
-                                            'filename' => $pdfResult['filename'] ?? 'Angebot.pdf',
-                                            'type'     => 'application/pdf',
-                                        ];
-                                    }
                                 } else {
                                     $quoteError = $quoteResult['error'] ?? 'Unbekannter Fehler';
                                     error_log("Haben quote creation failed for order $orderId: " . $quoteError);
@@ -97,31 +88,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                             );
                         }
 
-                        // Send quote email to customer (with PDF attachment if available)
-                        try {
-                            require_once __DIR__ . '/../../includes/EmailService.php';
-                            $emailService = new EmailService($db->getPDO());
-
-                            $customerName = trim($order['first_name'] . ' ' . $order['last_name']);
-                            $quoteDetails = [
-                                'project_title' => $order['project_title'],
-                                'description' => $order['project_description'] ?? '',
-                                'amount' => $quotedAmount
-                            ];
-
-                            $emailService->sendQuoteEmail($order['user_id'], $order['email'], $customerName, $quoteDetails, $pdfAttachment);
-                            $success = 'Angebot wurde erstellt und per E-Mail versendet!';
-                            if ($habenQuoteId) {
-                                $success .= ' (Angebot ' . ($quoteResult['quote_number'] ?? $habenQuoteId) . ' in Haben)';
-                                if ($pdfAttachment) {
-                                    $success .= ' - PDF angehängt';
-                                }
-                            } elseif ($quoteError) {
-                                $success .= ' Achtung: Angebot in Haben fehlgeschlagen (' . $quoteError . ').';
-                            }
-                        } catch (Exception $e) {
-                            error_log('Quote email failed: ' . $e->getMessage());
-                            $success = 'Angebot wurde erstellt. E-Mail-Versand fehlgeschlagen.';
+                        // Angebot an den Kunden: über Haben (Vorlage, PDF, Mail-Protokoll am Angebot) mit dem Link zum
+                        // Annehmen im Kundenbereich, sonst als Mail der Website mit dem PDF
+                        require_once __DIR__ . '/../../includes/quote-mail.php';
+                        $mail = quoteSendToCustomer($order, $habenQuoteId, $quotedAmount);
+                        if ($mail['sent']) {
+                            $success = $mail['via'] === 'haben'
+                                ? 'Angebot wurde erstellt und aus Haben per E-Mail an den Kunden gesendet.'
+                                : 'Angebot wurde erstellt und per E-Mail der Website versendet.';
+                        } else {
+                            $success = 'Angebot wurde erstellt. E-Mail-Versand fehlgeschlagen (' . ($mail['error'] ?? 'unbekannt') . ').';
+                        }
+                        if ($habenQuoteId) {
+                            $success .= ' (Angebot ' . ($quoteResult['quote_number'] ?? $habenQuoteId) . ' in Haben)';
+                        } elseif ($quoteError) {
+                            $success .= ' Achtung: Angebot in Haben fehlgeschlagen (' . $quoteError . ').';
                         }
                     }
                 }

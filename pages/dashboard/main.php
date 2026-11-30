@@ -142,6 +142,18 @@ $badgeStyle = function (string $st): string {
 </div>
 <?php endif; ?>
 
+<?php $openQuotes = array_values(array_filter($activeOrders, fn($o) => $o['status'] === 'quote_sent')); ?>
+<?php if (!empty($openQuotes)): ?>
+<div class="mb-4 rounded-xl p-4 flex items-start gap-3" role="status" style="background:#EEF2F9;border:1px solid #C9D4E6">
+    <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#E3E9F2;color:#1F3A66"><i class="fas fa-file-signature" aria-hidden="true"></i></span>
+    <div class="flex-1 min-w-0">
+        <p class="font-semibold text-sm" style="color:#16284A"><?= count($openQuotes) === 1 ? 'Ein Angebot wartet' : count($openQuotes) . ' Angebote warten' ?> auf deine Antwort</p>
+        <p class="text-xs mt-0.5" style="color:#3B4E6B"><?= implode(', ', array_map(fn($q) => htmlspecialchars($q['project_title'] ?: ($q['service_name'] ?? 'Projekt')) . ' (' . formatPrice($q['quoted_amount']) . ')', $openQuotes)) ?>. Mit der Annahme erhältst du die Rechnung per E-Mail.</p>
+    </div>
+    <a href="/dashboard/orders?status=quote_sent" class="ds-btn ds-btn--navy ds-btn--sm">Prüfen und annehmen</a>
+</div>
+<?php endif; ?>
+
 <?php if (!empty($pendingInvoices)): ?>
 <div class="mb-4 rounded-xl p-4 flex items-start gap-3" role="status" style="background:#FBF7EE;border:1px solid #EBDDBF">
     <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-file-invoice" aria-hidden="true"></i></span>

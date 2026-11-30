@@ -124,6 +124,35 @@ class EmailService {
     }
 
     /**
+     * Rechnung zum angenommenen Angebot, wenn Haben sie nicht selbst versenden kann (kein Mail-Zugang dort)
+     * $details: project_title, invoice_number, amount (Euro brutto), pay_link; $attachment wie bei sendQuoteEmail
+     */
+    public function sendQuoteInvoiceEmail($userId, $userEmail, $userName, array $details, $attachment = null) {
+        $h = fn($v) => htmlspecialchars((string) $v);
+        $number  = $details['invoice_number'] ?? '';
+        $subject = 'Ihre Rechnung' . ($number !== '' ? ' ' . $number : '') . ' von Dohmeyer Systems';
+        $message = '
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h2 style="color: #2563eb;">Vielen Dank für Ihren Auftrag</h2>
+            <p>Hallo ' . $h($userName ?: 'Kunde') . ',</p>
+            <p>Sie haben unser Angebot für <strong>' . $h($details['project_title'] ?? 'Ihr Projekt') . '</strong> angenommen.
+            Anbei erhalten Sie die Rechnung' . ($number !== '' ? ' <strong>' . $h($number) . '</strong>' : '') . ' über
+            <strong>' . number_format((float) ($details['amount'] ?? 0), 2, ',', '.') . ' €</strong>.</p>
+            <p style="text-align:center;margin:28px 0;">
+                <a href="' . $h($details['pay_link']) . '" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;">Jetzt bezahlen</a>
+            </p>
+            <p>Sobald die Zahlung eingegangen ist, beginnen wir mit der Umsetzung. Bei Fragen antworten Sie einfach auf diese E-Mail.</p>
+            <p style="color: #666; font-size: 14px; margin-top: 32px;">Mit freundlichen Grüßen<br>Ihr Dohmeyer-Systems Team</p>
+        </div>';
+
+        $attachments = [];
+        if ($attachment && !empty($attachment['content']) && !empty($attachment['filename'])) {
+            $attachments[] = $attachment;
+        }
+        return $this->sendEmail($userId, $userEmail, $subject, $message, 'quote_invoice', $attachments);
+    }
+
+    /**
      * Send ticket confirmation email to customer
      */
     public function sendTicketConfirmationEmail($toEmail, $name, $ticketData) {
@@ -987,10 +1016,10 @@ class EmailService {
                     <p><strong>Gültig bis:</strong> " . date('d.m.Y', strtotime('+30 days')) . "</p>
                 </div>
 
-                <p>Dieses Angebot ist 30 Tage gültig. Um das Angebot anzunehmen, können Sie sich in Ihrem Dashboard einloggen.</p>
+                <p>Dieses Angebot ist 30 Tage gültig. Sie können es in Ihrem Kundenbereich unter „Bestellungen“ annehmen oder ablehnen; mit der Annahme erhalten Sie die Rechnung.</p>
 
                 <div style='text-align: center; margin: 30px 0;'>
-                    <a href='https://dohmeyer-systems.de/dashboard/orders' style='background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;'>Angebot ansehen</a>
+                    <a href='" . htmlspecialchars(SITE_URL . '/dashboard/orders') . "' style='background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;'>Angebot ansehen und annehmen</a>
                 </div>
 
                 <p>Bei Fragen stehen wir Ihnen gerne zur Verfügung.</p>

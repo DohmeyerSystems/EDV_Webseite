@@ -8,7 +8,7 @@
  *   HABEN_E2E_URL=http://localhost:3000/api/v1 HABEN_E2E_TOKEN=hb_… php tests/haben/run.php
  *       Zusätzlich gegen eine laufende Test-Instanz von Haben (nie gegen die echte Buchhaltung: der Test schreibt
  *       Rechnungen fest, und festgeschriebene Rechnungen lassen sich nur noch stornieren). Das Token braucht
- *       kontakte:schreiben, rechnungen:festschreiben und angebote:festschreiben.
+ *       kontakte:schreiben, rechnungen:festschreiben, angebote:festschreiben, angebote:versenden und rechnungen:versenden.
  */
 
 require_once __DIR__ . '/../../includes/HabenService.php';
@@ -65,6 +65,19 @@ $failing = (new HabenService('http://haben.test/api/v1', 'hb_x', $transport))->r
 check('Fehlercode, Meldung und existingId kommen an', !$failing['success'] && $failing['code'] === 'conflict'
     && $failing['error'] === 'schon da' && $failing['errorDetails']['existingId'] === 'abc');
 check('Ohne Konfiguration kein Aufruf', (new HabenService('', ''))->request('GET', '/kontakte')['code'] === 'not_configured');
+
+echo "Versand über Haben\n";
+$calls = [];
+$recorder = function ($method, $url, $headers, $body) use (&$calls) {
+    $calls[] = compact('method', 'url', 'headers', 'body');
+    return ['status' => 200, 'body' => json_encode(['to' => 'a@b.de', 'subject' => 'Angebot', 'attachments' => ['Angebot-1.pdf']]), 'headers' => []];
+};
+$svc = new HabenService('http://haben.test/api/v1', 'hb_x', $recorder);
+$svc->sendQuoteMail('q1');
+check('ohne Hinweis kein Body (ein leeres PHP-Array würde zur JSON-Liste)', $calls[0]['body'] === null && $calls[0]['url'] === 'http://haben.test/api/v1/angebote/q1/versenden');
+$svc->sendInvoiceMail('i1', "  Bezahlen: https://example.com/checkout?invoice=i1  ", 'kunde@example.com');
+check('Rechnung: Hinweis getrimmt und Empfänger als JSON-Objekt', $calls[1]['url'] === 'http://haben.test/api/v1/rechnungen/i1/versenden'
+    && json_decode($calls[1]['body'], true) === ['hinweis' => 'Bezahlen: https://example.com/checkout?invoice=i1', 'to' => 'kunde@example.com'], (string) $calls[1]['body']);
 
 // ── Gegen eine Test-Instanz ───────────────────────────────────────────────────
 
@@ -154,6 +167,20 @@ if ($url !== '' && $token !== '') {
     $rejected = $haben->createQuote(['contact_id' => $contactId, 'service_name' => 'Wartung', 'amount' => 99]);
     $decision = $haben->setQuoteDecision($rejected['quote_id'], 'abgelehnt');
     check('Absage des Kunden am Angebot vermerken', $decision['success'] && $decision['data']['listStatus'] === 'abgelehnt', $decision['error'] ?? '');
+
+    echo "Versand über Haben (Recht angebote:versenden/rechnungen:versenden, Mail-Zugang in Haben)\n";
+    $sent = $haben->sendQuoteMail($quote['quote_id'], 'Annehmen: https://example.com/dashboard/orders', $email);
+    if (($sent['code'] ?? '') === 'unprocessable' && str_contains((string) $sent['error'], 'E-Mail-Zugang')) {
+        echo "  – übersprungen: in der Test-Instanz ist kein E-Mail-Zugang eingerichtet\n";
+    } else {
+        check('Angebot per Mail aus Haben', $sent['success'] && $sent['data']['to'] === $email && str_starts_with($sent['data']['attachments'][0] ?? '', 'Angebot-'),
+            $sent['error'] ?? json_encode($sent));
+        $sentInvoice = $haben->sendInvoiceMail($fromQuote['invoice_id'], 'Bezahlen: https://example.com/checkout');
+        check('Rechnung per Mail aus Haben an die Adresse des Kunden', $sentInvoice['success'] && $sentInvoice['data']['to'] === $email, $sentInvoice['error'] ?? '');
+    }
+    $unfinal   = $haben->createInvoice(['contact_id' => $contactId, 'service_name' => 'Entwurf', 'amount' => 10, 'external_id' => "entwurf-$run"], false);
+    $draftMail = $haben->sendInvoiceMail($unfinal['invoice_id'] ?? '00000000-0000-4000-8000-000000000000');
+    check('Entwurf lässt sich nicht versenden (422)', !$draftMail['success'] && $draftMail['status'] === 422, json_encode($draftMail));
 
 }
 

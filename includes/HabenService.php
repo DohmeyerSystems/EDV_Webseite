@@ -586,4 +586,29 @@ class HabenService
         }
         return $this->finalizeInvoice($invoiceId);
     }
+
+    /**
+     * Festgeschriebenes Angebot bzw. festgeschriebene Rechnung mit der Mail-Vorlage aus Haben an den Kunden senden
+     * (Recht angebote:versenden bzw. rechnungen:versenden). $hint steht als eigener Absatz vor der Grußformel, etwa ein
+     * Link zum Annehmen oder Bezahlen. Jeder Aufruf sendet eine Mail; nur nach einem Fehler wiederholen.
+     * Antwort: success, data (to, subject, attachments) bzw. error
+     */
+    public function sendQuoteMail(string $quoteId, ?string $hint = null, ?string $to = null): array
+    {
+        return $this->request('POST', '/angebote/' . rawurlencode($quoteId) . '/versenden', self::mailBody($hint, $to));
+    }
+
+    public function sendInvoiceMail(string $invoiceId, ?string $hint = null, ?string $to = null): array
+    {
+        return $this->request('POST', '/rechnungen/' . rawurlencode($invoiceId) . '/versenden', self::mailBody($hint, $to));
+    }
+
+    /** null statt [] ohne Felder: json_encode machte aus dem leeren Array eine JSON-Liste, die Haben ablehnt */
+    private static function mailBody(?string $hint, ?string $to): ?array
+    {
+        $body = [];
+        if ($hint !== null && trim($hint) !== '') $body['hinweis'] = mb_substr(trim($hint), 0, 2000);
+        if ($to !== null && trim($to) !== '')     $body['to'] = trim($to);
+        return $body ?: null;
+    }
 }

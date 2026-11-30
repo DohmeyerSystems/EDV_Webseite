@@ -985,6 +985,8 @@ return [
 
         // Messages
         'quote_accepted' => 'Quote accepted! Invoice :number has been created. Please go to "Invoices" to complete payment.',
+        'quote_accepted_mailed' => 'Quote accepted! Invoice :number has been created and sent to your email address. You can pay it here or under "Invoices".',
+        'quote_accepted_review' => 'Quote accepted! We are reviewing the invoice and will email it to you shortly.',
         'quote_rejected' => 'Quote has been rejected.',
         'error_generic' => 'Error:',
         'error_invalid_order' => 'Invalid order or wrong status.',

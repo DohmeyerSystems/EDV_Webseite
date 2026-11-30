@@ -68,7 +68,8 @@ define('GITHUB_API_TOKEN', $_ENV['GITHUB_API_TOKEN'] ?? 'github_pat_11AJIT74Q05e
 
 // Buchhaltung „Haben“ (ersetzt Lexware Office) – siehe includes/HabenService.php
 // HABEN_API_URL: z. B. https://haben.dohmeyer-systems.de/api/v1
-// HABEN_API_TOKEN: API-Token aus Haben (Rechte: kontakte:schreiben, rechnungen:festschreiben, angebote:festschreiben)
+// HABEN_API_TOKEN: API-Token aus Haben (Rechte: kontakte:schreiben, rechnungen:festschreiben, angebote:festschreiben,
+//                  angebote:versenden, rechnungen:versenden)
 define('HABEN_API_URL', rtrim($_ENV['HABEN_API_URL'] ?? '', '/'));
 define('HABEN_API_TOKEN', $_ENV['HABEN_API_TOKEN'] ?? '');
 // Steuersatz der Positionen in Basispunkten: 0 als Kleinunternehmer (§ 19 UStG), 1900 bei 19 % USt

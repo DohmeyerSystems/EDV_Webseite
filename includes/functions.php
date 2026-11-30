@@ -726,10 +726,14 @@ function acceptQuoteAndCreateInvoice($orderId) {
             throw new Exception('Die Buchhaltung (Haben) ist nicht konfiguriert. Rechnung kann nicht erstellt werden.');
         }
 
-        $db->execute(
-            "UPDATE orders SET status = 'quote_accepted', quote_accepted_at = NOW(), updated_at = NOW() WHERE id = ?",
+        // Bedingt: Zwei gleichzeitige Annahmen (Doppelklick, zwei Tabs) warten auf die Zeilensperre; nur eine gewinnt
+        $claimed = $db->execute(
+            "UPDATE orders SET status = 'quote_accepted', quote_accepted_at = NOW(), updated_at = NOW() WHERE id = ? AND status = 'quote_sent'",
             [$orderId]
         );
+        if ($claimed !== 1) {
+            throw new Exception('Das Angebot wurde bereits angenommen.');
+        }
 
         $habenQuoteId = $order['haben_quote_id'] ?? null;
 
@@ -776,6 +780,19 @@ function acceptQuoteAndCreateInvoice($orderId) {
 
         $db->commit();
 
+        // Rechnung an den Kunden: über Haben mit Zahlungslink, sonst als Mail der Website. Ein Entwurf (Rückfrage
+        // in Haben) geht erst nach dem Festschreiben raus, siehe updateOrderReceiptLink.
+        $invoiceMail = ['sent' => false, 'via' => null, 'error' => 'Rechnung ist noch Entwurf'];
+        if (!empty($result['finalized'])) {
+            try {
+                require_once __DIR__ . '/quote-mail.php';
+                $invoiceMail = quoteInvoiceSendToCustomer($order, $invoiceId, $invoiceNumber, (float) $order['quoted_amount']);
+            } catch (Throwable $mailEx) {
+                // Nach dem Commit: ein Fehler beim Versand macht die Annahme nicht rückgängig
+                error_log('Invoice mail failed: ' . $mailEx->getMessage());
+            }
+        }
+
         // Admin informieren
         try {
             require_once __DIR__ . '/EmailService.php';
@@ -802,6 +819,8 @@ function acceptQuoteAndCreateInvoice($orderId) {
             'receipt_link'     => $receiptLink,
             'amount'           => $order['quoted_amount'],
             'needs_review'     => !empty($result['needs_review']),
+            'invoice_mailed'   => $invoiceMail['sent'],
+            'invoice_mail_via' => $invoiceMail['via'],
         ];
     } catch (Exception $e) {
         $db->rollback();
@@ -833,12 +852,28 @@ function updateOrderReceiptLink($orderId) {
     }
 
     $receiptLink = habenPdfLink('invoice', $order['haben_invoice_id']);
-    $db->execute(
-        "UPDATE orders SET receipt_link = ?, haben_invoice_number = ?, updated_at = NOW() WHERE id = ?",
+    // Bedingt: Nur der Aufruf, der den Link als erster setzt, verschickt die Rechnung
+    $first = $db->execute(
+        "UPDATE orders SET receipt_link = ?, haben_invoice_number = ?, updated_at = NOW()
+         WHERE id = ? AND (receipt_link IS NULL OR receipt_link = '' OR receipt_link LIKE '/api/lexware-%')",
         [$receiptLink, $invoice['invoice']['number'], $orderId]
     );
 
-    return ['success' => true, 'receipt_link' => $receiptLink, 'cached' => false];
+    $mail = null;
+    if ($first === 1) {
+        // Die Rechnung war bei der Annahme des Angebots noch Entwurf und ging deshalb noch nicht an den Kunden
+        $full = $db->fetch(
+            "SELECT o.*, ci.first_name, ci.last_name, ci.email FROM orders o LEFT JOIN customer_info ci ON o.id = ci.order_id WHERE o.id = ?",
+            [$orderId]
+        );
+        if ($full && !empty($full['email']) && $full['status'] === 'payment_pending') {
+            require_once __DIR__ . '/quote-mail.php';
+            $mail = quoteInvoiceSendToCustomer($full, $order['haben_invoice_id'], $invoice['invoice']['number'],
+                (float) ($full['quoted_amount'] ?: $full['total_amount']));
+        }
+    }
+
+    return ['success' => true, 'receipt_link' => $receiptLink, 'cached' => false, 'invoice_mail' => $mail];
 }
 
 function getCartTotal() {

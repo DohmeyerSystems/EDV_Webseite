@@ -985,6 +985,8 @@ return [
 
         // Messages
         'quote_accepted' => 'Angebot angenommen! Rechnung :number wurde erstellt. Bitte gehen Sie zu "Rechnungen" um die Zahlung abzuschließen.',
+        'quote_accepted_mailed' => 'Angebot angenommen! Rechnung :number wurde erstellt und an Ihre E-Mail-Adresse gesendet. Sie können sie hier oder unter „Rechnungen“ bezahlen.',
+        'quote_accepted_review' => 'Angebot angenommen! Wir prüfen die Rechnung noch und senden sie Ihnen in Kürze per E-Mail.',
         'quote_rejected' => 'Angebot wurde abgelehnt.',
         'error_generic' => 'Fehler:',
         'error_invalid_order' => 'Ungültige Bestellung oder falscher Status.',
