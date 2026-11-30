@@ -162,9 +162,10 @@ function habenHandleInvoiceResult(array $result, string $context): bool
 }
 
 /**
- * Rechnung für eine schon über Mollie bezahlte Leistung (Abos, Bestellungen mit Sofortzahlung):
- * Kontakt sicherstellen, Rechnung mit „bereits bezahlt“ (paidVia Mollie) anlegen und festschreiben.
- * Die Mollie-Payment-ID ist die externe Referenz: Ein erneuter Webhook-Aufruf liefert dieselbe Rechnung statt einer zweiten.
+ * Rechnung für eine schon über Stripe bezahlte Leistung (Abo-Periode, Bestellung, Domain):
+ * Kontakt sicherstellen, Rechnung mit „bereits bezahlt“ (paidVia Stripe) anlegen und festschreiben.
+ * Die Kennung bei Stripe ist die externe Referenz stripe-<ID> (Stripe-Rechnung in_… bei Abos, Zahlung pi_… sonst):
+ * Ein erneut zugestellter Webhook liefert dieselbe Rechnung statt einer zweiten.
  *
  * $invoice: items[] oder service_name/description/amount, dazu optional service_from/service_to, order_reference
  * $contact: Kontaktdaten (first_name, last_name, company, email, street, zip, city, country); mit $userId ergänzt
@@ -172,23 +173,23 @@ function habenHandleInvoiceResult(array $result, string $context): bool
  *
  * Antwort wie HabenService::createInvoice, zusätzlich receipt_link (null, solange die Rechnung Entwurf ist).
  */
-function habenCreatePaidInvoice($userId, array $invoice, string $molliePaymentId, string $context, array $contact = [], ?string $paidOn = null): array
+function habenCreatePaidInvoice($userId, array $invoice, string $paymentRef, string $context, array $contact = [], ?string $paidOn = null): array
 {
     if (!habenConfigured()) {
         return ['success' => false, 'error' => 'Haben ist nicht konfiguriert', 'receipt_link' => null];
     }
     $contactId = $userId ? habenEnsureUserContact($userId, $contact) : haben()->ensureContact($contact);
     if (!$contactId) {
-        habenNotifyAdmin('Rechnung fehlgeschlagen', $context . ': Kontakt in Haben konnte nicht angelegt werden (Mollie ' . $molliePaymentId . ').');
+        habenNotifyAdmin('Rechnung fehlgeschlagen', $context . ': Kontakt in Haben konnte nicht angelegt werden (Stripe ' . $paymentRef . ').');
         return ['success' => false, 'error' => 'Kein Kontakt in Haben', 'receipt_link' => null];
     }
     $result = haben()->createInvoice(array_merge([
         'contact_id'  => $contactId,
-        'external_id' => 'mollie-' . $molliePaymentId,
-        'paid_via'    => 'Mollie',
+        'external_id' => HabenService::PAID_PREFIX . $paymentRef,
+        'paid_via'    => 'Stripe',
         'paid_on'     => $paidOn ?: date('Y-m-d'),
     ], $invoice));
-    habenHandleInvoiceResult($result, $context . ' (Mollie ' . $molliePaymentId . ')');
+    habenHandleInvoiceResult($result, $context . ' (Stripe ' . $paymentRef . ')');
     $result['receipt_link'] = !empty($result['finalized']) ? habenPdfLink('invoice', $result['invoice_id']) : null;
     return $result;
 }
@@ -243,4 +244,11 @@ function habenPayableInvoice(string $invoiceId, $userId): array
         return $deny('Ungültiger Betrag', 'Der Rechnungsbetrag ist ungültig.');
     }
     return ['ok' => true, 'invoice' => $invoice, 'amount' => $amount, 'error' => null];
+}
+
+/** Ist ein Fehlschlag von Haben vorübergehend (Netz, Server), sodass sich ein späterer Versuch lohnt? */
+function habenTransientFailure(array $result): bool
+{
+    $status = (int) ($result['status'] ?? 0);
+    return ($result['code'] ?? '') === 'network' || $status >= 500 || $status === 429;
 }

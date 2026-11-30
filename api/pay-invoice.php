@@ -1,7 +1,7 @@
 <?php
 /**
  * Invoice Payment API Endpoint
- * Initiates a Mollie payment for an invoice from the accounting system (Haben)
+ * Initiates a Stripe Checkout payment for an invoice from the accounting system (Haben)
  */
 
 // Enable error reporting for debugging
@@ -93,10 +93,9 @@ if (!$invoiceId) {
     showPaymentError('Fehlende Rechnung', 'Keine Rechnungs-ID angegeben.');
 }
 
-// Check Mollie API key
-$mollieApiKey = defined('MOLLIE_API_KEY') ? MOLLIE_API_KEY : '';
-if (empty($mollieApiKey)) {
-    error_log('Mollie API key not configured');
+require_once __DIR__ . '/../includes/payment-handlers.php';
+if (!stripeConfigured()) {
+    error_log('Stripe not configured');
     showPaymentError('Zahlungssystem nicht verfügbar', 'Das Zahlungssystem ist derzeit nicht konfiguriert.');
 }
 
@@ -107,77 +106,18 @@ try {
         showPaymentError($payable['error'][0], $payable['error'][1]);
     }
 
-    $totalAmount   = $payable['amount'];
-    $invoiceNumber = $payable['invoice']['number'] ?? $invoiceId;
-    $invoiceTitle  = $payable['invoice']['title'] ?? 'Rechnung';
-
-    // Create Mollie payment
-    $amount = number_format($totalAmount, 2, '.', '');
-    $description = 'Rechnung ' . $invoiceNumber . ' - ' . $invoiceTitle;
-
-    $paymentData = [
-        'amount' => [
-            'currency' => 'EUR',
-            'value' => $amount
-        ],
-        'description' => $description,
-        'redirectUrl' => SITE_URL . '/dashboard/invoices?payment=success&invoice=' . urlencode($invoiceNumber),
-        'webhookUrl' => SITE_URL . '/api/webhook/mollie.php',
-        'metadata' => [
-            'haben_invoice_id' => $invoiceId,
-            'invoice_number' => $invoiceNumber,
-            'user_id' => $_SESSION['user_id'],
-            'type' => 'haben_invoice_payment'
-        ]
-    ];
-
-    error_log('Creating Mollie payment: ' . json_encode($paymentData));
-
-    // Make Mollie API request
-    $ch = curl_init('https://api.mollie.com/v2/payments');
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($paymentData));
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        'Authorization: Bearer ' . $mollieApiKey,
-        'Content-Type: application/json'
-    ]);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlError = curl_error($ch);
-    curl_close($ch);
-
-    if ($curlError) {
-        error_log('Mollie cURL error: ' . $curlError);
-        showPaymentError('Verbindungsfehler', 'Verbindung zum Zahlungsanbieter fehlgeschlagen.', $curlError);
+    $checkout = paymentCheckoutForHabenInvoice($payable, $_SESSION['user_id']);
+    if (!$checkout['success']) {
+        showPaymentError('Zahlung fehlgeschlagen', 'Die Zahlung konnte nicht gestartet werden.', $checkout['error'] ?? '');
     }
-
-    if ($httpCode !== 201) {
-        error_log('Mollie payment creation failed (HTTP ' . $httpCode . '): ' . $response);
-        $errorData = json_decode($response, true);
-        $errorMessage = $errorData['detail'] ?? $errorData['title'] ?? 'Unbekannter Fehler';
-        showPaymentError('Zahlung fehlgeschlagen', $errorMessage, "HTTP $httpCode: $response");
-    }
-
-    $molliePayment = json_decode($response, true);
-
-    if (!isset($molliePayment['_links']['checkout']['href'])) {
-        error_log('Mollie checkout URL not found in response: ' . $response);
-        showPaymentError('Zahlung fehlgeschlagen', 'Keine Checkout-URL erhalten.', $response);
-    }
-
-    error_log("Mollie payment created for invoice $invoiceNumber: " . $molliePayment['id']);
-
-    $checkoutUrl = $molliePayment['_links']['checkout']['href'];
+    $checkoutUrl = $checkout['url'];
 
     // For AJAX requests, return JSON with checkout URL
     if ($isAjax) {
         sendJsonSuccess($checkoutUrl);
     }
 
-    // Redirect to Mollie checkout (for non-AJAX requests)
+    // Redirect to Stripe Checkout (for non-AJAX requests)
     header('Location: ' . $checkoutUrl);
     exit;
 

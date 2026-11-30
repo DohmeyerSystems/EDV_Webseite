@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user = $db->fetch("SELECT * FROM users WHERE id = ?", [$userId]);
 
         try {
-            require_once __DIR__ . '/../../includes/mollie.php';
+            require_once __DIR__ . '/../../includes/subscriptions.php';
 
             // Auto-migrate table
             $pdo = $db->getConnection();
@@ -97,8 +97,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 plesk_password      VARCHAR(255) NULL,
                 plesk_ftp_login     VARCHAR(100) NULL,
                 plesk_ftp_password  VARCHAR(255) NULL,
-                mollie_payment_id   VARCHAR(100) NULL,
-                mollie_mandate_id   VARCHAR(100) NULL,
+                stripe_customer_id  VARCHAR(64) NULL,
+                stripe_subscription_id VARCHAR(64) NULL,
+                current_period_start DATE NULL,
+                current_period_end  DATE NULL,
+                legacy_link_sent_at DATETIME NULL,
                 next_billing_date   DATE NULL,
                 cancelled_at        DATETIME NULL,
                 created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -109,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 id                  INT AUTO_INCREMENT PRIMARY KEY,
                 subscription_id     INT NOT NULL,
                 user_id             VARCHAR(50) NOT NULL,
-                mollie_payment_id   VARCHAR(100) NOT NULL,
+                stripe_invoice_id   VARCHAR(64) NULL,
                 amount              DECIMAL(10,2) NOT NULL,
                 status              VARCHAR(50) NOT NULL DEFAULT 'pending',
                 lexware_invoice_id  VARCHAR(255) NULL,
@@ -127,63 +130,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
             $subscriptionId = $db->lastInsertId();
 
-            // Mollie customer
-            $mollieService  = new MollieService();
-            $customerName   = trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? ''));
-            if (empty($user['mollie_customer_id'])) {
-                $mc = $mollieService->createCustomer($user['email'], $customerName);
-                if ($mc && isset($mc['id'])) {
-                    $db->execute("UPDATE users SET mollie_customer_id = ? WHERE id = ?", [$mc['id'], $userId]);
-                    $user['mollie_customer_id'] = $mc['id'];
-                }
-            }
-
-            $paymentData = [
-                'amount'      => ['currency' => 'EUR', 'value' => number_format($pkg['price'], 2, '.', '')],
-                'description' => 'Webspace ' . $pkg['name'] . ' – ' . $domain,
-                'redirectUrl' => SITE_URL . '/dashboard/webspaces?payment=success&sub=' . $subscriptionId,
-                'webhookUrl'  => SITE_URL . '/api/webhook/webspace-payment.php',
-                'metadata'    => [
-                    'type'            => 'webspace_subscription',
-                    'subscription_id' => $subscriptionId,
-                    'user_id'         => $userId,
-                    'package'         => $packageSlug,
-                    'domain'          => $domain,
-                ],
-                'customerId'   => $user['mollie_customer_id'],
-                'sequenceType' => 'first',
-            ];
-
-            try {
-                $payment = $mollieService->createPayment($paymentData);
-            } catch (Exception $me) {
-                if (strpos($me->getMessage(), 'wrong mode') !== false) {
-                    $mc = $mollieService->createCustomer($user['email'], $customerName);
-                    if ($mc && isset($mc['id'])) {
-                        $db->execute("UPDATE users SET mollie_customer_id = ? WHERE id = ?", [$mc['id'], $userId]);
-                        $paymentData['customerId'] = $mc['id'];
-                        $payment = $mollieService->createPayment($paymentData);
-                    } else {
-                        throw $me;
-                    }
-                } else {
-                    throw $me;
-                }
-            }
-
-            if ($payment && isset($payment['_links']['checkout']['href'])) {
-                $db->execute(
-                    "INSERT INTO webspace_payments (subscription_id, user_id, mollie_payment_id, amount)
-                     VALUES (?, ?, ?, ?)",
-                    [$subscriptionId, $userId, $payment['id'], $pkg['price']]
-                );
-                $db->execute("UPDATE webspace_subscriptions SET mollie_payment_id = ? WHERE id = ?",
-                    [$payment['id'], $subscriptionId]);
-                header('Location: ' . $payment['_links']['checkout']['href']);
+            // Abo über Stripe Billing: Checkout, danach bucht Stripe monatlich ab
+            $checkout = subscriptionStartCheckout('webspace', (int) $subscriptionId);
+            if ($checkout['success']) {
+                header('Location: ' . $checkout['url']);
                 exit;
-            } else {
-                $error = 'Fehler beim Erstellen der Zahlung. Bitte versuche es erneut.';
             }
+            error_log('[Webspace Order] Stripe checkout failed: ' . $checkout['error']);
+            $error = 'Fehler beim Erstellen der Zahlung. Bitte versuche es erneut.';
         } catch (Exception $e) {
             error_log('[Webspace Order] ' . $e->getMessage());
             $error = 'Ein Fehler ist aufgetreten: ' . $e->getMessage();
@@ -354,7 +308,7 @@ ob_start();
                         class="w-full py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-bold rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg text-lg">
                     <i class="fas fa-shopping-cart mr-2"></i>Jetzt bestellen & bezahlen
                 </button>
-                <p class="text-center text-sm text-gray-500 mt-3"><i class="fas fa-lock mr-1"></i>Sichere Zahlung über Mollie</p>
+                <p class="text-center text-sm text-gray-500 mt-3"><i class="fas fa-lock mr-1"></i>Sichere Zahlung über Stripe</p>
             </div>
         </form>
     </div>

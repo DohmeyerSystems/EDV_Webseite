@@ -596,8 +596,8 @@ return [
         // Page meta
         'page_title_invoice' => 'Pay Invoice - Dohmeyer Systems',
         'page_title_order' => 'Checkout - Dohmeyer Systems',
-        'page_description_invoice' => 'Pay your invoice securely with Mollie.',
-        'page_description_order' => 'Complete your order and pay securely with Mollie.',
+        'page_description_invoice' => 'Pay your invoice securely with Stripe.',
+        'page_description_order' => 'Complete your order and pay securely with Stripe.',
 
         // Hero
         'invoice_title' => 'Pay Invoice',
@@ -712,9 +712,9 @@ return [
         'page_description' => 'Payment confirmation for your order at Dohmeyer Systems.',
         'title' => 'Payment Confirmation',
         'error_order_not_found' => 'Order not found',
-        'error_api_not_configured' => 'Mollie API key is not configured.',
+        'error_api_not_configured' => 'The payment system (Stripe) is not configured.',
         'success_paid' => 'Payment successful! Your invoice has been automatically created.',
-        'success_paid_mollie' => 'Payment successful! Your order has been confirmed and registered with Mollie.',
+        'success_paid_order' => 'Payment successful! Your order has been confirmed.',
         'success_paid_simple' => 'Payment successful! Your order has been confirmed.',
         'error_failed' => 'Payment failed or cancelled.',
         'error_cancelled' => 'Order has been cancelled or expired.',
@@ -870,6 +870,8 @@ return [
         'error_loading' => 'Error loading invoices:',
         'error_unknown' => 'Unknown error',
         'error_lexware' => 'Error loading invoices from the accounting system:',
+        'manage_payment_methods' => 'Manage payment methods and subscriptions (Stripe)',
+        'portal_error' => 'The Stripe customer portal is currently unavailable. Please try again later.',
         'error_no_contact' => 'There are no invoices for your account yet.',
         'error_api_not_configured' => 'The accounting system is currently unavailable. Invoices for subscriptions and licenses are still shown.',
     ],

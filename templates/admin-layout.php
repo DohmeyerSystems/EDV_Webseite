@@ -198,8 +198,8 @@
         <a href="/admin/services" class="nav-item <?= adminNavActive('/admin/services') ?>">
             <i class="icon fas fa-th-large"></i> Service-Verwaltung
         </a>
-        <a href="/admin/mollie-monitor" class="nav-item <?= adminNavActive('/admin/mollie-monitor') ?>">
-            <i class="icon fas fa-credit-card"></i> Mollie Monitor
+        <a href="/admin/stripe-monitor" class="nav-item <?= adminNavActive('/admin/stripe-monitor') ?>">
+            <i class="icon fas fa-credit-card"></i> Stripe Monitor
         </a>
 
         <!-- Navigation -->

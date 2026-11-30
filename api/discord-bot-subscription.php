@@ -13,6 +13,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/subscriptions.php';
 
 // Check authentication
 if (!isLoggedIn()) {
@@ -86,6 +87,18 @@ try {
 
             $cancelReason = $input['reason'] ?? 'Vom Kunden gekündigt';
 
+            // Stripe-Abo zum Ende der bezahlten Periode kündigen; der Server läuft bis dahin weiter
+            $stripeSub = $db->query("SELECT stripe_subscription_id FROM discord_bot_subscriptions WHERE id = ?",
+                [$server['subscription_id']])->fetchColumn();
+            if ($stripeSub) {
+                $cancelled = stripe()->updateSubscription($stripeSub, ['cancel_at_period_end' => true]);
+                if (!$cancelled['success']) {
+                    http_response_code(502);
+                    echo json_encode(['success' => false, 'error' => 'Kündigung bei Stripe fehlgeschlagen: ' . $cancelled['error']]);
+                    exit;
+                }
+            }
+
             // Update subscription status
             $db->query("
                 UPDATE discord_bot_subscriptions
@@ -118,7 +131,7 @@ try {
             // Get server with subscription and plan details
             $server = $db->query("
                 SELECT dbs.*, dbsub.id as subscription_id, dbsub.status as subscription_status,
-                       dbsub.mollie_mandate_id, dbsub.next_billing_date,
+                       dbsub.stripe_subscription_id, dbsub.next_billing_date,
                        dbp.name as plan_name, dbp.monthly_price,
                        dbp.ram_mb, dbp.cpu_percent
                 FROM discord_bot_servers dbs
@@ -139,87 +152,32 @@ try {
                 exit;
             }
 
-            // Get user's Mollie customer ID
-            $user = $db->query("SELECT * FROM users WHERE id = ?", [$userId])->fetch(PDO::FETCH_ASSOC);
-
-            // Create Mollie payment for renewal
-            require_once __DIR__ . '/../includes/mollie.php';
-            $mollieService = new MollieService();
-
-            // Ensure customer has Mollie ID
-            $customerName = trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? ''));
-            if (empty($user['mollie_customer_id'])) {
-                $mollieCustomer = $mollieService->createCustomer($user['email'], $customerName);
-                if ($mollieCustomer && isset($mollieCustomer['id'])) {
-                    $db->query("UPDATE users SET mollie_customer_id = ? WHERE id = ?", [$mollieCustomer['id'], $userId]);
-                    $user['mollie_customer_id'] = $mollieCustomer['id'];
-                }
-            }
-
-            // Create payment data
-            $paymentData = [
-                'amount' => [
-                    'currency' => 'EUR',
-                    'value' => number_format($server['monthly_price'], 2, '.', '')
-                ],
-                'description' => 'Discord Bot Hosting Verlängerung: ' . $server['plan_name'] . ' - ' . $server['name'],
-                'redirectUrl' => SITE_URL . '/dashboard/discord-bots/manage?id=' . $serverId . '&payment=success',
-                'webhookUrl' => SITE_URL . '/api/webhook/discord-bot-payment.php',
-                'metadata' => [
-                    'type' => 'discord_bot_subscription',
-                    'subscription_id' => $server['subscription_id'],
-                    'server_id' => $serverId,
-                    'user_id' => $userId,
-                    'plan_id' => $server['plan_id'],
-                    'is_renewal' => true
-                ],
-                'customerId' => $user['mollie_customer_id']
-            ];
-
-            // Use recurring if mandate exists, otherwise first payment
-            if (!empty($server['mollie_mandate_id'])) {
-                $paymentData['sequenceType'] = 'recurring';
-                $paymentData['mandateId'] = $server['mollie_mandate_id'];
-            } else {
-                $paymentData['sequenceType'] = 'first';
-            }
-
-            try {
-                $payment = $mollieService->createPayment($paymentData);
-            } catch (Exception $mollieEx) {
-                // If mandate issue, try with first payment type
-                if (strpos($mollieEx->getMessage(), 'mandate') !== false ||
-                    strpos($mollieEx->getMessage(), 'wrong mode') !== false) {
-                    unset($paymentData['mandateId']);
-                    $paymentData['sequenceType'] = 'first';
-
-                    // Create new customer if needed
-                    $mollieCustomer = $mollieService->createCustomer($user['email'], $customerName);
-                    if ($mollieCustomer && isset($mollieCustomer['id'])) {
-                        $db->query("UPDATE users SET mollie_customer_id = ? WHERE id = ?", [$mollieCustomer['id'], $userId]);
-                        $paymentData['customerId'] = $mollieCustomer['id'];
+            // Läuft das Stripe-Abo noch und ist nur gekündigt, die Kündigung zurücknehmen
+            $stripeSub = $db->query("SELECT stripe_subscription_id FROM discord_bot_subscriptions WHERE id = ?",
+                [$server['subscription_id']])->fetchColumn();
+            if ($stripeSub) {
+                $current = stripe()->retrieveSubscription($stripeSub);
+                if ($current['success'] && in_array($current['data']['status'] ?? '', ['active', 'trialing', 'past_due'], true)) {
+                    if (!empty($current['data']['cancel_at_period_end'])) {
+                        $resumed = stripe()->updateSubscription($stripeSub, ['cancel_at_period_end' => false]);
+                        if (!$resumed['success']) {
+                            echo json_encode(['success' => false, 'error' => 'Fehler bei Stripe: ' . $resumed['error']]);
+                            break;
+                        }
                     }
-
-                    $payment = $mollieService->createPayment($paymentData);
-                } else {
-                    throw $mollieEx;
+                    $db->query("UPDATE discord_bot_subscriptions SET status = 'active', cancelled_at = NULL, cancel_reason = NULL WHERE id = ?",
+                        [$server['subscription_id']]);
+                    echo json_encode(['success' => true, 'message' => 'Dein Abo läuft weiter und verlängert sich automatisch.']);
+                    break;
                 }
             }
 
-            if ($payment && isset($payment['_links']['checkout']['href'])) {
-                // Save payment record
-                $db->query("
-                    INSERT INTO discord_bot_payments
-                    (subscription_id, user_id, mollie_payment_id, amount, status, created_at)
-                    VALUES (?, ?, ?, ?, 'pending', NOW())
-                ", [$server['subscription_id'], $userId, $payment['id'], $server['monthly_price']]);
-
-                echo json_encode([
-                    'success' => true,
-                    'checkout_url' => $payment['_links']['checkout']['href']
-                ]);
+            // Sonst neues Stripe-Abo (Altabo aus der Mollie-Zeit oder abgelaufen)
+            $checkout = subscriptionStartCheckout('discord_bot', (int) $server['subscription_id']);
+            if ($checkout['success']) {
+                echo json_encode(['success' => true, 'checkout_url' => $checkout['url']]);
             } else {
-                echo json_encode(['success' => false, 'error' => 'Fehler beim Erstellen der Zahlung']);
+                echo json_encode(['success' => false, 'error' => 'Fehler beim Erstellen der Zahlung: ' . $checkout['error']]);
             }
             break;
 
@@ -241,7 +199,7 @@ try {
             $server = $db->query("
                 SELECT dbs.*, dbp.monthly_price as current_price, dbp.name as current_plan_name,
                        dbsub.id as subscription_id, dbsub.status as subscription_status,
-                       dbsub.current_period_start, dbsub.next_billing_date, dbsub.mollie_mandate_id
+                       dbsub.current_period_start, dbsub.next_billing_date, dbsub.stripe_subscription_id
                 FROM discord_bot_servers dbs
                 JOIN discord_bot_plans dbp ON dbs.plan_id = dbp.id
                 LEFT JOIN discord_bot_subscriptions dbsub ON dbs.subscription_id = dbsub.id
@@ -272,130 +230,41 @@ try {
                 exit;
             }
 
-            // Calculate prorated amount
-            $proratedAmount = 0;
-            if ($server['next_billing_date'] && $server['current_period_start']) {
-                $now = new DateTime();
-                $periodStart = new DateTime($server['current_period_start']);
-                $nextBilling = new DateTime($server['next_billing_date']);
+            // Ohne Stripe-Abo (Altabo aus der Mollie-Zeit) erst verlängern, dann wechseln
+            if (empty($server['stripe_subscription_id'])) {
+                http_response_code(409);
+                echo json_encode(['success' => false, 'error' => 'Bitte verlängere dein Abo zuerst über Stripe („Verlängern“); danach ist das Upgrade sofort möglich.']);
+                break;
+            }
 
-                $totalDays = $periodStart->diff($nextBilling)->days;
-                $remainingDays = $now->diff($nextBilling)->days;
-
-                if ($totalDays > 0 && $remainingDays > 0) {
-                    // Credit for unused time on current plan
-                    $unusedCredit = ($server['current_price'] / $totalDays) * $remainingDays;
-                    // Cost for remaining time on new plan
-                    $newCost = ($newPlan['monthly_price'] / $totalDays) * $remainingDays;
-                    // Prorated amount to pay now
-                    $proratedAmount = max(0, $newCost - $unusedCredit);
-                }
+            // Stripe bucht den Unterschied für die restliche Periode sofort anteilig ab (Rechnung in Haben über invoice.paid)
+            $changed = subscriptionChangePrice($server['stripe_subscription_id'], (float) $newPlan['monthly_price'], 'always_invoice',
+                'upgrade-' . $server['subscription_id'] . '-' . $newPlanId . '-' . date('YmdH'));
+            if (!$changed['success']) {
+                http_response_code(502);
+                echo json_encode(['success' => false, 'error' => 'Planwechsel bei Stripe fehlgeschlagen: ' . $changed['error']]);
+                break;
             }
 
             // Update server plan immediately
-            $db->query("UPDATE discord_bot_servers SET plan_id = ? WHERE id = ?", [$newPlanId, $serverId]);
+            $db->query("UPDATE discord_bot_servers SET plan_id = ?, pending_plan_id = NULL, plan_change_at = NULL WHERE id = ?", [$newPlanId, $serverId]);
 
-            // Update Pterodactyl server resources if needed
             require_once __DIR__ . '/../includes/PterodactylService.php';
             $pterodactyl = new PterodactylService($db->getConnection());
-
             if ($pterodactyl->isConfigured() && $server['pterodactyl_server_id']) {
                 try {
-                    $pterodactyl->updateServerResources(
-                        $server['pterodactyl_server_id'],
-                        $newPlan['ram_mb'],
-                        $newPlan['cpu_percent'],
-                        $newPlan['disk_mb']
-                    );
+                    $pterodactyl->updateServerResources($server['pterodactyl_server_id'], $newPlan['ram_mb'], $newPlan['cpu_percent'], $newPlan['disk_mb']);
                 } catch (Exception $e) {
                     error_log("Failed to update Pterodactyl resources: " . $e->getMessage());
                 }
             }
 
-            // Update subscription next billing amount
-            if ($server['subscription_id']) {
-                $db->query("
-                    UPDATE discord_bot_subscriptions
-                    SET monthly_amount = ?
-                    WHERE id = ?
-                ", [$newPlan['monthly_price'], $server['subscription_id']]);
-            }
+            $db->query("UPDATE discord_bot_subscriptions SET monthly_amount = ? WHERE id = ?", [$newPlan['monthly_price'], $server['subscription_id']]);
 
-            // If prorated amount > 0, create payment
-            if ($proratedAmount > 0.01) {
-                $user = $db->query("SELECT * FROM users WHERE id = ?", [$userId])->fetch(PDO::FETCH_ASSOC);
-
-                require_once __DIR__ . '/../includes/mollie.php';
-                $mollieService = new MollieService();
-
-                // Ensure customer exists
-                $customerName = trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? ''));
-                if (empty($user['mollie_customer_id'])) {
-                    $mollieCustomer = $mollieService->createCustomer($user['email'], $customerName);
-                    if ($mollieCustomer && isset($mollieCustomer['id'])) {
-                        $db->query("UPDATE users SET mollie_customer_id = ? WHERE id = ?", [$mollieCustomer['id'], $userId]);
-                        $user['mollie_customer_id'] = $mollieCustomer['id'];
-                    }
-                }
-
-                // Create payment
-                $paymentData = [
-                    'amount' => [
-                        'currency' => 'EUR',
-                        'value' => number_format($proratedAmount, 2, '.', '')
-                    ],
-                    'description' => 'Discord Bot Plan Upgrade: ' . $server['current_plan_name'] . ' → ' . $newPlan['name'],
-                    'redirectUrl' => SITE_URL . '/dashboard/discord-bots/manage?id=' . $serverId . '&upgrade=success',
-                    'webhookUrl' => SITE_URL . '/api/webhook/discord-bot-payment.php',
-                    'metadata' => [
-                        'type' => 'discord_bot_upgrade',
-                        'subscription_id' => $server['subscription_id'],
-                        'server_id' => $serverId,
-                        'user_id' => $userId,
-                        'old_plan_id' => $server['plan_id'],
-                        'new_plan_id' => $newPlanId,
-                        'prorated' => true
-                    ],
-                    'customerId' => $user['mollie_customer_id'],
-                    'sequenceType' => 'oneoff'
-                ];
-
-                try {
-                    $payment = $mollieService->createPayment($paymentData);
-
-                    if ($payment && isset($payment['_links']['checkout']['href'])) {
-                        // Save payment record
-                        $db->query("
-                            INSERT INTO discord_bot_payments
-                            (subscription_id, user_id, mollie_payment_id, amount, status, created_at, description)
-                            VALUES (?, ?, ?, ?, 'pending', NOW(), ?)
-                        ", [
-                            $server['subscription_id'],
-                            $userId,
-                            $payment['id'],
-                            $proratedAmount,
-                            'Plan Upgrade (anteilig)'
-                        ]);
-
-                        echo json_encode([
-                            'success' => true,
-                            'checkout_url' => $payment['_links']['checkout']['href'],
-                            'prorated_amount' => $proratedAmount
-                        ]);
-                    } else {
-                        echo json_encode(['success' => false, 'error' => 'Fehler beim Erstellen der Zahlung']);
-                    }
-                } catch (Exception $mollieEx) {
-                    error_log("Mollie payment error: " . $mollieEx->getMessage());
-                    echo json_encode(['success' => false, 'error' => 'Fehler bei der Zahlungsabwicklung']);
-                }
-            } else {
-                // No payment needed
-                echo json_encode([
-                    'success' => true,
-                    'message' => 'Plan erfolgreich upgegradet!'
-                ]);
-            }
+            echo json_encode([
+                'success' => true,
+                'message' => 'Plan erfolgreich upgegradet! Der anteilige Betrag wird über deine hinterlegte Zahlungsmethode abgebucht.'
+            ]);
             break;
 
         case 'downgrade':
@@ -415,7 +284,7 @@ try {
             // Get server with current plan
             $server = $db->query("
                 SELECT dbs.*, dbp.monthly_price as current_price, dbp.name as current_plan_name,
-                       dbsub.id as subscription_id, dbsub.next_billing_date
+                       dbsub.id as subscription_id, dbsub.next_billing_date, dbsub.stripe_subscription_id
                 FROM discord_bot_servers dbs
                 JOIN discord_bot_plans dbp ON dbs.plan_id = dbp.id
                 LEFT JOIN discord_bot_subscriptions dbsub ON dbs.subscription_id = dbsub.id
@@ -444,6 +313,16 @@ try {
                 http_response_code(400);
                 echo json_encode(['success' => false, 'error' => 'Dieser Plan ist kein Downgrade. Nutze Upgrade stattdessen.']);
                 exit;
+            }
+
+            // Stripe berechnet ab der nächsten Periode den neuen Preis (keine Erstattung für die laufende)
+            if (!empty($server['stripe_subscription_id'])) {
+                $changed = subscriptionChangePrice($server['stripe_subscription_id'], (float) $newPlan['monthly_price'], 'none');
+                if (!$changed['success']) {
+                    http_response_code(502);
+                    echo json_encode(['success' => false, 'error' => 'Planwechsel bei Stripe fehlgeschlagen: ' . $changed['error']]);
+                    break;
+                }
             }
 
             // Schedule downgrade for next billing period

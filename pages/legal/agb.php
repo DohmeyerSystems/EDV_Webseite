@@ -135,18 +135,19 @@ ob_start();
             </div>
         </div>
 
-        <!-- § 5 Zahlungsabwicklung über Mollie -->
+        <!-- § 5 Zahlungsabwicklung über Stripe -->
         <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-8 mb-6">
             <div class="flex items-center gap-3 mb-4">
                 <div class="w-10 h-10 bg-gradient-to-br from-red-500 to-red-700 rounded-lg flex items-center justify-center flex-shrink-0">
                     <span class="text-white font-bold text-sm">§5</span>
                 </div>
-                <h3 class="text-xl font-bold text-gray-900">Zahlungsabwicklung über Mollie</h3>
+                <h3 class="text-xl font-bold text-gray-900">Zahlungsabwicklung über Stripe</h3>
             </div>
             <div class="space-y-3 text-gray-700 text-sm leading-relaxed pl-13">
-                <p><strong>(1)</strong> Die Zahlungsabwicklung erfolgt über den Zahlungsdienstleister Mollie B.V. ("Mollie") unter Nutzung der im Checkout angebotenen Zahlungsarten.</p>
+                <p><strong>(1)</strong> Die Zahlungsabwicklung erfolgt über den Zahlungsdienstleister Stripe Payments Europe, Ltd. ("Stripe") unter Nutzung der im Checkout angebotenen Zahlungsarten.</p>
                 <p><strong>(2)</strong> Der Kaufpreis ist unmittelbar mit Vertragsschluss fällig, sofern im Checkout nichts Abweichendes angegeben ist.</p>
                 <p><strong>(3)</strong> Der Anbieter behält sich vor, digitale Inhalte erst nach erfolgreicher Zahlungsbestätigung bereitzustellen.</p>
+                <p><strong>(4)</strong> Bei Abonnements (z. B. Hosting, Lizenzen) wird das monatliche Entgelt jeweils zu Beginn eines Abrechnungszeitraums über das im Checkout hinterlegte Zahlungsmittel eingezogen. Der Kunde kann das Zahlungsmittel jederzeit im Kundenportal ändern.</p>
             </div>
         </div>
 

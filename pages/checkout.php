@@ -56,88 +56,21 @@ if ($isInvoiceCheckout) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
     try {
+        require_once __DIR__ . '/../includes/payment-handlers.php';
+        if (!stripeConfigured()) {
+            throw new Exception('Zahlungssystem nicht konfiguriert');
+        }
+
         if ($isInvoiceCheckout) {
-            // Rechnung aus Haben über Mollie bezahlen
+            // Rechnung aus Haben über Stripe bezahlen
             if (!$invoice) {
                 throw new Exception('Rechnungsdaten unvollständig');
             }
-
-            $mollieApiKey = defined('MOLLIE_API_KEY') ? MOLLIE_API_KEY : '';
-            if (empty($mollieApiKey)) {
-                throw new Exception('Zahlungssystem nicht konfiguriert');
+            $checkout = paymentCheckoutForHabenInvoice($payable, $_SESSION['user_id']);
+            if (!$checkout['success']) {
+                throw new Exception($checkout['error'] ?? 'Zahlung konnte nicht gestartet werden');
             }
-
-            $amount = number_format($invoice['total_amount'], 2, '.', '');
-            $description = 'Rechnung ' . $invoice['invoice_number'] . ' - ' . $invoice['title'];
-
-            $paymentData = [
-                'amount' => [
-                    'currency' => 'EUR',
-                    'value' => $amount
-                ],
-                'description' => $description,
-                'redirectUrl' => SITE_URL . '/payment/invoice-success?invoice=' . urlencode($invoice['id']) . '&invoice_number=' . urlencode($invoice['invoice_number']),
-                'webhookUrl' => SITE_URL . '/api/webhook/mollie.php',
-                'metadata' => [
-                    'haben_invoice_id' => $invoice['id'],
-                    'invoice_number' => $invoice['invoice_number'],
-                    'user_id' => $_SESSION['user_id'],
-                    'type' => 'haben_invoice_payment'
-                ]
-            ];
-
-            // Debug: Log payment data
-            error_log("Creating Mollie payment for invoice {$invoice['invoice_number']}");
-            error_log("Payment data: " . json_encode($paymentData));
-
-            // Create Mollie payment
-            $ch = curl_init('https://api.mollie.com/v2/payments');
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($paymentData));
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Authorization: Bearer ' . $mollieApiKey,
-                'Content-Type: application/json'
-            ]);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $curlError = curl_error($ch);
-            curl_close($ch);
-
-            // Debug: Log response
-            error_log("Mollie API response (HTTP $httpCode): " . substr($response, 0, 500));
-
-            if ($curlError) {
-                error_log("Mollie cURL error: $curlError");
-                throw new Exception('Verbindung zum Zahlungsanbieter fehlgeschlagen: ' . $curlError);
-            }
-
-            if ($httpCode !== 201) {
-                $errorData = json_decode($response, true);
-                $errorMessage = $errorData['detail'] ?? $errorData['title'] ?? 'Zahlung fehlgeschlagen';
-                error_log("Mollie payment creation failed: $errorMessage (HTTP $httpCode)");
-                throw new Exception($errorMessage);
-            }
-
-            $molliePayment = json_decode($response, true);
-
-            if (!isset($molliePayment['_links']['checkout']['href'])) {
-                error_log("Mollie response missing checkout URL: " . $response);
-                throw new Exception('Keine Checkout-URL erhalten');
-            }
-
-            $checkoutUrl = $molliePayment['_links']['checkout']['href'];
-            $molliePaymentId = $molliePayment['id'];
-            error_log("Mollie payment created for invoice {$invoice['invoice_number']}: {$molliePaymentId} - Redirecting to: $checkoutUrl");
-
-            // Store the Mollie payment ID in the order so we can check status later
-            $stmt = $db->prepare("UPDATE orders SET mollie_payment_id = ?, updated_at = NOW() WHERE haben_invoice_id = ?");
-            $stmt->execute([$molliePaymentId, $invoice['id']]);
-
-            // Redirect to Mollie checkout
-            header('Location: ' . $checkoutUrl);
+            header('Location: ' . $checkout['url']);
             exit;
 
         } else {
@@ -147,58 +80,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
             }
 
             $db = getDB();
-
-            // Check if order already has a mollie_payment_id
-            $existingOrder = $db->fetch("SELECT mollie_payment_id FROM orders WHERE order_id = ?", [$orderId]);
-
-            if ($existingOrder && !empty($existingOrder['mollie_payment_id'])) {
-                require_once __DIR__ . '/../includes/mollie.php';
-                $mollieService = new MollieService();
-
-                try {
-                    $mollieOrder = $mollieService->getOrder($existingOrder['mollie_payment_id']);
-
-                    if ($mollieOrder &&
-                        in_array($mollieOrder['status'], ['created', 'pending']) &&
-                        isset($mollieOrder['_links']['checkout']['href'])) {
-                        header('Location: ' . $mollieOrder['_links']['checkout']['href']);
-                        exit;
-                    }
-                } catch (Exception $e) {
-                    error_log('Existing Mollie order check failed: ' . $e->getMessage());
-                }
+            $checkout = paymentCheckoutForOrder($order);
+            if (!$checkout['success']) {
+                throw new Exception($checkout['error'] ?? 'Zahlung konnte nicht gestartet werden');
             }
-
-            require_once __DIR__ . '/../includes/mollie.php';
-            $mollieService = new MollieService();
-
-            $mollieCustomerId = null;
-            if (isLoggedIn()) {
-                $user = getCurrentUser();
-                if ($user && $user['email']) {
-                    $mollieCustomer = $mollieService->createCustomer($user['email'], $user['first_name'] . ' ' . $user['last_name']);
-                    if ($mollieCustomer) {
-                        $mollieCustomerId = $mollieCustomer['id'];
-                    }
-                }
-            }
-
-            $mollieOrder = $mollieService->createOrder([
-                'order_id' => $orderId,
-                'amount' => $order['total_amount'],
-                'service_name' => $order['project_title'] ?? 'Custom Development Service',
-                'service_category' => $order['service_category'] ?? 'development',
-                'first_name' => $order['first_name'],
-                'last_name' => $order['last_name'],
-                'email' => $order['email'],
-                'street' => $order['street'],
-                'city' => $order['city'],
-                'zip' => $order['zip'],
-                'country' => $order['country'] ?? 'DE'
-            ], $mollieCustomerId);
-
-            $stmt = $db->prepare("UPDATE orders SET mollie_payment_id = ?, status = 'pending_payment', updated_at = NOW() WHERE order_id = ?");
-            $stmt->execute([$mollieOrder['id'], $orderId]);
 
             require_once __DIR__ . '/../includes/EmailService.php';
             $emailService = new EmailService($db->getPDO());
@@ -214,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
             $userId = $order['user_id'] ?? $orderId;
             $emailService->sendOrderConfirmationEmail($userId, $order['email'], $userName, $orderDetails);
 
-            header('Location: ' . $mollieOrder['_links']['checkout']['href']);
+            header('Location: ' . $checkout['url']);
             exit;
         }
 
@@ -226,8 +111,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
 
 $pageTitle = $isInvoiceCheckout ? 'Rechnung bezahlen - Dohmeyer Systems' : 'Checkout - Dohmeyer Systems';
 $pageDescription = $isInvoiceCheckout
-    ? 'Bezahlen Sie Ihre Rechnung sicher mit Mollie.'
-    : 'Schließen Sie Ihre Bestellung ab und bezahlen Sie sicher mit Mollie.';
+    ? 'Bezahlen Sie Ihre Rechnung sicher mit Stripe.'
+    : 'Schließen Sie Ihre Bestellung ab und bezahlen Sie sicher mit Stripe.';
 
 // Determine the display amount
 $displayAmount = $isInvoiceCheckout ? ($invoice['total_amount'] ?? 0) : ($order['total_amount'] ?? 0);
@@ -366,8 +251,9 @@ ob_start();
                                 <svg class="w-4 h-4 mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                                 </svg>
-                                Sofort / Klarna
+                                Klarna
                             </div>
+                            <p class="text-xs text-gray-500 pt-1">Welche Zahlungsarten angeboten werden, zeigt die nächste Seite von Stripe.</p>
                         </div>
                     </div>
 
@@ -384,7 +270,7 @@ ob_start();
                     <div class="mt-4 text-center">
                         <p class="text-xs text-gray-500">
                             Sichere Zahlung über
-                            <a href="https://www.mollie.com" target="_blank" class="text-primary-600 hover:text-primary-500">Mollie</a>
+                            <a href="https://stripe.com/de" target="_blank" rel="noopener" class="text-primary-600 hover:text-primary-500">Stripe</a>
                         </p>
                     </div>
 
@@ -515,8 +401,9 @@ ob_start();
                                 <svg class="w-4 h-4 mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                                 </svg>
-                                Sofort / Klarna
+                                Klarna
                             </div>
+                            <p class="text-xs text-gray-500 pt-1">Welche Zahlungsarten angeboten werden, zeigt die nächste Seite von Stripe.</p>
                         </div>
                     </div>
 
@@ -530,7 +417,7 @@ ob_start();
                     <div class="mt-4 text-center">
                         <p class="text-xs text-gray-500">
                             Sichere Zahlung über
-                            <a href="https://www.mollie.com" target="_blank" class="text-primary-600 hover:text-primary-500">Mollie</a>
+                            <a href="https://stripe.com/de" target="_blank" rel="noopener" class="text-primary-600 hover:text-primary-500">Stripe</a>
                         </p>
                     </div>
 

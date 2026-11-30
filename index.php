@@ -247,10 +247,10 @@ switch($route) {
         require_once 'pages/admin/invoices.php';
         break;
         
-    case 'admin/mollie-monitor':
+    case 'admin/stripe-monitor':
         requireAuth();
         requireRole('admin');
-        require_once 'pages/admin/mollie-monitor.php';
+        require_once 'pages/admin/stripe-monitor.php';
         break;
 
     case 'admin/portfolio':
@@ -398,8 +398,6 @@ switch($route) {
             require_once 'api/invoice-pdf.php';
         } elseif (strpos($route, 'api/invoice/') === 0) {
             require_once 'api/invoice.php';
-        } elseif ($route === 'api/mollie-monitor') {
-            require_once 'api/mollie-monitor.php';
         } elseif (strpos($route, 'projekt/') === 0) {
             // Extract slug from route (projekt/{slug})
             $slug = substr($route, 8); // Remove 'projekt/' prefix

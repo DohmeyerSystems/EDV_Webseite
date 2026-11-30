@@ -596,8 +596,8 @@ return [
         // Page meta
         'page_title_invoice' => 'Rechnung bezahlen - Dohmeyer Systems',
         'page_title_order' => 'Checkout - Dohmeyer Systems',
-        'page_description_invoice' => 'Bezahlen Sie Ihre Rechnung sicher mit Mollie.',
-        'page_description_order' => 'Schließen Sie Ihre Bestellung ab und bezahlen Sie sicher mit Mollie.',
+        'page_description_invoice' => 'Bezahlen Sie Ihre Rechnung sicher mit Stripe.',
+        'page_description_order' => 'Schließen Sie Ihre Bestellung ab und bezahlen Sie sicher mit Stripe.',
 
         // Hero
         'invoice_title' => 'Rechnung bezahlen',
@@ -712,9 +712,9 @@ return [
         'page_description' => 'Zahlungsbestätigung für Ihre Bestellung bei Dohmeyer Systems.',
         'title' => 'Zahlungsbestätigung',
         'error_order_not_found' => 'Bestellung nicht gefunden',
-        'error_api_not_configured' => 'Mollie API-Schlüssel ist nicht konfiguriert.',
+        'error_api_not_configured' => 'Das Zahlungssystem (Stripe) ist nicht konfiguriert.',
         'success_paid' => 'Zahlung erfolgreich! Ihre Rechnung wurde automatisch erstellt.',
-        'success_paid_mollie' => 'Zahlung erfolgreich! Ihre Bestellung wurde bestätigt und bei Mollie registriert.',
+        'success_paid_order' => 'Zahlung erfolgreich! Ihre Bestellung wurde bestätigt.',
         'success_paid_simple' => 'Zahlung erfolgreich! Ihre Bestellung wurde bestätigt.',
         'error_failed' => 'Zahlung fehlgeschlagen oder abgebrochen.',
         'error_cancelled' => 'Bestellung wurde storniert oder ist abgelaufen.',
@@ -870,6 +870,8 @@ return [
         'error_loading' => 'Fehler beim Laden der Rechnungen:',
         'error_unknown' => 'Unbekannter Fehler',
         'error_lexware' => 'Fehler beim Laden der Rechnungen aus der Buchhaltung:',
+        'manage_payment_methods' => 'Zahlungsmethoden und Abos verwalten (Stripe)',
+        'portal_error' => 'Das Kundenportal von Stripe ist gerade nicht erreichbar. Bitte versuche es später erneut.',
         'error_no_contact' => 'Zu Ihrem Konto gibt es noch keine Rechnungen.',
         'error_api_not_configured' => 'Die Buchhaltung ist derzeit nicht erreichbar. Rechnungen aus Abos und Lizenzen werden trotzdem angezeigt.',
     ],

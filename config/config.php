@@ -50,9 +50,15 @@ define('DB_PORT', $_ENV['MYSQL_PORT'] ?? '3306');
 define('SESSION_LIFETIME', 7 * 24 * 60 * 60); // 7 days
 define('SESSION_SECRET', $_ENV['SESSION_SECRET'] ?? 'change-this-secret-key');
 
-// Mollie configuration
-define('MOLLIE_API_KEY', $_ENV['MOLLIE_API_KEY'] ?? 'live_uJsAh9Kmqm2MFb3tJcF2Mv2snsAJsx');
-define('MOLLIE_WEBHOOK_URL', SITE_URL . '/api/webhook/mollie.php');
+// Stripe (ersetzt Mollie) – siehe includes/StripeService.php und includes/payments.php
+// STRIPE_SECRET_KEY: geheimer oder eingeschränkter Schlüssel (sk_live_… / rk_live_…; zum Testen sk_test_…)
+// STRIPE_WEBHOOK_SECRET: Signatur-Geheimnis des Webhook-Endpunkts /api/webhook/stripe.php (whsec_…)
+define('STRIPE_SECRET_KEY', $_ENV['STRIPE_SECRET_KEY'] ?? '');
+define('STRIPE_WEBHOOK_SECRET', $_ENV['STRIPE_WEBHOOK_SECRET'] ?? '');
+// Nur für lokale Tests mit stripe-mock (z. B. http://localhost:12111); leer = https://api.stripe.com
+define('STRIPE_API_BASE', $_ENV['STRIPE_API_BASE'] ?? '');
+// Geheimnis für die Zahlungslinks in E-Mails (/api/stripe-pay.php); leer = vom Stripe-Schlüssel abgeleitet
+define('PAYMENT_LINK_SECRET', $_ENV['PAYMENT_LINK_SECRET'] ?? '');
 
 // Cron job secret for external HTTP calls
 define('CRON_SECRET', $_ENV['CRON_SECRET'] ?? ')@ZC{_Fj{dX96}BGU#}.RMA=Dhtn}(6~');
@@ -62,17 +68,13 @@ define('GITHUB_API_TOKEN', $_ENV['GITHUB_API_TOKEN'] ?? 'github_pat_11AJIT74Q05e
 
 // Buchhaltung „Haben“ (ersetzt Lexware Office) – siehe includes/HabenService.php
 // HABEN_API_URL: z. B. https://haben.dohmeyer-systems.de/api/v1
-// HABEN_API_TOKEN: API-Token aus Haben (Rechte: kontakte:schreiben, rechnungen:festschreiben, angebote:festschreiben, bank:importieren)
+// HABEN_API_TOKEN: API-Token aus Haben (Rechte: kontakte:schreiben, rechnungen:festschreiben, angebote:festschreiben)
 define('HABEN_API_URL', rtrim($_ENV['HABEN_API_URL'] ?? '', '/'));
 define('HABEN_API_TOKEN', $_ENV['HABEN_API_TOKEN'] ?? '');
 // Steuersatz der Positionen in Basispunkten: 0 als Kleinunternehmer (§ 19 UStG), 1900 bei 19 % USt
 define('HABEN_TAX_RATE', (int) ($_ENV['HABEN_TAX_RATE'] ?? 0));
 // Preise der Website netto oder brutto (nur relevant bei Steuersatz > 0)
 define('HABEN_PRICE_MODE', ($_ENV['HABEN_PRICE_MODE'] ?? 'netto') === 'brutto' ? 'brutto' : 'netto');
-// Mollie-Umsätze für den Bankabgleich (cron/haben-mollie-sync.php); Organisations-Token mit balances.read
-define('MOLLIE_BALANCE_TOKEN', $_ENV['MOLLIE_BALANCE_TOKEN'] ?? '');
-define('HABEN_MOLLIE_PROVIDER', $_ENV['HABEN_MOLLIE_PROVIDER'] ?? 'mollie');
-define('HABEN_MOLLIE_ACCOUNT_ID', $_ENV['HABEN_MOLLIE_ACCOUNT_ID'] ?? '');
 
 define('SKRIME_API_KEY', $_ENV['SKRIME_API_KEY'] ?? 'sKfbkxHJNOys1ul6RZrdcGRYXCHBIaKA0ZfX1FQZ5tLjm9xG29yWY6GxG2TVHtx97OkVrdqUk8IivaKxVSGEk4VJ2fnQ57rr3WwDwvBsPBaRf2ElmpDWKnl3aor2fzgQ');
 define('SKRIME_API_URL', 'https://skrime.eu/api');
