@@ -3,17 +3,15 @@
  * Tests der Haben-Anbindung (ersetzt Lexware Office).
  *
  *   php tests/haben/run.php
- *       Nur die Teile ohne Netz: Umrechnungen, Statuslogik, Mollie-Umsätze nach dem Importvertrag.
+ *       Nur die Teile ohne Netz: Umrechnungen, Statuslogik, Fehlerbehandlung.
  *
  *   HABEN_E2E_URL=http://localhost:3000/api/v1 HABEN_E2E_TOKEN=hb_… php tests/haben/run.php
  *       Zusätzlich gegen eine laufende Test-Instanz von Haben (nie gegen die echte Buchhaltung: der Test schreibt
  *       Rechnungen fest, und festgeschriebene Rechnungen lassen sich nur noch stornieren). Das Token braucht
- *       kontakte:schreiben, rechnungen:festschreiben, angebote:festschreiben und bank:importieren; für den Bankimport
- *       zusätzlich eine in Haben freigegebene Quelle HABEN_E2E_MOLLIE_ACCOUNT (Anbieter mollie).
+ *       kontakte:schreiben, rechnungen:festschreiben und angebote:festschreiben.
  */
 
 require_once __DIR__ . '/../../includes/HabenService.php';
-require_once __DIR__ . '/../../includes/haben-mollie.php';
 
 $failures = 0;
 $passed   = 0;
@@ -55,8 +53,8 @@ check('offen', HabenService::displayStatus($base) === 'open');
 check('überfällig', HabenService::displayStatus(['list_status' => 'ueberfaellig'] + $base) === 'overdue');
 check('bezahlt laut Bankabgleich', HabenService::displayStatus(['list_status' => 'bezahlt'] + $base) === 'paid');
 check('Vermerk „bereits bezahlt“ zählt als bezahlt', HabenService::displayStatus(['payment_method' => 'bereits_bezahlt'] + $base) === 'paid');
-check('in der Liste ohne Zahlungsart: Referenz mollie-… heißt bezahlt',
-    HabenService::displayStatus(['payment_method' => null, 'external_id' => 'mollie-tr_1'] + $base) === 'paid'
+check('in der Liste ohne Zahlungsart: Referenz stripe-… heißt bezahlt',
+    HabenService::displayStatus(['payment_method' => null, 'external_id' => 'stripe-in_1'] + $base) === 'paid'
     && HabenService::displayStatus(['payment_method' => null, 'external_id' => 'order-1'] + $base) === 'open');
 check('storniert', HabenService::displayStatus(['list_status' => 'storniert'] + $base) === 'cancelled');
 check('Entwurf', HabenService::displayStatus(['status' => 'draft'] + $base) === 'draft');
@@ -67,41 +65,6 @@ $failing = (new HabenService('http://haben.test/api/v1', 'hb_x', $transport))->r
 check('Fehlercode, Meldung und existingId kommen an', !$failing['success'] && $failing['code'] === 'conflict'
     && $failing['error'] === 'schon da' && $failing['errorDetails']['existingId'] === 'abc');
 check('Ohne Konfiguration kein Aufruf', (new HabenService('', ''))->request('GET', '/kontakte')['code'] === 'not_configured');
-
-echo "Mollie-Umsätze nach dem Importvertrag\n";
-$txs = [
-    ['id' => 'baltr_1', 'type' => 'payment', 'createdAt' => '2026-11-20T23:30:00+00:00',
-     'initialAmount' => ['currency' => 'EUR', 'value' => '119.00'], 'resultAmount' => ['currency' => 'EUR', 'value' => '117.21'],
-     'deductions' => ['currency' => 'EUR', 'value' => '-1.79'], 'context' => ['paymentId' => 'tr_abc']],
-    ['id' => 'baltr_2', 'type' => 'refund', 'createdAt' => '2026-11-21T10:00:00+00:00',
-     'initialAmount' => ['currency' => 'EUR', 'value' => '-19.00'], 'resultAmount' => ['currency' => 'EUR', 'value' => '-19.25'],
-     'deductions' => ['currency' => 'EUR', 'value' => '-0.25'], 'context' => ['refund' => ['paymentId' => 'tr_abc', 'refundId' => 're_1']]],
-    ['id' => 'baltr_3', 'type' => 'outgoing-transfer', 'createdAt' => '2026-11-22T06:00:00+00:00',
-     'initialAmount' => ['currency' => 'EUR', 'value' => '-97.96'], 'resultAmount' => ['currency' => 'EUR', 'value' => '-97.96'],
-     'context' => ['transferId' => 'stl_1']],
-    ['id' => 'baltr_4', 'type' => 'unbekannt-neu', 'createdAt' => '2026-11-22T07:00:00+00:00',
-     'resultAmount' => ['currency' => 'EUR', 'value' => '1.00']],
-];
-$lookup = fn(string $id) => $id === 'tr_abc' ? ['description' => 'Rechnung 2026-001 - Webspace', 'details' => ['consumerName' => 'Erika Beispiel']] : null;
-$converted = habenMollieMovements($txs, $lookup);
-$m = $converted['movements'];
-check('Zahlung: Hauptbetrag brutto, Gebühr getrennt, ergeben zusammen den Saldo',
-    count($m) === 5 && $m[0]['component'] === 'main' && $m[0]['amount'] === 11900 && $m[1]['component'] === 'fee' && $m[1]['amount'] === -179
-    && $m[0]['amount'] + $m[1]['amount'] === 11721, json_encode(array_map(fn($x) => [$x['component'], $x['kind'], $x['amount']], $m)));
-check('Buchungstag in deutscher Zeit (23:30 UTC = nächster Tag)', $m[0]['bookingDate'] === '2026-11-21');
-check('Verwendungszweck mit Rechnungsnummer, Gegenpartei aus der Zahlung',
-    str_contains($m[0]['purpose'], 'Rechnung 2026-001') && ($m[0]['counterpartyName'] ?? '') === 'Erika Beispiel');
-check('Erstattung negativ mit Bezug auf die Zahlung', $m[2]['kind'] === 'refund' && $m[2]['amount'] === -1900
-    && $m[2]['references']['relatedEventId'] === 'tr_abc');
-check('Auszahlung als payout ohne Gebühr', $m[4]['kind'] === 'payout' && $m[4]['amount'] === -9796 && $m[4]['references']['payoutId'] === 'stl_1');
-check('Unbekannter Typ landet sichtbar unter unsupported, hält den Zeitraum aber nicht offen',
-    count($converted['unsupported']) === 1 && $converted['unsupported'][0]['final'] === true);
-
-$many = array_fill(0, 2500, $m[4]);
-$batches = habenMollieBatches($many, $converted['unsupported'], 'mollie', 'org_x', '2026-11-19', '2026-11-22', '2026-11-23T06:00:00+01:00', 'f1');
-check('Höchstens 1.000 Bewegungen je Teil, letzter Teil markiert, unsupported nur dort',
-    count($batches) === 3 && count($batches[0]['movements']) === 1000 && $batches[2]['part']['last'] && !$batches[0]['part']['last']
-    && $batches[0]['unsupported'] === [] && count($batches[2]['unsupported']) === 1 && $batches[1]['idempotencyKey'] === 'f1-teil-1');
 
 // ── Gegen eine Test-Instanz ───────────────────────────────────────────────────
 
@@ -125,11 +88,11 @@ if ($url !== '' && $token !== '') {
     check('ensureContact mit unbekannter ID fällt auf die E-Mail zurück',
         $haben->ensureContact(['email' => $email], '00000000-0000-4000-8000-000000000000') === $contactId);
 
-    echo "Rechnung nach Mollie-Zahlung\n";
+    echo "Rechnung nach Stripe-Zahlung\n";
     $invoiceData = [
         'contact_id'   => $contactId,
-        'external_id'  => "mollie-tr_$run",
-        'paid_via'     => 'Mollie',
+        'external_id'  => "stripe-in_$run",
+        'paid_via'     => 'Stripe',
         'paid_on'      => date('Y-m-d'),
         'items'        => [['name' => 'Webspace Paket M – beispiel.de', 'quantity' => 1, 'unit' => 'Monat', 'price' => 4.99]],
         'service_from' => date('Y-m-d'),
@@ -145,7 +108,7 @@ if ($url !== '' && $token !== '') {
     check('lesen: 4,99 € brutto (Kleinunternehmer), bezahlt-Vermerk',
         $loaded['success'] && $loaded['invoice']['gross'] === 4.99 && HabenService::displayStatus($loaded['invoice']) === 'paid',
         json_encode($loaded['invoice'] ?? $loaded));
-    check('über die externe Referenz finden', ($haben->findInvoiceByExternalId("mollie-tr_$run")['id'] ?? null) === $invoice['invoice_id']);
+    check('über die externe Referenz finden', ($haben->findInvoiceByExternalId("stripe-in_$run")['id'] ?? null) === $invoice['invoice_id']);
     $pdf = $haben->getInvoicePdf($invoice['invoice_id']);
     check('PDF abrufen', $pdf['success'] && str_starts_with($pdf['pdf'], '%PDF-') && str_contains($pdf['filename'], (string) $invoice['invoice_number']),
         $pdf['error'] ?? '');
@@ -192,37 +155,6 @@ if ($url !== '' && $token !== '') {
     $decision = $haben->setQuoteDecision($rejected['quote_id'], 'abgelehnt');
     check('Absage des Kunden am Angebot vermerken', $decision['success'] && $decision['data']['listStatus'] === 'abgelehnt', $decision['error'] ?? '');
 
-    $mollieAccount = getenv('HABEN_E2E_MOLLIE_ACCOUNT') ?: '';
-    if ($mollieAccount !== '') {
-        echo "Mollie-Bankimport\n";
-        $sources = $haben->listBankSources();
-        $source  = null;
-        foreach ($sources['data']['data'] ?? [] as $s) {
-            if ($s['provider'] === 'mollie' && $s['externalAccountId'] === $mollieAccount) $source = $s;
-        }
-        check('Quelle freigegeben', $source !== null, json_encode($sources));
-        // Ab dem Stichtag: Ein überlappendes Fenster ist erlaubt, schon gelieferte Bewegungen überspringt Haben
-        $from = $source['cutoverDate'];
-        $to   = date('Y-m-d', strtotime('yesterday'));
-        $day  = $from;
-        $sample = [
-            ['id' => "baltr_p$run", 'type' => 'payment', 'createdAt' => $day . 'T10:00:00+00:00',
-             'initialAmount' => ['currency' => 'EUR', 'value' => '4.99'], 'resultAmount' => ['currency' => 'EUR', 'value' => '4.65'],
-             'deductions' => ['currency' => 'EUR', 'value' => '-0.34'], 'context' => ['paymentId' => "tr_$run"]],
-            ['id' => "baltr_o$run", 'type' => 'outgoing-transfer', 'createdAt' => $to . 'T10:00:00+00:00',
-             'initialAmount' => ['currency' => 'EUR', 'value' => '-4.65'], 'resultAmount' => ['currency' => 'EUR', 'value' => '-4.65'],
-             'context' => ['transferId' => "stl_$run"]],
-        ];
-        $conv = habenMollieMovements($sample, fn($id) => ['description' => 'Rechnung ' . ($invoice['invoice_number'] ?? '')]);
-        $batches = habenMollieBatches($conv['movements'], $conv['unsupported'], 'mollie', $mollieAccount, $from, $to, date(DATE_ATOM), "e2e-$run");
-        $imported = $haben->importBankBatch($batches[0]);
-        check('Lieferung angenommen: Zahlung, Gebühr, Auszahlung; vollständig bis gestern',
-            $imported['success'] && $imported['data']['added'] === 3 && $imported['data']['complete'] === true && $imported['data']['checkpoint'] === $to,
-            json_encode($imported['data'] ?? $imported, JSON_UNESCAPED_UNICODE));
-        $replay = $haben->importBankBatch($batches[0]);
-        check('dieselbe Lieferung noch einmal: nichts doppelt', $replay['success'] && $replay['data']['replay'] === true,
-            json_encode($replay['data'] ?? $replay, JSON_UNESCAPED_UNICODE));
-    }
 }
 
 echo "\n$passed bestanden, $failures fehlgeschlagen\n";

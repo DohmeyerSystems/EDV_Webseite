@@ -193,31 +193,12 @@ function register($firstName, $lastName, $email, $password, $addressData = []) {
         // Create user with password hash directly in users table
         $userId = uniqid('USER_');
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-        $mollieCustomerId = null;
-
-        // Create Mollie customer if API key is configured
-        if (!empty(MOLLIE_API_KEY)) {
-            try {
-                require_once 'includes/mollie.php';
-                $mollieService = new MollieService();
-                $customerName = trim($firstName . ' ' . $lastName);
-                $mollieCustomer = $mollieService->createCustomer($email, $customerName);
-
-                if ($mollieCustomer && isset($mollieCustomer['id'])) {
-                    $mollieCustomerId = $mollieCustomer['id'];
-                }
-            } catch (Exception $e) {
-                // Log Mollie error but don't fail registration
-                error_log("Mollie customer creation failed for " . $email . ": " . $e->getMessage());
-            }
-        }
-
-        // Den Kontakt in der Buchhaltung (Haben) legt erst der erste Beleg an, siehe habenEnsureUserContact()
+        // Den Stripe-Kunden legt erst die erste Zahlung an (stripeCustomerForUser)
 
         $db->execute(
-            "INSERT INTO users (id, email, hashed_password, first_name, last_name, mollie_customer_id, email_verified, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, FALSE, NOW(), NOW())",
-            [$userId, $email, $passwordHash, $firstName, $lastName, $mollieCustomerId]
+            "INSERT INTO users (id, email, hashed_password, first_name, last_name, email_verified, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, FALSE, NOW(), NOW())",
+            [$userId, $email, $passwordHash, $firstName, $lastName]
         );
 
         // Save billing address if provided
@@ -258,51 +239,10 @@ function register($firstName, $lastName, $email, $password, $addressData = []) {
     }
 }
 
-function createMollieCustomerForUser($userId) {
-    if (empty(MOLLIE_API_KEY)) {
-        return false;
-    }
-
-    $db = getDB();
-    $user = $db->fetch("SELECT * FROM users WHERE id = ?", [$userId]);
-
-    if (!$user || !empty($user['mollie_customer_id'])) {
-        return false; // User not found or already has Mollie customer
-    }
-
-    try {
-        require_once 'includes/mollie.php';
-        $mollieService = new MollieService();
-        $customerName = trim($user['first_name'] . ' ' . $user['last_name']);
-        $mollieCustomer = $mollieService->createCustomer($user['email'], $customerName);
-
-        if ($mollieCustomer && isset($mollieCustomer['id'])) {
-            $db->execute(
-                "UPDATE users SET mollie_customer_id = ? WHERE id = ?",
-                [$mollieCustomer['id'], $userId]
-            );
-            return $mollieCustomer['id'];
-        }
-    } catch (Exception $e) {
-        error_log("Mollie customer creation failed for user " . $userId . ": " . $e->getMessage());
-    }
-    
-    return false;
-}
-
-function getMollieCustomerId($userId) {
-    $db = getDB();
-    $user = $db->fetch("SELECT mollie_customer_id FROM users WHERE id = ?", [$userId]);
-
-    if ($user && !empty($user['mollie_customer_id'])) {
-        return $user['mollie_customer_id'];
-    }
-
-    // Try to create Mollie customer if not exists
-    return createMollieCustomerForUser($userId);
-}
-
-function createOrderWithMollie($serviceId, $projectTitle, $amount, $customerInfo, $userId = null) {
+/**
+ * Bestellung lokal anlegen (ohne Zahlung); bezahlt wird danach über Stripe Checkout (paymentCheckoutForOrder).
+ */
+function createOrderRecord($serviceId, $projectTitle, $amount, $customerInfo, $userId = null) {
     $db = getDB();
     
     try {
@@ -333,50 +273,9 @@ function createOrderWithMollie($serviceId, $projectTitle, $amount, $customerInfo
             ]
         );
         
-        // Get service name for Mollie order
+        // Service name for the confirmation email
         $service = $db->fetch("SELECT name FROM services WHERE id = ?", [$serviceId]);
         $serviceName = $service ? $service['name'] : 'Dohmeyer Systems Service';
-        
-        // Create Mollie order if API key is configured
-        $mollieOrderId = null;
-        if (!empty(MOLLIE_API_KEY)) {
-            try {
-                require_once 'includes/mollie.php';
-                $mollieService = new MollieService();
-                
-                $mollieCustomerId = null;
-                if ($userId) {
-                    $mollieCustomerId = getMollieCustomerId($userId);
-                }
-                
-                $orderData = [
-                    'order_id' => $orderId,
-                    'amount' => $amount,
-                    'service_name' => $serviceName,
-                    'first_name' => $customerInfo['firstName'],
-                    'last_name' => $customerInfo['lastName'],
-                    'email' => $customerInfo['email'],
-                    'street' => $customerInfo['street'],
-                    'city' => $customerInfo['city'],
-                    'zip' => $customerInfo['zip'],
-                    'country' => $customerInfo['country']
-                ];
-                
-                $mollieOrder = $mollieService->createOrder($orderData, $mollieCustomerId);
-                
-                if ($mollieOrder && isset($mollieOrder['id'])) {
-                    $mollieOrderId = $mollieOrder['id'];
-                    
-                    // Update local order with Mollie order ID
-                    $db->execute(
-                        "UPDATE orders SET mollie_order_id = ? WHERE id = ?",
-                        [$mollieOrderId, $orderId]
-                    );
-                }
-            } catch (Exception $e) {
-                error_log("Mollie order creation failed for order " . $orderId . ": " . $e->getMessage());
-            }
-        }
         
         // Send order confirmation email
         try {
@@ -398,7 +297,7 @@ function createOrderWithMollie($serviceId, $projectTitle, $amount, $customerInfo
         
         $db->commit();
 
-        return ['orderId' => $orderId, 'mollieOrderId' => $mollieOrderId];
+        return ['orderId' => $orderId];
 
     } catch (Exception $e) {
         $db->rollback();
@@ -1035,11 +934,6 @@ function getUserOrdersWithFilters($userId, $status = '', $sortBy = 'created_at',
 
 // Additional helper functions for dashboard
 
-// Mollie service functions
-function getMollie() {
-    require_once 'includes/mollie.php';
-    return new MollieService();
-}
 
 // ── BannerService ─────────────────────────────────────────────────────────────
 if (!class_exists('BannerService')) {
@@ -1146,6 +1040,35 @@ class BannerService
     }
 }
 }
+/**
+ * Projekt abschließen: Status completed setzen und Abschluss-E-Mail senden (vorher MollieOrderManager, der zusätzlich
+ * den Mollie-Auftrag als versendet markierte).
+ */
+function completeOrderAndNotify(PDO $pdo, $orderId): bool
+{
+    try {
+        $stmt = $pdo->prepare("
+            SELECT o.*, u.email, u.first_name, u.last_name, s.name AS service_name
+            FROM orders o
+            LEFT JOIN users u ON o.user_id = u.id
+            LEFT JOIN services s ON o.service_id = s.id
+            WHERE o.id = ?");
+        $stmt->execute([$orderId]);
+        $order = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$order) {
+            throw new Exception('Order not found');
+        }
+        $pdo->prepare("UPDATE orders SET status = 'completed', completed_at = CURRENT_TIMESTAMP WHERE id = ?")->execute([$orderId]);
+        require_once __DIR__ . '/EmailService.php';
+        $userName = $order['first_name'] ? $order['first_name'] . ' ' . $order['last_name'] : $order['email'];
+        (new EmailService($pdo))->sendProjectCompletionEmail($order['user_id'], $order['email'], $userName,
+            ['order_id' => $order['id'], 'service_name' => $order['service_name']]);
+        return true;
+    } catch (Exception $e) {
+        error_log('Error completing order: ' . $e->getMessage());
+        return false;
+    }
+}
+
 // Design-Bausteine (Redesign Navy & Gold)
 require_once __DIR__ . '/ds-components.php';
-?>

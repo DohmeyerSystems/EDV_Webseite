@@ -8,6 +8,36 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/PterodactylService.php';
+require_once __DIR__ . '/../includes/payments.php';
+
+/**
+ * Ist ein Server mit Stripe-Abo wirklich überfällig? Bei SEPA-Lastschrift meldet Stripe die Zahlung erst nach einigen
+ * Werktagen; solange das Abo bei Stripe aktiv ist, läuft die Abbuchung. Dann nur das Fälligkeitsdatum nachziehen.
+ * Liefert true, wenn gesperrt bzw. gelöscht werden darf.
+ */
+function stripeSubscriptionOverdue($db, array $server): bool
+{
+    if (empty($server['stripe_subscription_id']) || !stripeConfigured()) {
+        return true;
+    }
+    $sub = stripe()->retrieveSubscription($server['stripe_subscription_id']);
+    if (!$sub['success']) {
+        // Stripe nicht erreichbar: lieber nicht sperren, der nächste Lauf prüft erneut
+        echo "  - Stripe nicht erreichbar ({$sub['error']}), übersprungen\n";
+        return false;
+    }
+    $status = $sub['data']['status'] ?? '';
+    if (in_array($status, ['active', 'trialing'], true)) {
+        $end = stripeSubscriptionPeriodEnd($sub['data']);
+        if ($end) {
+            $db->execute("UPDATE discord_bot_subscriptions SET next_billing_date = ? WHERE id = ?", [date('Y-m-d', $end), $server['subscription_id']]);
+        }
+        echo "  - Stripe-Abo $status, Zahlung läuft – nicht gesperrt\n";
+        return false;
+    }
+    echo "  - Stripe-Abo $status\n";
+    return true;
+}
 
 // Allow CLI or authenticated HTTP requests
 $isCliRequest = php_sapi_name() === 'cli';
@@ -44,6 +74,8 @@ try {
             dbs.pterodactyl_server_identifier,
             dbs.status,
             dbs.user_id,
+            dbsub.id as subscription_id,
+            dbsub.stripe_subscription_id,
             dbsub.next_billing_date,
             DATEDIFF(NOW(), dbsub.next_billing_date) as days_overdue
         FROM discord_bot_servers dbs
@@ -61,6 +93,10 @@ try {
         echo "\nProcessing server: {$server['name']} (ID: {$server['id']})\n";
         echo "  - Days overdue: {$server['days_overdue']}\n";
         echo "  - Pterodactyl Server ID: {$server['pterodactyl_server_id']}\n";
+
+        if (!stripeSubscriptionOverdue($db, $server)) {
+            continue;
+        }
 
         try {
             // Suspend in Pterodactyl
@@ -103,6 +139,7 @@ try {
             dbs.pterodactyl_server_identifier,
             dbs.user_id,
             dbsub.id as subscription_id,
+            dbsub.stripe_subscription_id,
             dbsub.next_billing_date,
             DATEDIFF(NOW(), dbsub.next_billing_date) as days_overdue
         FROM discord_bot_servers dbs
@@ -120,6 +157,10 @@ try {
         echo "  - Days overdue: {$server['days_overdue']}\n";
         echo "  - Pterodactyl Server ID: {$server['pterodactyl_server_id']}\n";
 
+        if (!stripeSubscriptionOverdue($db, $server)) {
+            continue;
+        }
+
         try {
             // Delete from Pterodactyl first
             if ($server['pterodactyl_server_id']) {
@@ -130,6 +171,12 @@ try {
                 } else {
                     echo "  - Pterodactyl: Failed to delete (may not exist)\n";
                 }
+            }
+
+            // Stripe-Abo sofort kündigen, damit nach dem Löschen nichts mehr abgebucht wird
+            if (!empty($server['stripe_subscription_id']) && stripeConfigured()) {
+                $cancel = stripe()->cancelSubscription($server['stripe_subscription_id']);
+                echo '  - Stripe: ' . ($cancel['success'] || ($cancel['code'] ?? '') === 'resource_missing' ? 'Abo gekündigt' : 'Kündigung fehlgeschlagen: ' . $cancel['error']) . "\n";
             }
 
             // Delete subscription from database (payments are kept for accounting/auditing)

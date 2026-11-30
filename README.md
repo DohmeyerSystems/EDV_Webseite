@@ -13,14 +13,14 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 | **Website** | Landingpage, Services, Projekt-Portfolio, Jobs, Rechtstexte (Impressum, Datenschutz, AGB, Widerruf) | `pages/landing.php`, `pages/services.php`, `pages/projekte.php`, `pages/jobs.php`, `pages/legal/` |
 | **Accounts** | Registrierung, E-Mail-Verifizierung, Login, Passwort-Reset, 2FA, Security-Log, Cloudflare Turnstile | `pages/login.php`, `includes/TwoFactorAuth*.php`, `includes/SecurityLogger.php` |
 | **Bestellungen & Projekte** | Service-Bestellung, Angebote (Annahme per Link), Projektstatus, Nachrichten, Dateiversionen | `pages/order.php`, `pages/accept-quote.php`, `includes/ProjectManager.php` |
-| **Zahlungen & Rechnungen** | Mollie-Zahlungen inkl. Webhooks; Angebote und Rechnungen (Nummer, PDF, E-Rechnung) aus der Buchhaltung **Haben**, Mollie-Umsätze für deren Bankabgleich | `includes/mollie.php`, `includes/HabenService.php`, `includes/haben.php`, `api/webhook/`, `api/haben-pdf.php` |
+| **Zahlungen & Rechnungen** | **Stripe**: Einmalzahlungen über Stripe Checkout, Abos über Stripe Billing; Angebote und Rechnungen (Nummer, PDF, E-Rechnung) aus der Buchhaltung **Haben** | `includes/StripeService.php`, `includes/payments.php`, `includes/subscriptions.php`, `api/webhook/stripe.php`, `includes/HabenService.php`, `api/haben-pdf.php` |
 | **Domains** | Domainsuche, -bestellung und -verwaltung über Skrime | `includes/SkrimeService.php`, `pages/domains.php`, `api/domain-*.php` |
 | **Webspace** | Webspace-Abos inkl. Reselling, Provisionierung über Plesk | `includes/PleskService.php`, `pages/webspace.php`, `pages/reselling/` |
 | **Discord-Bot-Hosting** | Bot-Server bestellen/verwalten, Provisionierung über Pterodactyl, Planwechsel | `includes/PterodactylService.php`, `includes/DiscordService.php`, `pages/dashboard/discord-bot-*.php` |
 | **HostDesk & Lizenzen** | Produktseite HostDesk, Lizenzverwaltung mit RSA-signierten Lizenzen, Abo-Abrechnung | `pages/hostdesk.php`, `includes/LicenseService.php`, `includes/LicenseCrypto.php`, `client/dohmeyer-license.php` |
 | **Support** | Ticketsystem mit Anhängen (auch ohne Login per Ticket-Lookup) | `pages/ticket.php`, `pages/admin/tickets.php`, `api/tickets.php` |
 | **Statusseite** | Service-Monitoring, Incidents, Wartungen, Badges, öffentliche API-Doku | `includes/StatusService.php`, `pages/status/`, `pages/admin/status/` |
-| **Admin** | Benutzer, Bestellungen, Rechnungen, Angebote, Services, Portfolio, Jobs, Banner, E-Mail-Einstellungen, Mollie-Monitor | `pages/admin/`, `templates/admin-layout.php` |
+| **Admin** | Benutzer, Bestellungen, Rechnungen, Angebote, Services, Portfolio, Jobs, Banner, E-Mail-Einstellungen, Stripe-Monitor | `pages/admin/`, `templates/admin-layout.php` |
 | **Mehrsprachigkeit** | Deutsch / Englisch | `includes/language.php`, `lang/` |
 
 ### Rollen
@@ -56,18 +56,18 @@ Einzelne Endpunkte unter `api/*.php` und `api/webhook/*.php` werden direkt aufge
 .
 ├── index.php            # Front-Controller / Web-Router
 ├── .htaccess            # Rewrite-Regeln
-├── api/                 # JSON-API, Webhooks (Mollie, HostDesk, Webspace, Discord-Bot), Admin-API
+├── api/                 # JSON-API, Stripe-Webhook, Zahlungslinks, Admin-API
 ├── assets/              # CSS, JS, Bilder, Screenshots
 ├── client/              # License-Client zum Einbinden in Kundenprojekte
 ├── config/              # config.php, database.php, Lizenz-Public-Key, *.example.json
 ├── cron/                # Abrechnungs-, Status- und Wartungsjobs
 ├── database/            # SQL-Migrationen (nur Teil-Schema, siehe „Bekannte Lücken“)
-├── includes/            # Services (Mollie, Haben, Plesk, Pterodactyl, Skrime, E-Mail …) und functions.php
+├── includes/            # Services (Stripe, Haben, Plesk, Pterodactyl, Skrime, E-Mail …) und functions.php
 ├── lang/                # Übersetzungen de/en (+ Ergänzungsdateien *_discord, *_webspace)
 ├── pages/               # Seiten: öffentlich, dashboard/, admin/, pm/, status/, payment/, legal/
 ├── scripts/             # Einmalige Migrations-/Backfill-Skripte
 ├── templates/           # Layouts (öffentlich, Dashboard, Admin, PM, Status)
-├── tests/haben/         # Tests der Haben-Anbindung (php tests/haben/run.php)
+├── tests/               # Tests der Anbindungen: tests/haben/run.php, tests/stripe/run.php
 ├── uploads/             # Laufzeit-Uploads (nicht im Git)
 └── cache/               # Laufzeit-Cache (nicht im Git)
 ```
@@ -91,25 +91,28 @@ Einzelne Endpunkte unter `api/*.php` und `api/webhook/*.php` werden direkt aufge
    (Die JSON-Dateien werden auch vom Admin-Panel geschrieben und haben Vorrang vor `.env`.)
 3. **Lizenzschlüssel**: `config/license_private.pem` / `config/license_public.pem` (RSA). Der private Schlüssel ist nicht im Repo und muss vom Produktivserver übernommen werden – ein neues Schlüsselpaar macht alle bestehenden Lizenzen ungültig.
 4. **Datenbank**: Schema anlegen (siehe „Bekannte Lücken“), danach `database/project-management-system.sql` ausführen. Mehrere Tabellen (`licenses`, `support_tickets`, `webspace_subscriptions`, `hostdesk_*`, `site_banners` …) legt der Code per `CREATE TABLE IF NOT EXISTS` selbst an.
-5. **Buchhaltung (Haben)** anbinden, siehe [Buchhaltung](#buchhaltung-haben), und einmal die Migration ausführen:
+5. **Zahlungen (Stripe)** und **Buchhaltung (Haben)** anbinden, siehe [Zahlungen](#zahlungen-stripe) und [Buchhaltung](#buchhaltung-haben), und einmal die Migrationen ausführen:
    ```bash
    php scripts/run-haben-migration.php
+   ```
+   ```bash
+   php scripts/run-stripe-migration.php
    ```
 6. **Schreibrechte** für `uploads/` und `cache/`.
 7. **Cronjobs** einrichten:
 
 | Skript | Intervall | Zweck |
 |---|---|---|
-| `cron/mollie-status-checker.php` | jede Minute | offene Mollie-Zahlungen abgleichen |
 | `cron/status-health-checks.php` | alle 5 Minuten | Health-Checks der Statusseite |
 | `cron/process-plan-downgrades.php` | täglich 02:00 | geplante Plan-Downgrades ausführen |
-| `cron/hostdesk-billing.php` | täglich 08:00 | HostDesk-Abos abrechnen |
 | `cron/license-subscription-billing.php` | täglich | Lizenz-Abos abrechnen (1 Rechnung pro Monat) |
-| `cron/suspend-overdue-servers.php` | täglich | überfällige Discord-Bot-Server sperren |
-| `cron/haben-mollie-sync.php` | täglich, z. B. 06:15 | Mollie-Umsätze (Zahlungen, Gebühren, Auszahlungen) bis gestern an Haben liefern |
+| `cron/suspend-overdue-servers.php` | täglich | überfällige Discord-Bot-Server sperren (fragt bei Stripe-Abos erst Stripe) |
+| `cron/stripe-legacy-renewals.php` | täglich, z. B. 09:20 | Altabos aus der Mollie-Zeit: Zahlungslink zur Umstellung auf Stripe |
+
+Die monatliche Abbuchung der Abos übernimmt Stripe Billing selbst, dafür gibt es keinen Cronjob.
 
 ```bash
-* * * * * php /pfad/zum/projekt/cron/mollie-status-checker.php
+20 9 * * * php /pfad/zum/projekt/cron/stripe-legacy-renewals.php
 ```
 
 ---
@@ -118,9 +121,8 @@ Einzelne Endpunkte unter `api/*.php` und `api/webhook/*.php` werden direkt aufge
 
 | Dienst | Zweck | Konfiguration |
 |---|---|---|
-| Mollie | Zahlungen, wiederkehrende Abbuchungen | `MOLLIE_API_KEY` |
+| Stripe | Zahlungen (Checkout), Abos (Billing), Kundenportal | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` |
 | Haben (eigene Buchhaltung) | Kontakte, Angebote, Rechnungen, Bankabgleich | `HABEN_API_URL`, `HABEN_API_TOKEN`, `HABEN_TAX_RATE` |
-| Mollie Balances API | Saldo-Bewegungen für den Bankabgleich | `MOLLIE_BALANCE_TOKEN`, `HABEN_MOLLIE_ACCOUNT_ID` |
 | Skrime | Domains | `SKRIME_API_KEY` |
 | Plesk | Webspace-Provisionierung | `PLESK_*` bzw. `config/plesk-config.json` |
 | Pterodactyl | Discord-Bot-Server | `PTERODACTYL_*` |
@@ -141,9 +143,9 @@ Lexware Office ist vollständig ersetzt durch **Haben**, die eigene Buchhaltung 
 ### Einrichtung
 
 1. In Haben die **Firmendaten** vollständig pflegen (sonst lässt sich nichts festschreiben), Kleinunternehmer ja/nein wie bisher.
-2. **Einstellungen → KI-Assistenten und API**: Zugang einschalten, Token „Website“ mit den Rechten `kontakte:schreiben`, `rechnungen:festschreiben`, `angebote:festschreiben`, `bank:importieren`; den Haken bei MCP entfernen.
+2. **Einstellungen → KI-Assistenten und API**: Zugang einschalten, Token „Website“ mit den Rechten `kontakte:schreiben`, `rechnungen:festschreiben`, `angebote:festschreiben`; den Haken bei MCP entfernen.
 3. In `.env`: `HABEN_API_URL=https://haben.…/api/v1`, `HABEN_API_TOKEN=hb_…`, `HABEN_TAX_RATE=0` (Kleinunternehmer) bzw. `1900`.
-4. **Mollie im Bankabgleich**: In Haben unter **Bank** ein Zahlungsdienstleister-Konto „Mollie“ (Anbieter „sonstige“) anlegen, dort **Externe Quelle hinzufügen** mit Anbieter `mollie` und einer Kennung, z. B. der Mollie-Organisations-ID. Diese Kennung als `HABEN_MOLLIE_ACCOUNT_ID` eintragen, dazu `MOLLIE_BALANCE_TOKEN` (Mollie-Organisations-Token mit `balances.read`; die Balances API nimmt keinen API-Key). Erster Lauf als Probe: `php cron/haben-mollie-sync.php --dry-run`.
+4. **Stripe im Bankabgleich**: Haben holt die Stripe-Umsätze selbst ab. Unter **Bank** ein Konto der Art **Zahlungsdienstleister** mit Anbieter **Stripe** anlegen, dann unter **Einstellungen → Bank → Stripe** einen eingeschränkten Stripe-Schlüssel nur mit Lesezugriff auf Guthaben und Konto eintragen (Live-Modus; Testschlüssel nimmt Haben nicht an). Zahlungen, Gebühren und Auszahlungen kommen dann mit Geldtransit zum Bankkonto (Doku im Buchhaltungs-Repo: `docs/bank-zahlungsdienstleister.md`).
 5. `php scripts/run-haben-migration.php` (legt die Spalten `haben_*` an; `--dry-run` zeigt sie nur).
 
 ### Was wohin geht
@@ -153,10 +155,11 @@ Lexware Office ist vollständig ersetzt durch **Haben**, die eigene Buchhaltung 
 | Erster Beleg eines Kunden | Kontakt anlegen bzw. per E-Mail finden (`users.haben_contact_id`); erst dann, weil Kontakte in Haben versioniert sind und sich nicht löschen lassen. Profiländerungen gehen danach mit. |
 | Admin erstellt Angebot (`/admin/quotes`) | Angebot anlegen und festschreiben; das PDF geht per E-Mail an den Kunden (`orders.haben_quote_id`) |
 | Kunde nimmt Angebot an / lehnt ab | Rechnung aus dem Angebot und festschreiben (`orders.haben_invoice_id`) bzw. Absage am Angebot vermerken |
-| Discord-Bot, Webspace, HostDesk nach Mollie-Zahlung | Rechnung mit „bereits bezahlt“ (Mollie), externe Referenz `mollie-<Payment-ID>`: ein wiederholter Webhook erzeugt keine zweite Rechnung |
+| Bezahlte Stripe-Periode eines Abos (Discord-Bot, Webspace, HostDesk) | Rechnung mit „bereits bezahlt“ (Stripe) und dem Leistungszeitraum der Periode, Referenz `stripe-<Stripe-Rechnung>`: ein wiederholter Webhook erzeugt keine zweite Rechnung |
+| Bezahlte Bestellung, Domain | Rechnung mit „bereits bezahlt“ (Stripe), Referenz `stripe-<Zahlung>` |
 | Lizenz-Abo (Cron) | Rechnung je Lizenz und Monat, Referenz `license-<id>-<JJJJ-MM>` |
 | Manuelle Rechnung (`/admin/invoices`) | Rechnung anlegen und festschreiben |
-| Kunde bezahlt offene Rechnung online | Mollie-Zahlung über den offenen Betrag; in Haben kommt sie über den Bankabgleich an |
+| Kunde bezahlt offene Rechnung online | Stripe Checkout über den offenen Betrag; in Haben kommt die Zahlung über den Stripe-Abruf im Bankabgleich an |
 | PDFs im Kundenportal | `/api/haben-pdf.php` lädt das beim Festschreiben gespeicherte PDF, nur für eigene Belege (Admins alle) |
 
 Kann Haben eine Rechnung nicht festschreiben (Kundenanschrift fehlt, Kleinunternehmergrenze zu bestätigen, Firmendaten unvollständig), bleibt sie dort als **Entwurf**; der Admin bekommt einen Hinweis im Log und per Discord. Nach dem Ergänzen in Haben festschreiben; ein erneuter Aufruf mit derselben Referenz schreibt ebenfalls fest.
@@ -169,7 +172,45 @@ Kann Haben eine Rechnung nicht festschreiben (Kundenanschrift fehlt, Kleinuntern
 php tests/haben/run.php
 ```
 
-Ohne Netz prüft das Umrechnung, Statuslogik und die Mollie-Lieferung. Mit `HABEN_E2E_URL`, `HABEN_E2E_TOKEN` (und `HABEN_E2E_MOLLIE_ACCOUNT`) laufen zusätzlich die echten Abläufe gegen eine **Test-Instanz** von Haben, nie gegen die echte Buchhaltung: Der Test schreibt Rechnungen fest.
+Ohne Netz prüft das Umrechnung, Statuslogik und Fehlerbehandlung. Mit `HABEN_E2E_URL` und `HABEN_E2E_TOKEN` laufen zusätzlich die echten Abläufe gegen eine **Test-Instanz** von Haben, nie gegen die echte Buchhaltung: Der Test schreibt Rechnungen fest.
+
+## Zahlungen (Stripe)
+
+Mollie ist vollständig ersetzt. Einmalzahlungen (Bestellung, offene Rechnung, Domain) laufen über **Stripe Checkout**, Abos (Discord-Bot, Webspace, HostDesk) über **Stripe Billing**: Stripe bucht monatlich selbst ab, wiederholt fehlgeschlagene Abbuchungen und hält Karten aktuell. Die Website reagiert nur auf Webhooks. Welche Zahlungsarten angeboten werden, steuert das Stripe-Dashboard.
+
+### Einrichtung
+
+1. **API-Schlüssel**: Stripe-Dashboard → Entwickler → API-Schlüssel; den geheimen Schlüssel als `STRIPE_SECRET_KEY` in `.env` (zum Testen erst `sk_test_…`).
+2. **Webhook**: Entwickler → Webhooks → Endpunkt `https://<Website>/api/webhook/stripe.php` mit den Ereignissen `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Das Signatur-Geheimnis (`whsec_…`) als `STRIPE_WEBHOOK_SECRET`.
+3. **Zahlungsmethoden** (Einstellungen → Zahlungsmethoden): etwa Karte, SEPA-Lastschrift, PayPal, Klarna. Für Abos zeigt Checkout nur Arten, die sich wiederkehrend belasten lassen.
+4. **Billing**: unter Einstellungen → Billing → Abos und E-Mails festlegen, wie oft Stripe fehlgeschlagene Abbuchungen wiederholt und was danach passiert (empfohlen: Abo kündigen). Die **Rechnungs-E-Mails von Stripe abschalten**: Die Rechnung nach UStG kommt aus Haben, die Stripe-Rechnung ist nur Zahlungsbeleg. Das **Kundenportal** einschalten (Zahlungsmethode ändern, kündigen); verlinkt ist es unter „Rechnungen“ im Kundenportal der Website.
+5. `php scripts/run-stripe-migration.php` (Tabelle `stripe_events`, Spalten `stripe_*`; `--dry-run` zeigt sie nur).
+
+### Abläufe
+
+| Vorgang | Stripe | Website |
+| --- | --- | --- |
+| Bestellung, offene Rechnung, Domain | Checkout (Modus payment) | `checkout.session.completed` bzw. bei SEPA `…async_payment_succeeded`: bezahlt, Rechnung in Haben, Domain registrieren |
+| Neues Abo | Checkout (Modus subscription) | `invoice.paid` (erste Periode): Zahlung, Rechnung, bereitstellen (Pterodactyl, Plesk, Lizenz) |
+| Folgemonat | Stripe bucht ab | `invoice.paid`: Zahlung, Rechnung, verlängern; gesperrter Server wird entsperrt |
+| Upgrade Discord-Bot | Preis sofort, Anteil sofort abgebucht | Ressourcen sofort, anteilige Rechnung über `invoice.paid` |
+| Downgrade Discord-Bot | neuer Preis ab nächster Periode | Ressourcen zum Periodenende (`cron/process-plan-downgrades.php`) |
+| Kündigung Discord-Bot | zum Periodenende | Server bis dahin aktiv, `customer.subscription.deleted` sperrt |
+| Kündigung Webspace | sofort | Webspace wird gelöscht |
+| HostDesk-Freigabe (Admin) | – | E-Mail mit signiertem Zahlungslink (`/api/stripe-pay.php`), der beim Klick ein frisches Checkout startet (eine Checkout-Sitzung verfällt nach 24 h, der Link nicht) |
+| Abbuchung fehlgeschlagen | Stripe wiederholt | Hinweis an den Admin; bei SEPA sperrt der Cron erst, wenn Stripe das Abo nicht mehr als aktiv führt |
+
+Jedes Ereignis wird genau einmal verarbeitet (Tabelle `stripe_events`); scheitert die Verarbeitung, antwortet der Webhook mit 500 und Stripe stellt erneut zu. Ist Haben vorübergehend nicht erreichbar, holt die erneute Zustellung die Rechnung nach. Das Protokoll zeigt **Admin → Stripe Monitor**.
+
+**Altabos aus der Mollie-Zeit:** Mollie-Mandate lassen sich nicht übertragen. `cron/stripe-legacy-renewals.php` schickt jedem aktiven Abo ohne Stripe-Abo bis zu 10 Tage vor Fälligkeit einmal einen Zahlungslink. Der Kunde hinterlegt damit seine Zahlungsmethode; Stripe bucht erst am Ende der schon bezahlten Periode ab. Wer nicht reagiert, wird nach Fälligkeit wie bisher gesperrt. Probelauf: `php cron/stripe-legacy-renewals.php --dry-run`.
+
+### Tests
+
+```bash
+php tests/stripe/run.php
+```
+
+Ohne Netz prüft das Formular-Kodierung, Webhook-Signatur, Zahlungslinks und das Lesen der Stripe-Objekte (vor und nach API-Version 2025-03). Mit `STRIPE_OPENAPI_SPEC` (OpenAPI-Beschreibung von Stripe, z. B. aus [stripe-mock](https://github.com/stripe/stripe-mock) unter `embedded/openapi/spec3.json`) prüft er jeden Parameternamen der Anfragen, mit `STRIPE_MOCK_URL` dieselben Abläufe gegen stripe-mock. Nie gegen das echte Stripe-Konto.
 
 ## Nicht im Repository
 
@@ -186,7 +227,7 @@ Per `.gitignore` ausgeschlossen (liegen weiterhin in `Dohmeyer-Systems.zip` bzw.
 
 **Sicherheit (hohe Priorität)**
 
-1. **Hartcodierte Live-Zugangsdaten im Code**: `config/config.php` enthält als Fallback-Werte echte Schlüssel (Mollie live, GitHub-Token, Skrime, Pterodactyl Application + Client, Discord-Webhook, Turnstile-Secret, `CRON_SECRET`; auskommentiert auch Plesk), `config/database.php` und `api/webhook/mollie.php` das DB-Passwort, `test-token.php` einen sevDesk-Token. Empfehlung: alle betroffenen Schlüssel rotieren, Fallbacks durch `''` ersetzen und Werte nur noch über `.env` setzen.
+1. **Hartcodierte Live-Zugangsdaten im Code** (Lexware und Mollie sind entfernt, ihre alten Schlüssel stehen aber noch in der Git-Historie und sollten widerrufen werden): `config/config.php` enthält als Fallback-Werte echte Schlüssel (GitHub-Token, Skrime, Pterodactyl Application + Client, Discord-Webhook, Turnstile-Secret, `CRON_SECRET`; auskommentiert auch Plesk), `config/database.php` das DB-Passwort, `test-token.php` einen sevDesk-Token. Empfehlung: alle betroffenen Schlüssel rotieren, Fallbacks durch `''` ersetzen und Werte nur noch über `.env` setzen.
 2. **`.env.php` statt `.env`**: `config/config.php` liest nur `.env`. Die Datei `.env.php` wird nicht geladen – die Seite läuft daher vermutlich auf den hartcodierten Fallbacks. Zusätzlich hat `.env.php` kein `<?php`-Tag; ist sie im Webroot erreichbar, gibt PHP ihren Inhalt als Klartext aus.
 3. **Direkt abrufbare sensible Dateien**: `.htaccess` liefert existierende Dateien direkt aus. Ohne zusätzliche Serverregeln sind u. a. `config/*.json`, `config/license_private.pem`, `uploads/…` und `uploads/upload-debug.log` per URL abrufbar. Empfehlung: `Require all denied` für `config/`, `cron/`, `scripts/`, `database/`, `includes/`, `cache/` sowie für Dateien in `uploads/` (Auslieferung nur über `api/download*.php`).
 4. **Debug-/Testskripte im Webroot**: `debug-query.php` (gibt Benutzerdaten ohne Login-Prüfung aus), `debug-discord-bots.php`, `test-token.php`, `test_existing_sevdesk_order.php`. Empfehlung: vom Produktivserver entfernen.

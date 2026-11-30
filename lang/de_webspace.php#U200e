@@ -53,7 +53,7 @@ return [
         'pkg_order'             => 'Jetzt bestellen',
 
         // Footer strip
-        'footer_payment'        => 'Sichere Zahlung über Mollie',
+        'footer_payment'        => 'Sichere Zahlung über Stripe',
         'footer_cancel'         => 'Monatlich kündbar',
         'footer_support'        => 'Support auf Deutsch',
 

@@ -139,7 +139,7 @@ ob_start();
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Typ</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Betrag</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mollie</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Zahlung</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Skrime</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Datum</th>
                             <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Aktionen</th>
@@ -182,10 +182,11 @@ ob_start();
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    <?php if ($order['mollie_payment_id']): ?>
-                                        <span class="text-xs font-mono text-green-600" title="<?= htmlspecialchars($order['mollie_payment_id']) ?>">
+                                    <?php $payRef = $order['stripe_payment_intent_id'] ?? null ?: ($order['mollie_payment_id'] ?? null); ?>
+                                    <?php if ($payRef): ?>
+                                        <span class="text-xs font-mono text-green-600" title="<?= htmlspecialchars($payRef) ?>">
                                             <i class="fas fa-check-circle mr-1"></i>
-                                            <?= substr($order['mollie_payment_id'], 0, 12) ?>...
+                                            <?= htmlspecialchars(substr($payRef, 0, 12)) ?>...
                                         </span>
                                     <?php else: ?>
                                         <span class="text-xs text-gray-400">-</span>
@@ -213,7 +214,7 @@ ob_start();
                                             <i class="fas fa-eye"></i>
                                         </button>
 
-                                        <?php if ($order['mollie_payment_id'] && !$order['skrime_order_id'] && $order['status'] !== 'active'): ?>
+                                        <?php if ($payRef && !$order['skrime_order_id'] && in_array($order['status'], ['processing', 'error', 'pending_manual'], true)): ?>
                                             <!-- Register at Skrime (paid but not registered) -->
                                             <button onclick="registerAtSkrime(<?= $order['id'] ?>, '<?= htmlspecialchars($fullDomain) ?>')"
                                                     class="p-2 bg-green-100 text-green-600 rounded-lg hover:bg-green-200 transition-colors"
@@ -293,7 +294,7 @@ function showOrderDetails(order) {
                 <div class="grid grid-cols-2 gap-2 text-sm font-mono">
                     <div><span class="text-gray-500">Bestell-ID:</span> #${order.id}</div>
                     <div><span class="text-gray-500">Status:</span> ${order.status}</div>
-                    <div><span class="text-gray-500">Mollie ID:</span> ${order.mollie_payment_id || '-'}</div>
+                    <div><span class="text-gray-500">Zahlung:</span> ${order.stripe_payment_intent_id || order.mollie_payment_id || '-'}</div>
                     <div><span class="text-gray-500">Skrime ID:</span> ${order.skrime_order_id || '-'}</div>
                     ${order.auth_code ? `<div class="col-span-2"><span class="text-gray-500">Auth-Code:</span> ${order.auth_code}</div>` : ''}
                     ${order.error_message ? `<div class="col-span-2 text-red-600"><span class="text-gray-500">Fehler:</span> ${order.error_message}</div>` : ''}

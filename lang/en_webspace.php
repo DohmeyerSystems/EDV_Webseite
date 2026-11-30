@@ -53,7 +53,7 @@ return [
         'pkg_order'             => 'Order Now',
 
         // Footer strip
-        'footer_payment'        => 'Secure Payment via Mollie',
+        'footer_payment'        => 'Secure Payment via Stripe',
         'footer_cancel'         => 'Cancel Monthly',
         'footer_support'        => 'Support in German',
 

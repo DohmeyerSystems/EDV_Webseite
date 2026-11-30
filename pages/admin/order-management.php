@@ -31,19 +31,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 $stmt = $db->prepare("UPDATE orders SET status = ?, updated_at = NOW() WHERE order_id = ?");
                 $stmt->execute([$newStatus, $orderId]);
                 
-                // Update Mollie order status for all status changes
-                if ($order['mollie_payment_id']) {
-                    try {
-                        require_once 'includes/mollie.php';
-                        $mollieService = new MollieService();
-                        $mollieService->updateOrderStatus($order['mollie_payment_id'], $newStatus);
-                        error_log("Mollie order {$order['mollie_payment_id']} status updated to {$newStatus}");
-                    } catch (Exception $e) {
-                        error_log('Mollie update error: ' . $e->getMessage());
-                        // Continue with local update even if Mollie update fails
-                    }
-                }
-                
                 // Send email notification if status changed
                 if ($oldStatus !== $newStatus) {
                     // Get customer email
@@ -236,8 +223,8 @@ ob_start();
                                         <tr>
                                             <td class="px-6 py-4 whitespace-nowrap">
                                                 <div class="text-sm font-medium text-gray-900"><?php echo htmlspecialchars($order['order_id']); ?></div>
-                                                <?php if ($order['mollie_payment_id']): ?>
-                                                    <div class="text-xs text-gray-500">Mollie: <?php echo htmlspecialchars($order['mollie_payment_id']); ?></div>
+                                                <?php if (!empty($order['stripe_payment_intent_id'])): ?>
+                                                    <div class="text-xs text-gray-500">Stripe: <?php echo htmlspecialchars($order['stripe_payment_intent_id']); ?></div>
                                                 <?php endif; ?>
                                             </td>
                                             <td class="px-6 py-4 whitespace-nowrap">

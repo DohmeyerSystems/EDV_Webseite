@@ -75,8 +75,8 @@ class DiscordService {
                     'inline' => true
                 ],
                 [
-                    'name' => 'Mollie Payment-ID',
-                    'value' => '`' . ($paymentDetails['mollie_payment_id'] ?? 'N/A') . '`',
+                    'name' => 'Stripe-Zahlung',
+                    'value' => '`' . ($paymentDetails['payment_reference'] ?? 'N/A') . '`',
                     'inline' => false
                 ],
                 [
@@ -86,7 +86,7 @@ class DiscordService {
                 ]
             ],
             'footer' => [
-                'text' => 'Zahlung kommt über den Mollie-Bankimport in Haben an'
+                'text' => 'Haben ordnet die Zahlung beim Stripe-Abruf im Bankabgleich zu'
             ],
             'timestamp' => date('c')
         ];

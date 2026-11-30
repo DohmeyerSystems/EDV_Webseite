@@ -190,7 +190,7 @@ function ds_auth_open(string $eyebrow = 'Kundenkonto', string $title = 'Alles an
 {
     $points = [
         ['fa-diagram-project', 'Bestellungen &amp; Projektstatus', 'Fortschritt, Nachrichten und Dateien zu Ihren Projekten.'],
-        ['fa-file-invoice', 'Rechnungen &amp; Zahlungen', 'Alle Rechnungen als PDF, Zahlung per Mollie.'],
+        ['fa-file-invoice', 'Rechnungen &amp; Zahlungen', 'Alle Rechnungen als PDF, Zahlung per Stripe.'],
         ['fa-server', 'Bots, Webspaces &amp; Domains', 'Starten, verwalten und upgraden – selbst, jederzeit.'],
         ['fa-shield-halved', 'Sicher angemeldet', 'Zwei-Faktor-Anmeldung und Sicherheitsprotokoll.'],
     ];

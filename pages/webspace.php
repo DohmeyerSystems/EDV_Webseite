@@ -136,7 +136,7 @@ echo ds_hero([
             endforeach; ?>
         </div>
         <p class="text-center text-sm mt-8" style="color:#556274">
-            <i class="fas fa-lock mr-1" aria-hidden="true"></i>Sichere Zahlung über Mollie &nbsp;·&nbsp;
+            <i class="fas fa-lock mr-1" aria-hidden="true"></i>Sichere Zahlung über Stripe &nbsp;·&nbsp;
             <i class="fas fa-rotate mr-1" aria-hidden="true"></i>Monatlich kündbar &nbsp;·&nbsp;
             <i class="fas fa-headset mr-1" aria-hidden="true"></i>Support auf Deutsch
         </p>

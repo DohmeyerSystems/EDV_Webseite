@@ -50,6 +50,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($action === 'cancel') {
+        // Stripe-Abo sofort beenden, damit keine weitere Abbuchung kommt (der Webspace wird gleich gelöscht)
+        if (!empty($sub['stripe_subscription_id'])) {
+            require_once __DIR__ . '/../../includes/payments.php';
+            $stripeCancel = stripe()->cancelSubscription($sub['stripe_subscription_id']);
+            if (!$stripeCancel['success'] && ($stripeCancel['code'] ?? '') !== 'resource_missing') {
+                error_log('[Webspace] Stripe-Kündigung fehlgeschlagen: ' . $stripeCancel['error']);
+                header('Location: /dashboard/webspaces/manage?id=' . urlencode((string) $subId) . '&error=stripe');
+                exit;
+            }
+        }
         // Delete domain in Plesk if provisioned
         if ($sub['plesk_sub_id'] && $plesk->isConfigured()) {
             $plesk->deleteDomain($sub['plesk_sub_id']);
