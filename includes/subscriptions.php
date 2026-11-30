@@ -1,6 +1,7 @@
 <?php
 /**
- * Abos über Stripe Billing: Discord-Bot-Hosting, Webspace und HostDesk.
+ * Abos über Stripe Billing: Discord-Bot-Hosting, Webspace, HostDesk und Monats-Pakete aus dem Service-Katalog
+ * (Wartung, Managed Minecraft, Plugin-Flat, Technik-Sparring; includes/service-catalog.php).
  *
  * Ablauf:
  *  1. Die Website legt das Abo lokal an (Status pending) und startet subscriptionStartCheckout().
@@ -17,7 +18,7 @@
 require_once __DIR__ . '/payments.php';
 require_once __DIR__ . '/haben.php';
 
-const SUBSCRIPTION_TYPES = ['discord_bot', 'webspace', 'hostdesk'];
+const SUBSCRIPTION_TYPES = ['discord_bot', 'webspace', 'hostdesk', 'service'];
 
 /** Tabelle des lokalen Abos und seiner Zahlungen je Typ */
 function subscriptionTables(string $type): array
@@ -26,6 +27,7 @@ function subscriptionTables(string $type): array
         'discord_bot' => ['discord_bot_subscriptions', 'discord_bot_payments'],
         'webspace'    => ['webspace_subscriptions', 'webspace_payments'],
         'hostdesk'    => ['hostdesk_subscriptions', 'hostdesk_payments'],
+        'service'     => ['service_subscriptions', 'service_subscription_payments'],
     ][$type] ?? throw new InvalidArgumentException("Unbekannter Abo-Typ $type");
 }
 
@@ -65,6 +67,19 @@ function subscriptionDescriptor(string $type, int $localId): ?array
             'description' => null,
             'success_url' => stripeReturnUrl('/dashboard/webspaces', ['payment' => 'success', 'sub' => $localId]),
             'cancel_url'  => SITE_URL . '/dashboard/webspaces?payment=cancelled',
+        ];
+    }
+    if ($type === 'service') {
+        $row = $db->fetch("SELECT * FROM service_subscriptions WHERE id = ?", [$localId]);
+        if (!$row) return null;
+        return [
+            'row'         => $row,
+            'user_id'     => $row['user_id'],
+            'amount'      => (float) $row['monthly_price'],
+            'name'        => $row['service_name'] . ' (monatlich)',
+            'description' => 'Dohmeyer Systems – monatlich kündbar',
+            'success_url' => stripeReturnUrl('/dashboard/abos', ['payment' => 'success', 'abo' => $localId]),
+            'cancel_url'  => SITE_URL . '/dashboard/abos?payment=cancelled',
         ];
     }
     $row = $db->fetch("SELECT * FROM hostdesk_subscriptions WHERE id = ?", [$localId]);
@@ -234,7 +249,7 @@ function subscriptionPeriodPaid(array $invoice): string
         $db->execute("UPDATE $payTable SET haben_invoice_id = ?, haben_invoice_number = ? WHERE id = ?",
             [$habenResult['invoice_id'], $habenResult['invoice_number'], $paymentId]);
         // Beleg-Link: Discord-Bot-Zahlungen führen ihn in receipt_link, HostDesk in pdf_url; Webspace zeigt die Rechnung über Haben
-        $linkColumn = ['discord_bot' => 'receipt_link', 'hostdesk' => 'pdf_url'][$type] ?? null;
+        $linkColumn = ['discord_bot' => 'receipt_link', 'hostdesk' => 'pdf_url', 'service' => 'receipt_link'][$type] ?? null;
         if ($linkColumn && !empty($habenResult['receipt_link'])) {
             $db->execute("UPDATE $payTable SET $linkColumn = ? WHERE id = ?", [$habenResult['receipt_link'], $paymentId]);
         }
@@ -246,6 +261,7 @@ function subscriptionPeriodPaid(array $invoice): string
             'discord_bot' => discordBotPeriodPaid($descriptor['row'], $isFirst),
             'webspace'    => webspacePeriodPaid($descriptor['row'], $isFirst),
             'hostdesk'    => hostdeskPeriodPaid($descriptor['row'], $isFirst, $amount, $period, $habenResult['invoice_number'] ?? null),
+            'service'     => servicePeriodPaid($descriptor['row'], $isFirst),
         };
     }
 
@@ -323,6 +339,13 @@ function subscriptionChanged(array $subscription, string $eventType): string
         return subscriptionEnded($type, $row);
     }
     // Nur den Stand der Kündigung zum Periodenende spiegeln; Zahlungen kommen über invoice.paid
+    if ($type === 'service') {
+        $db->execute("UPDATE service_subscriptions SET cancel_at_period_end = ?,
+                             cancelled_at = CASE WHEN ? = 1 THEN COALESCE(cancelled_at, NOW()) ELSE NULL END,
+                             status = CASE WHEN status IN ('active', 'past_due') THEN ? ELSE status END
+                      WHERE id = ?", [!empty($subscription['cancel_at_period_end']) ? 1 : 0, !empty($subscription['cancel_at_period_end']) ? 1 : 0,
+                                      ($subscription['status'] ?? '') === 'past_due' ? 'past_due' : 'active', $localId]);
+    }
     if ($type === 'discord_bot') {
         if (!empty($subscription['cancel_at_period_end']) && empty($row['cancelled_at'])) {
             $db->execute("UPDATE discord_bot_subscriptions SET cancelled_at = NOW(), cancel_reason = 'Über Stripe gekündigt' WHERE id = ?", [$localId]);
@@ -362,12 +385,46 @@ function subscriptionEnded(string $type, array $row): string
         }
         return "webspace {$row['id']}: Abo beendet";
     }
+    if ($type === 'service') {
+        if (($row['status'] ?? '') !== 'cancelled') {
+            $db->execute("UPDATE service_subscriptions SET status = 'cancelled', cancelled_at = COALESCE(cancelled_at, NOW()) WHERE id = ?", [$row['id']]);
+            habenNotifyAdmin('Service-Abo beendet', "{$row['service_name']} (Abo {$row['id']}, Kunde {$row['user_id']}): Das Stripe-Abo ist beendet. "
+                . 'Bitte Zugänge und laufende Betreuung beenden.');
+        }
+        return "service {$row['id']}: Abo beendet";
+    }
     $db->execute("UPDATE hostdesk_subscriptions SET status = 'cancelled' WHERE id = ?", [$row['id']]);
     // Die Lizenz läuft mit ihrem expires_at (Ende der bezahlten Periode) von selbst aus
     return "hostdesk {$row['id']}: Abo beendet, Lizenz läuft zum Periodenende aus";
 }
 
 // ── Leistung je Typ (vorher in den Mollie-Webhooks) ───────────────────────────
+
+/**
+ * Service-Abo: Die Leistung erbringst du selbst. Bei der ersten Zahlung bekommen Admin und Kunde Bescheid,
+ * danach läuft es ohne Zutun weiter.
+ */
+function servicePeriodPaid(array $sub, bool $isFirst): string
+{
+    if (!$isFirst) {
+        return 'verlängert';
+    }
+    $db   = getDB();
+    $user = $db->fetch("SELECT email, first_name, last_name FROM users WHERE id = ?", [$sub['user_id']]);
+    $name = trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? ''));
+    habenNotifyAdmin('Neues Service-Abo', "{$sub['service_name']} für $name (" . ($user['email'] ?? '?') . "), "
+        . number_format((float) $sub['monthly_price'], 2, ',', '.') . " €/Monat. Hinweis des Kunden: "
+        . (trim((string) $sub['customer_note']) !== '' ? $sub['customer_note'] : '–') . '. Bitte innerhalb von 24 h melden.');
+    if (!empty($user['email'])) {
+        try {
+            require_once __DIR__ . '/EmailService.php';
+            (new EmailService($db->getPDO()))->sendServiceSubscriptionStartedEmail($sub['user_id'], $user['email'], $name, $sub);
+        } catch (Throwable $e) {
+            error_log('[Service-Abo] Bestätigung fehlgeschlagen: ' . $e->getMessage());
+        }
+    }
+    return 'gestartet, Admin und Kunde benachrichtigt';
+}
 
 /** Discord-Bot: bei der ersten Zahlung Server anlegen, später entsperren und aktiv halten */
 function discordBotPeriodPaid(array $subscription, bool $isFirst): string

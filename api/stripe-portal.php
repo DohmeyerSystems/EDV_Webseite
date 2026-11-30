@@ -18,16 +18,19 @@ if (!isLoggedIn()) {
     exit;
 }
 
+// Rücksprung nur auf bekannte Seiten des Kundenbereichs
+$returnPath = ['abos' => '/dashboard/abos'][$_GET['return'] ?? ''] ?? '/dashboard/invoices';
+
 $customerId = stripeCustomerForUser($_SESSION['user_id']);
 $portal = $customerId ? stripe()->createBillingPortalSession([
     'customer'   => $customerId,
-    'return_url' => SITE_URL . '/dashboard/invoices',
+    'return_url' => SITE_URL . $returnPath,
     'locale'     => 'de',
 ]) : ['success' => false, 'error' => 'Kein Stripe-Kunde'];
 
 if (!$portal['success'] || empty($portal['data']['url'])) {
     error_log('[Stripe-Portal] ' . ($portal['error'] ?? 'unbekannt'));
-    header('Location: /dashboard/invoices?portal=error');
+    header('Location: ' . $returnPath . '?portal=error');
     exit;
 }
 header('Location: ' . $portal['data']['url']);

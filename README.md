@@ -12,7 +12,8 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 |---|---|---|
 | **Website** | Landingpage, Services, Projekt-Portfolio, Jobs, Rechtstexte (Impressum, Datenschutz, AGB, Widerruf) | `pages/landing.php`, `pages/services.php`, `pages/projekte.php`, `pages/jobs.php`, `pages/legal/` |
 | **Accounts** | Registrierung, E-Mail-Verifizierung, Login, Passwort-Reset, 2FA, Security-Log, Cloudflare Turnstile | `pages/login.php`, `includes/TwoFactorAuth*.php`, `includes/SecurityLogger.php` |
-| **Bestellungen & Projekte** | Service-Bestellung, Angebote (Mail aus Haben, Annahme im Kundenbereich, Rechnung per Mail), Projektstatus, Nachrichten, Dateiversionen | `pages/order.php`, `pages/admin/quotes.php`, `pages/dashboard/orders.php`, `includes/quote-mail.php`, `includes/ProjectManager.php` |
+| **Services** | Katalog in drei Bereichen (Webentwicklung & Software, Minecraft, Beratung & Audits) mit ab-, Fest-, Stunden- und Monatspreisen; Monats-Pakete direkt als Stripe-Abo buchbar | `includes/service-catalog.php`, `pages/services.php`, `pages/service-abo.php`, `pages/dashboard/abos.php` |
+| **Bestellungen & Projekte** | Service-Anfrage, Angebote (Mail aus Haben, Annahme im Kundenbereich, Rechnung per Mail), Projektstatus, Nachrichten, Dateiversionen | `pages/order.php`, `pages/admin/quotes.php`, `pages/dashboard/orders.php`, `includes/quote-mail.php`, `includes/ProjectManager.php` |
 | **Zahlungen & Rechnungen** | **Stripe**: Einmalzahlungen über Stripe Checkout, Abos über Stripe Billing; Angebote und Rechnungen (Nummer, PDF, E-Rechnung) aus der Buchhaltung **Haben** | `includes/StripeService.php`, `includes/payments.php`, `includes/subscriptions.php`, `api/webhook/stripe.php`, `includes/HabenService.php`, `api/haben-pdf.php` |
 | **Domains** | Domainsuche, -bestellung und -verwaltung über Skrime | `includes/SkrimeService.php`, `pages/domains.php`, `api/domain-*.php` |
 | **Webspace** | Webspace-Abos inkl. Reselling, Provisionierung über Plesk | `includes/PleskService.php`, `pages/webspace.php`, `pages/reselling/` |
@@ -134,6 +135,35 @@ Die monatliche Abbuchung der Abos übernimmt Stripe Billing selbst, dafür gibt 
 
 ---
 
+## Service-Katalog
+
+Die Services stehen in der Tabelle `services`; die Vorlage dafür ist `includes/service-catalog.php` (Bereiche Webentwicklung & Software, Minecraft, Beratung & Audits; Kalkulationsbasis 60 €/Std.). Jeder Eintrag hat ein Preismodell:
+
+| Preismodell | Anzeige | Bestellung |
+| --- | --- | --- |
+| `project` | „ab 490 €“ | Anfrage (`/order`), daraus das Angebot mit Positionen |
+| `fixed` | „Festpreis 149 €“ | Anfrage zum Festpreis |
+| `hourly` | „ab 60 € / Std.“ | Anfrage, abgerechnet nach Aufwand |
+| `monthly` | „Abo 29 € / Monat“ | direkt buchbar (`/service-abo`), Stripe-Abo, monatlich kündbar |
+
+Einrichten bzw. Preise ändern:
+
+```bash
+php scripts/run-services-migration.php
+```
+
+```bash
+php scripts/services-katalog.php --dry-run
+```
+
+```bash
+php scripts/services-katalog.php
+```
+
+Das Katalog-Skript legt die Einträge per `slug` an oder aktualisiert sie und **blendet alle anderen Services aus** (`is_active = 0`). Ausgeblendete bleiben für alte Bestellungen erhalten und lassen sich unter `/admin/services` wieder einblenden; dort lassen sich auch Preismodell und Reihenfolge ändern. Ein erneuter Lauf des Skripts überschreibt Änderungen aus dem Admin an Katalog-Einträgen. `--keep-others` lässt andere Services sichtbar.
+
+**Service-Abos** (Monats-Pakete): Der Kunde bucht angemeldet unter `/service-abo?service=…`. Er braucht eine Rechnungsanschrift im Profil und bestätigt AGB, Datenschutz und den Beginn vor Ende der Widerrufsfrist (mit Zeitpunkt gespeichert, `service_subscriptions.consent_at`). Bezahlt wird über Stripe Checkout; der Webhook verbucht jede Periode wie bei den anderen Abos (Zahlung, Rechnung in Haben „bereits bezahlt“, Referenz `stripe-<Rechnung>`). Bei der ersten Zahlung bekommen Kunde und Admin (`ADMIN_EMAIL`) eine Mail. Der Kunde sieht seine Abos unter **Kundenbereich → Service-Abos** und kündigt dort über das Stripe-Kundenportal zum Periodenende; die Übersicht für den Admin steht unten auf `/admin/services`. Die Leistung selbst (Wartung, Betreuung, Stunden) erbringst du; die Website verwaltet nur Buchung, Zahlung und Rechnung.
+
 ## Buchhaltung (Haben)
 
 Lexware Office ist vollständig ersetzt durch **Haben**, die eigene Buchhaltung aus [DohmeyerSystems/Buchhaltung](https://github.com/DohmeyerSystems/Buchhaltung) (Fork von Haben, Open Source, AGPL-3.0). Haben läuft als eigene Anwendung, z. B. unter `haben.dohmeyer-systems.de` (Docker, Anleitung für Plesk dort in `docs/plesk.md`). Die Website spricht nur über die REST-API `/api/v1` mit ihr, Code wird nicht geteilt.
@@ -191,14 +221,14 @@ Ohne Netz prüft das Umrechnung, Statuslogik und Fehlerbehandlung. Mit `HABEN_E2
 
 ## Zahlungen (Stripe)
 
-Mollie ist vollständig ersetzt. Einmalzahlungen (Bestellung, offene Rechnung, Domain) laufen über **Stripe Checkout**, Abos (Discord-Bot, Webspace, HostDesk) über **Stripe Billing**: Stripe bucht monatlich selbst ab, wiederholt fehlgeschlagene Abbuchungen und hält Karten aktuell. Die Website reagiert nur auf Webhooks. Welche Zahlungsarten angeboten werden, steuert das Stripe-Dashboard.
+Mollie ist vollständig ersetzt. Einmalzahlungen (Bestellung, offene Rechnung, Domain) laufen über **Stripe Checkout**, Abos (Discord-Bot, Webspace, HostDesk, Service-Abos) über **Stripe Billing**: Stripe bucht monatlich selbst ab, wiederholt fehlgeschlagene Abbuchungen und hält Karten aktuell. Die Website reagiert nur auf Webhooks. Welche Zahlungsarten angeboten werden, steuert das Stripe-Dashboard.
 
 ### Einrichtung
 
 1. **API-Schlüssel**: Stripe-Dashboard → Entwickler → API-Schlüssel; den geheimen Schlüssel als `STRIPE_SECRET_KEY` in `.env` (zum Testen erst `sk_test_…`).
 2. **Webhook**: Entwickler → Webhooks → Endpunkt `https://<Website>/api/webhook/stripe.php` mit den Ereignissen `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Das Signatur-Geheimnis (`whsec_…`) als `STRIPE_WEBHOOK_SECRET`.
 3. **Zahlungsmethoden** (Einstellungen → Zahlungsmethoden): etwa Karte, SEPA-Lastschrift, PayPal, Klarna. Für Abos zeigt Checkout nur Arten, die sich wiederkehrend belasten lassen.
-4. **Billing**: unter Einstellungen → Billing → Abos und E-Mails festlegen, wie oft Stripe fehlgeschlagene Abbuchungen wiederholt und was danach passiert (empfohlen: Abo kündigen). Die **Rechnungs-E-Mails von Stripe abschalten**: Die Rechnung nach UStG kommt aus Haben, die Stripe-Rechnung ist nur Zahlungsbeleg. Das **Kundenportal** einschalten (Zahlungsmethode ändern, kündigen); verlinkt ist es unter „Rechnungen“ im Kundenportal der Website.
+4. **Billing**: unter Einstellungen → Billing → Abos und E-Mails festlegen, wie oft Stripe fehlgeschlagene Abbuchungen wiederholt und was danach passiert (empfohlen: Abo kündigen). Die **Rechnungs-E-Mails von Stripe abschalten**: Die Rechnung nach UStG kommt aus Haben, die Stripe-Rechnung ist nur Zahlungsbeleg. Das **Kundenportal** einschalten (Zahlungsmethode ändern, Abos kündigen, Kündigung **zum Ende der Abrechnungsperiode**); verlinkt ist es unter „Rechnungen“ und „Service-Abos“ im Kundenbereich der Website.
 5. `php scripts/run-stripe-migration.php` (Tabelle `stripe_events`, Spalten `stripe_*`; `--dry-run` zeigt sie nur).
 
 ### Abläufe

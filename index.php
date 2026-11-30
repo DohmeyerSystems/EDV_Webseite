@@ -83,6 +83,10 @@ switch($route) {
     case 'checkout':
         require_once 'pages/checkout.php';
         break;
+
+    case 'service-abo':
+        require_once 'pages/service-abo.php';
+        break;
 		
     case 'jobs':
         require_once 'pages/jobs.php';
@@ -182,6 +186,11 @@ switch($route) {
     case 'dashboard/licenses':
         requireAuth();
         require_once 'pages/dashboard/licenses.php';
+        break;
+
+    case 'dashboard/abos':
+        requireAuth();
+        require_once 'pages/dashboard/abos.php';
         break;
 		
     case 'dashboard/webspaces':

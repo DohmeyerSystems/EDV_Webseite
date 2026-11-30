@@ -64,6 +64,8 @@ $paidRows = array_merge(
                    WHERE s.user_id = ? AND p.haben_invoice_id IS NOT NULL", [$uid]),
     $safeFetchAll("SELECT haben_invoice_id AS id, status, status AS payment_status FROM webspace_payments
                    WHERE user_id = ? AND haben_invoice_id IS NOT NULL", [$uid]),
+    $safeFetchAll("SELECT haben_invoice_id AS id, status, status AS payment_status FROM service_subscription_payments
+                   WHERE user_id = ? AND haben_invoice_id IS NOT NULL", [$uid]),
     $safeFetchAll("SELECT haben_invoice_id AS id, status, status AS payment_status FROM manual_invoices
                    WHERE (user_id = ? OR customer_email = ?) AND haben_invoice_id IS NOT NULL", [$uid, $currentUserEmail])
 );

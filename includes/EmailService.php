@@ -152,6 +152,40 @@ class EmailService {
         return $this->sendEmail($userId, $userEmail, $subject, $message, 'quote_invoice', $attachments);
     }
 
+    /** Service-Abo gestartet (erste Zahlung über Stripe): Bestätigung an den Kunden, Hinweis an den Admin */
+    public function sendServiceSubscriptionStartedEmail($userId, $userEmail, $userName, array $sub) {
+        $h = fn($v) => htmlspecialchars((string) $v);
+        $price = number_format((float) $sub['monthly_price'], 2, ',', '.') . ' €';
+        $subject = 'Ihr Abo ' . $sub['service_name'] . ' ist gestartet';
+        $message = '
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h2 style="color: #2563eb;">Willkommen an Bord</h2>
+            <p>Hallo ' . $h($userName ?: 'Kunde') . ',</p>
+            <p>vielen Dank für Ihre Buchung von <strong>' . $h($sub['service_name']) . '</strong> für ' . $price . ' im Monat.
+            Die Zahlung ist eingegangen, die Rechnung finden Sie im Kundenbereich unter „Rechnungen“.</p>
+            <p>Wir melden uns innerhalb von 24 Stunden, um Zugänge und Prioritäten zu klären.</p>
+            <p>Das Abo ist monatlich kündbar, jederzeit im Kundenbereich unter „Abos“.</p>
+            <p style="text-align:center;margin:28px 0;">
+                <a href="' . $h(SITE_URL . '/dashboard/abos') . '" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;">Zu meinen Abos</a>
+            </p>
+            <p style="color: #666; font-size: 14px; margin-top: 32px;">Mit freundlichen Grüßen<br>Ihr Dohmeyer-Systems Team</p>
+        </div>';
+        $ok = $this->sendEmail($userId, $userEmail, $subject, $message, 'service_subscription');
+
+        $adminEmail = defined('ADMIN_EMAIL') ? ADMIN_EMAIL : SMTP_FROM_EMAIL;
+        $note = trim((string) ($sub['customer_note'] ?? ''));
+        $adminMessage = '
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #1a56db;">Neues Service-Abo</h2>
+            <p><strong>' . $h($sub['service_name']) . '</strong>, ' . $price . ' / Monat (Abo ' . (int) $sub['id'] . ')</p>
+            <p>Kunde: ' . $h($userName) . ' &lt;' . $h($userEmail) . '&gt;</p>
+            <p>Hinweis des Kunden:<br>' . ($note !== '' ? nl2br($h($note)) : '–') . '</p>
+            <p>Bitte innerhalb von 24 Stunden beim Kunden melden.</p>
+        </div>';
+        $this->sendEmail(null, $adminEmail, 'Neues Service-Abo: ' . $sub['service_name'], $adminMessage, 'admin_service_subscription');
+        return $ok;
+    }
+
     /**
      * Send ticket confirmation email to customer
      */

@@ -5,50 +5,71 @@ requireRole('admin');
 $pageTitle = 'Service-Verwaltung - Dohmeyer Systems';
 $pageDescription = 'Verwaltung aller angebotenen Services und Dienstleistungen';
 
-// Handle form submissions
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $db = getDB();
-    
-    if (isset($_POST['action'])) {
-        switch ($_POST['action']) {
-            case 'create':
-                $stmt = $db->prepare("
-                    INSERT INTO services (name, category, description, base_price, features) 
-                    VALUES (?, ?, ?, ?, ?)
-                ");
-                $stmt->execute([
-                    $_POST['name'],
-                    $_POST['category'],
-                    $_POST['description'],
-                    $_POST['price'],
-                    $_POST['features']
-                ]);
-                $success = "Service erfolgreich erstellt!";
-                break;
-                
-            case 'update':
-                $stmt = $db->prepare("
-                    UPDATE services 
-                    SET name = ?, category = ?, description = ?, base_price = ?, features = ?
-                    WHERE id = ?
-                ");
-                $stmt->execute([
-                    $_POST['name'],
-                    $_POST['category'],
-                    $_POST['description'],
-                    $_POST['price'],
-                    $_POST['features'],
-                    $_POST['service_id']
-                ]);
-                $success = "Service erfolgreich aktualisiert!";
-                break;
-                
-            case 'delete':
-                $stmt = $db->prepare("DELETE FROM services WHERE id = ?");
-                $stmt->execute([$_POST['service_id']]);
-                $success = "Service erfolgreich gelöscht!";
-                break;
-        }
+require_once __DIR__ . '/../../includes/service-catalog.php';
+$db = getDB();
+
+// Spalten aus scripts/run-services-migration.php vorhanden?
+try {
+    $db->fetch("SELECT is_active, price_model, sort_order FROM services LIMIT 1");
+    $hasCatalogColumns = true;
+} catch (Exception $e) {
+    $hasCatalogColumns = false;
+}
+
+/** Features: im Formular eine pro Zeile, in der Datenbank als JSON-Liste (so liest sie die Services-Seite) */
+$featuresToJson = fn(string $text): string => json_encode(
+    array_values(array_filter(array_map('trim', preg_split('/\r?\n/', $text)), 'strlen')), JSON_UNESCAPED_UNICODE);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $priceModel = in_array($_POST['price_model'] ?? '', SERVICE_PRICE_MODELS, true) ? $_POST['price_model'] : 'project';
+    $fields = [
+        'name'        => trim((string) ($_POST['name'] ?? '')),
+        'category'    => (string) ($_POST['category'] ?? ''),
+        'description' => trim((string) ($_POST['description'] ?? '')),
+        'base_price'  => max(0, (float) str_replace(',', '.', (string) ($_POST['price'] ?? 0))),
+        'features'    => $featuresToJson((string) ($_POST['features'] ?? '')),
+    ];
+    if ($hasCatalogColumns) {
+        $fields['price_model'] = $priceModel;
+        $fields['sort_order']  = (int) ($_POST['sort_order'] ?? 100);
+        $fields['is_active']   = !empty($_POST['is_active']) ? 1 : 0;
+    }
+    switch ($_POST['action']) {
+        case 'create':
+            $db->execute("INSERT INTO services (" . implode(', ', array_keys($fields)) . ", created_at, updated_at)
+                          VALUES (" . implode(', ', array_fill(0, count($fields), '?')) . ", NOW(), NOW())", array_values($fields));
+            $success = 'Service erstellt.';
+            break;
+
+        case 'update':
+            $db->execute("UPDATE services SET " . implode(', ', array_map(fn($k) => "$k = ?", array_keys($fields))) . ", updated_at = NOW()
+                          WHERE id = ?", [...array_values($fields), (int) $_POST['service_id']]);
+            $success = 'Service gespeichert.';
+            break;
+
+        case 'toggle':
+            if ($hasCatalogColumns) {
+                $db->execute("UPDATE services SET is_active = 1 - is_active, updated_at = NOW() WHERE id = ?", [(int) $_POST['service_id']]);
+                $success = 'Sichtbarkeit geändert.';
+            }
+            break;
+
+        case 'delete':
+            // Nur ohne Bestellungen und Abos: sonst verlören diese ihren Service; dafür gibt es Ausblenden
+            $id   = (int) $_POST['service_id'];
+            $used = (int) $db->fetch("SELECT COUNT(*) AS n FROM orders WHERE service_id = ?", [$id])['n'];
+            try {
+                $used += (int) $db->fetch("SELECT COUNT(*) AS n FROM service_subscriptions WHERE service_id = ?", [$id])['n'];
+            } catch (Exception $e) {
+                // Tabelle noch nicht angelegt
+            }
+            if ($used > 0) {
+                $error = "Der Service hat $used Bestellung(en) oder Abo(s) und wird deshalb nicht gelöscht. Bitte ausblenden.";
+            } else {
+                $db->execute("DELETE FROM services WHERE id = ?", [$id]);
+                $success = 'Service gelöscht.';
+            }
+            break;
     }
 }
 
@@ -80,16 +101,24 @@ ob_start();
             <?= htmlspecialchars($success) ?>
         </div>
     <?php endif; ?>
+    <?php if (isset($error)): ?>
+        <div class="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded"><?= htmlspecialchars($error) ?></div>
+    <?php endif; ?>
+    <?php if (!$hasCatalogColumns): ?>
+        <div class="mb-6 bg-amber-50 border border-amber-300 text-amber-800 px-4 py-3 rounded">
+            Preismodell, Reihenfolge und Ausblenden brauchen die Migration: <code>php scripts/run-services-migration.php</code>,
+            danach den Katalog mit <code>php scripts/services-katalog.php --dry-run</code> prüfen und ohne <code>--dry-run</code> einspielen.
+        </div>
+    <?php endif; ?>
     
     <!-- Service Statistics -->
     <div class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
         <?php
-        $db = getDB();
         $totalServices = $db->fetch("SELECT COUNT(*) as count FROM services")['count'];
-        $activeServices = $totalServices; // Alle Services sind aktiv da keine active Spalte existiert
+        $activeServices = $hasCatalogColumns ? $db->fetch("SELECT COUNT(*) as count FROM services WHERE is_active = 1")['count'] : $totalServices;
         $webServices = $db->fetch("SELECT COUNT(*) as count FROM services WHERE category = 'Web Development'")['count'];
         $minecraftServices = $db->fetch("SELECT COUNT(*) as count FROM services WHERE category = 'Minecraft Plugin'")['count'];
-        $technicalServices = $db->fetch("SELECT COUNT(*) as count FROM services WHERE category = 'Technical Service'")['count'];
+        $technicalServices = $db->fetch("SELECT COUNT(*) as count FROM services WHERE category = 'Consulting & Support'")['count'];
         ?>
         
         <div class="bg-white rounded-lg shadow p-6">
@@ -157,7 +186,7 @@ ob_start();
                     </svg>
                 </div>
                 <div class="ml-4">
-                    <h3 class="text-sm font-medium text-gray-500">Technical Service</h3>
+                    <h3 class="text-sm font-medium text-gray-500">Beratung &amp; Audits</h3>
                     <p class="text-2xl font-semibold text-gray-900"><?= $technicalServices ?></p>
                 </div>
             </div>
@@ -184,7 +213,9 @@ ob_start();
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
                     <?php
-                    $services = $db->fetchAll("SELECT * FROM services ORDER BY created_at DESC");
+                    $services = $hasCatalogColumns
+                        ? $db->fetchAll("SELECT * FROM services ORDER BY is_active DESC, sort_order, name")
+                        : $db->fetchAll("SELECT * FROM services ORDER BY created_at DESC");
                     
                     if (empty($services)): ?>
                         <tr>
@@ -199,8 +230,14 @@ ob_start();
                             </td>
                         </tr>
                     <?php else: ?>
-                        <?php foreach ($services as $service): ?>
-                            <tr class="hover:bg-gray-50">
+                        <?php foreach ($services as $service):
+                            $active = !$hasCatalogColumns || !empty($service['is_active']);
+                            $price  = servicePriceParts($service);
+                            // Für das Formular: Features als Zeilen statt JSON (ältere Einträge haben schon Zeilen)
+                            $featureList = json_decode((string) $service['features'], true);
+                            $service['features_text'] = is_array($featureList) ? implode("\n", $featureList) : (string) $service['features'];
+                        ?>
+                            <tr class="hover:bg-gray-50<?= $active ? '' : ' opacity-60' ?>">
                                 <td class="px-6 py-4">
                                     <div class="text-sm font-medium text-gray-900"><?= htmlspecialchars($service['name']) ?></div>
                                     <div class="text-sm text-gray-500"><?= htmlspecialchars(substr($service['description'], 0, 100)) ?>...</div>
@@ -216,15 +253,15 @@ ob_start();
                                     $categoryColor = $categoryColors[$service['category']] ?? 'bg-gray-100 text-gray-800';
                                     ?>
                                     <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full <?= $categoryColor ?>">
-                                        <?= htmlspecialchars($service['category']) ?>
+                                        <?= htmlspecialchars(serviceCategoryLabel($service['category'])) ?>
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                    <?= number_format($service['base_price'], 2) ?>€
+                                    <?= htmlspecialchars($price['prefix']) ?> <?= $price['amount'] ?> <?= htmlspecialchars($price['suffix']) ?>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
-                                        Aktiv
+                                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full <?= $active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600' ?>">
+                                        <?= $active ? 'Aktiv' : 'Ausgeblendet' ?>
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -235,7 +272,14 @@ ob_start();
                                             class="text-blue-600 hover:text-blue-900 mr-3">
                                         Bearbeiten
                                     </button>
-                                    <button onclick="deleteService(<?= $service['id'] ?>, '<?= htmlspecialchars($service['name']) ?>')" 
+                                    <?php if ($hasCatalogColumns): ?>
+                                        <form method="POST" class="inline">
+                                            <input type="hidden" name="action" value="toggle">
+                                            <input type="hidden" name="service_id" value="<?= (int) $service['id'] ?>">
+                                            <button type="submit" class="text-gray-600 hover:text-gray-900 mr-3"><?= $active ? 'Ausblenden' : 'Einblenden' ?></button>
+                                        </form>
+                                    <?php endif; ?>
+                                    <button onclick="deleteService(<?= (int) $service['id'] ?>, <?= htmlspecialchars(json_encode($service['name']), ENT_QUOTES) ?>)"
                                             class="text-red-600 hover:text-red-900">
                                         Löschen
                                     </button>
@@ -248,6 +292,53 @@ ob_start();
         </div>
     </div>
 </div>
+
+<?php
+// Service-Abos (Monats-Pakete): wer hat was gebucht, Stand und nächste Abbuchung
+try {
+    $serviceAbos = $db->fetchAll("SELECT s.*, u.email, u.first_name, u.last_name FROM service_subscriptions s
+                                  LEFT JOIN users u ON u.id = s.user_id WHERE s.status <> 'pending'
+                                  ORDER BY s.status = 'cancelled', s.created_at DESC LIMIT 200");
+} catch (Exception $e) {
+    $serviceAbos = null;
+}
+?>
+<?php if ($serviceAbos !== null): ?>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+    <div class="bg-white shadow rounded-lg">
+        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+            <h2 class="text-lg font-semibold text-gray-900">Service-Abos (<?= count($serviceAbos) ?>)</h2>
+            <span class="text-xs text-gray-500">Kündigung und Zahlungsmethode verwaltet der Kunde im Stripe-Kundenportal</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <thead class="bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase">
+                    <tr><th class="px-6 py-3">Kunde</th><th class="px-6 py-3">Paket</th><th class="px-6 py-3">Preis</th><th class="px-6 py-3">Stand</th>
+                        <th class="px-6 py-3">Nächste Abbuchung</th><th class="px-6 py-3">Hinweis des Kunden</th></tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    <?php if (!$serviceAbos): ?>
+                        <tr><td colspan="6" class="px-6 py-6 text-center text-gray-500">Noch keine Service-Abos</td></tr>
+                    <?php endif; ?>
+                    <?php foreach ($serviceAbos as $abo):
+                        $state = $abo['status'] === 'cancelled' ? 'Beendet' : (!empty($abo['cancel_at_period_end']) ? 'Gekündigt zum Periodenende'
+                               : ($abo['status'] === 'past_due' ? 'Zahlung offen' : 'Aktiv'));
+                    ?>
+                        <tr>
+                            <td class="px-6 py-3"><?= htmlspecialchars(trim($abo['first_name'] . ' ' . $abo['last_name'])) ?><br><span class="text-gray-500"><?= htmlspecialchars((string) $abo['email']) ?></span></td>
+                            <td class="px-6 py-3"><?= htmlspecialchars($abo['service_name']) ?></td>
+                            <td class="px-6 py-3 whitespace-nowrap"><?= number_format((float) $abo['monthly_price'], 2, ',', '.') ?> € / Monat</td>
+                            <td class="px-6 py-3"><?= $state ?></td>
+                            <td class="px-6 py-3 whitespace-nowrap"><?= $abo['status'] === 'cancelled' || !empty($abo['cancel_at_period_end']) ? '–' : ($abo['next_billing_date'] ? date('d.m.Y', strtotime($abo['next_billing_date'])) : '–') ?></td>
+                            <td class="px-6 py-3 max-w-xs"><?= nl2br(htmlspecialchars((string) $abo['customer_note'])) ?: '–' ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 
 <!-- Create/Edit Service Modal -->
 <div id="serviceModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center z-50">
@@ -272,10 +363,9 @@ ob_start();
                     <select name="category" id="serviceCategory" required
                             class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500">
                         <option value="">Kategorie wählen</option>
-                        <option value="Web Development">Web Development</option>
-                        <option value="Minecraft Plugin">Minecraft Plugin</option>
-                        <option value="Consulting & Support">Consulting & Support</option>
-                        <option value="Technical Service">Technical Service</option>
+                        <?php foreach (SERVICE_CATEGORIES + ['Technical Service' => 'Technik-Service (alt)'] as $key => $label): ?>
+                            <option value="<?= htmlspecialchars($key) ?>"><?= htmlspecialchars($label) ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </div>
                 
@@ -285,10 +375,33 @@ ob_start();
                               class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
                 </div>
                 
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Basis-Preis (EUR)</label>
-                    <input type="number" name="price" id="servicePrice" step="0.01" min="0" required 
-                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Preis (EUR)</label>
+                        <input type="number" name="price" id="servicePrice" step="0.01" min="0" required
+                               class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <?php if ($hasCatalogColumns): ?>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Preismodell</label>
+                        <select name="price_model" id="servicePriceModel" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="project">ab-Preis (Anfrage → Angebot)</option>
+                            <option value="fixed">Festpreis-Paket (Anfrage)</option>
+                            <option value="hourly">je Stunde (Anfrage)</option>
+                            <option value="monthly">Monats-Abo (direkt buchbar, Stripe)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Reihenfolge</label>
+                        <input type="number" name="sort_order" id="serviceSortOrder" value="100" step="1"
+                               class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="flex items-end">
+                        <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                            <input type="checkbox" name="is_active" id="serviceActive" value="1" checked> Im Katalog anzeigen
+                        </label>
+                    </div>
+                    <?php endif; ?>
                 </div>
                 
                 <div>
@@ -330,14 +443,20 @@ function editService(service) {
     document.getElementById('serviceCategory').value = service.category;
     document.getElementById('serviceDescription').value = service.description;
     document.getElementById('servicePrice').value = service.base_price;
-    document.getElementById('serviceFeatures').value = service.features;
+    document.getElementById('serviceFeatures').value = service.features_text;
+    const model = document.getElementById('servicePriceModel');
+    if (model) {
+        model.value = service.price_model || 'project';
+        document.getElementById('serviceSortOrder').value = service.sort_order ?? 100;
+        document.getElementById('serviceActive').checked = String(service.is_active) !== '0';
+    }
     
     document.getElementById('serviceModal').classList.remove('hidden');
     document.getElementById('serviceModal').classList.add('flex');
 }
 
 function deleteService(id, name) {
-    if (confirm(`Service "${name}" wirklich löschen?`)) {
+    if (confirm(`Service "${name}" wirklich löschen? Mit Bestellungen geht das nicht; dann bitte ausblenden.`)) {
         const form = document.createElement('form');
         form.method = 'POST';
         form.innerHTML = `

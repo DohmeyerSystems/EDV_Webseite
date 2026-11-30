@@ -534,9 +534,18 @@ function getPageTitle($page = '') {
 }
 
 // Service functions
-function getServices() {
+/**
+ * Services für Katalog und Bestellung: nur aktive, in der Reihenfolge des Katalogs (includes/service-catalog.php).
+ * Ohne die Spalten aus scripts/run-services-migration.php alle wie bisher nach Name.
+ */
+function getServices(bool $includeInactive = false) {
+    require_once __DIR__ . '/service-catalog.php';
     $db = getDB();
-    return $db->fetchAll("SELECT * FROM services ORDER BY name");
+    try {
+        return $db->fetchAll("SELECT * FROM services" . ($includeInactive ? '' : ' WHERE is_active = 1') . " ORDER BY sort_order, name");
+    } catch (Exception $e) {
+        return $db->fetchAll("SELECT * FROM services ORDER BY name");
+    }
 }
 
 function getService($id) {

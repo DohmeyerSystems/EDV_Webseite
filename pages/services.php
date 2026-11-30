@@ -8,7 +8,10 @@ foreach ($services as $service) {
         $categories[] = $service['category'];
     }
 }
-sort($categories);
+// Reihenfolge wie im Katalog: Webentwicklung, Minecraft, Beratung; unbekannte dahinter
+$categoryOrder = array_keys(SERVICE_CATEGORIES);
+usort($categories, fn($a, $b) => (array_search($a, $categoryOrder, true) === false ? 99 : array_search($a, $categoryOrder, true))
+                              <=> (array_search($b, $categoryOrder, true) === false ? 99 : array_search($b, $categoryOrder, true)));
 
 $pageTitle = t('services.page_title');
 $pageDescription = t('services.page_description');
@@ -17,15 +20,14 @@ ob_start();
 ?>
 
 <?php
-$catLabel = function (string $c): string {
-    $map = ['Web Development' => 'Webentwicklung', 'Minecraft Plugin' => 'Minecraft', 'Technical Service' => 'Technik-Service'];
-    return getCurrentLanguage() === 'de' ? ($map[$c] ?? $c) : $c;
-};
+$catLabel = fn(string $c): string => serviceCategoryLabel($c);
 $svIcon = function (array $s): string {
     $n = mb_strtolower($s['name'] ?? '');
     if (str_contains($n, 'sicherung') || str_contains($n, 'backup')) return 'fa-database';
     if (str_contains($n, 'zusammenbau')) return 'fa-desktop';
     if (str_contains($n, 'reparatur'))   return 'fa-screwdriver-wrench';
+    if (serviceIsMonthly($s)) return ['Minecraft Plugin' => 'fa-server', 'Consulting & Support' => 'fa-handshake'][$s['category'] ?? ''] ?? 'fa-rotate';
+    if (str_contains($n, 'audit') || str_contains($n, 'check')) return 'fa-shield-halved';
     return ['Web Development' => 'fa-laptop-code', 'Minecraft Plugin' => 'fa-cube', 'Consulting & Support' => 'fa-comments'][$s['category'] ?? ''] ?? 'fa-code';
 };
 
@@ -69,6 +71,7 @@ echo ds_hero([
         <div class="grid gap-5" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));" id="services-grid">
             <?php foreach ($services as $service):
                 $features = !empty($service['features']) ? (json_decode($service['features'], true) ?: []) : [];
+                $price    = servicePriceParts($service);
             ?>
                 <article class="service-card ds-card p-7 flex flex-col gap-4"
                          data-category="<?php echo htmlspecialchars($service['category']); ?>"
@@ -93,10 +96,11 @@ echo ds_hero([
                     <?php endif; ?>
                     <div class="flex items-end justify-between gap-4 mt-auto pt-4" style="border-top:1px solid #E1E6EE">
                         <div>
-                            <span class="block text-xs" style="color:#556274"><?php echo t('services.price_from'); ?></span>
-                            <strong class="font-display text-[28px] leading-none"><?php echo formatPrice($service['base_price']); ?></strong>
+                            <span class="block text-xs" style="color:#556274"><?php echo htmlspecialchars($price['prefix']); ?></span>
+                            <strong class="font-display text-[28px] leading-none"><?php echo $price['amount']; ?></strong><?php if ($price['suffix']): ?><span class="text-sm ml-1" style="color:#556274"><?php echo htmlspecialchars($price['suffix']); ?></span><?php endif; ?>
+                            <?php if (serviceIsMonthly($service)): ?><span class="block text-xs mt-1" style="color:#556274"><?php echo getCurrentLanguage() === 'de' ? 'monatlich kündbar' : 'cancel monthly'; ?></span><?php endif; ?>
                         </div>
-                        <a href="/order?service=<?php echo (int) $service['id']; ?>" class="ds-btn ds-btn--navy ds-btn--sm"><?php echo t('services.order_now'); ?> <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
+                        <a href="<?php echo serviceOrderUrl($service); ?>" class="ds-btn ds-btn--navy ds-btn--sm"><?php echo serviceIsMonthly($service) ? (getCurrentLanguage() === 'de' ? 'Abo buchen' : 'Subscribe') : t('services.order_now'); ?> <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
                     </div>
                 </article>
             <?php endforeach; ?>

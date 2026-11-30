@@ -2,7 +2,13 @@
 $pageTitle = t('meta.default_title');
 $pageDescription = t('meta.default_description');
 
-$services = getServices();
+// Auf der Startseite je Bereich die ersten zwei Services aus dem Katalog
+$services = [];
+$perCategory = [];
+foreach (getServices() as $s) {
+    $perCategory[$s['category']] = ($perCategory[$s['category']] ?? 0) + 1;
+    if ($perCategory[$s['category']] <= 2) $services[] = $s;
+}
 
 $db = getDB();
 // Referenzprojekte für die Startseite
@@ -133,7 +139,7 @@ ob_start();
             <?php foreach ($services as $i => $service):
                 $features = !empty($service['features']) ? (json_decode($service['features'], true) ?: []) : [];
             ?>
-                <a href="/order?service=<?php echo (int) $service['id']; ?>" class="ds-card flex flex-col gap-3 p-7" data-reveal data-reveal-delay="<?php echo min($i, 5) * 0.05; ?>">
+                <a href="<?php echo serviceOrderUrl($service); ?>" class="ds-card flex flex-col gap-3 p-7" data-reveal data-reveal-delay="<?php echo min($i, 5) * 0.05; ?>">
                     <i class="fas <?php echo $serviceIcon($service); ?> text-[28px]" style="color:#0E1A2B" aria-hidden="true"></i>
                     <strong class="font-display text-xl mt-2"><?php echo htmlspecialchars($service['name']); ?></strong>
                     <span class="text-[15px] leading-relaxed" style="color:#556274"><?php echo htmlspecialchars($service['description']); ?></span>
@@ -145,7 +151,8 @@ ob_start();
                         </ul>
                     <?php endif; ?>
                     <span class="flex justify-between items-center mt-auto pt-3 text-sm font-semibold">
-                        <span><?php echo t('landing.price_from'); ?> <?php echo $fmt($service['base_price']); ?></span>
+                        <?php $price = servicePriceParts($service); ?>
+                        <span><?php echo htmlspecialchars($price['prefix']); ?> <?php echo $price['amount']; ?><?php echo $price['suffix'] ? ' ' . htmlspecialchars($price['suffix']) : ''; ?></span>
                         <i class="fas fa-arrow-right" aria-hidden="true"></i>
                     </span>
                 </a>

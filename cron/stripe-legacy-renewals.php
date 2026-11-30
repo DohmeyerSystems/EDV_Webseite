@@ -45,7 +45,8 @@ $email = new EmailService($db->getPDO());
 $until = date('Y-m-d', strtotime('+' . LEAD_DAYS . ' days'));
 $sent  = 0;
 
-foreach (SUBSCRIPTION_TYPES as $type) {
+// Service-Abos gibt es erst seit Stripe; nur die Abo-Arten aus der Mollie-Zeit
+foreach (array_diff(SUBSCRIPTION_TYPES, ['service']) as $type) {
     [$table] = subscriptionTables($type);
     $recipient = $type === 'hostdesk'
         ? "s.email AS recipient_email, s.name AS recipient_name, s.user_id"

@@ -68,6 +68,8 @@ function habenPdfAllowed($db, string $type, string $id, $uid): bool
           WHERE p.haben_invoice_id = ? AND s.user_id = ?", [$id, $uid]],
         ["SELECT p.id FROM hostdesk_payments p JOIN hostdesk_subscriptions s ON s.id = p.subscription_id
           WHERE p.haben_invoice_id = ? AND (s.user_id = ? OR s.email = ?)", [$id, $uid, $user['email']]],
+        ["SELECT p.id FROM service_subscription_payments p JOIN service_subscriptions s ON s.id = p.subscription_id
+          WHERE p.haben_invoice_id = ? AND s.user_id = ?", [$id, $uid]],
     ];
     foreach ($local as [$sql, $params]) {
         try {

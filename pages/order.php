@@ -1,10 +1,15 @@
 <?php
 $hideFooterCta = true; // Redesign: kein Kontakt-Band auf Formularseiten
-$services = getServices();
+// Monats-Pakete werden direkt als Abo gebucht (/service-abo), nicht angefragt
+$services = array_values(array_filter(getServices(), fn($s) => !serviceIsMonthly($s)));
 $selectedService = null;
 
 if (isset($_GET['service'])) {
     $selectedService = getService($_GET['service']);
+    if ($selectedService && serviceIsMonthly($selectedService)) {
+        header('Location: ' . serviceOrderUrl($selectedService));
+        exit;
+    }
 }
 
 // Load user billing address if logged in
@@ -71,6 +76,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = t('order.error_invalid_email');
     } elseif ($amount <= 0) {
         $error = t('order.error_invalid_amount');
+    } elseif (!in_array((int) $serviceId, array_map('intval', array_column($services, 'id')), true)) {
+        // Ausgeblendeter Service oder Monats-Paket
+        $error = t('order.error_project_fields') . 'Service';
     } else {
         try {
             // Create quote request instead of order
@@ -164,7 +172,7 @@ ob_start();
                                 <!-- Category Badge -->
                                 <div class="mb-3">
                                     <span class="inline-flex items-center px-3 py-1 text-xs font-semibold text-primary-700 bg-gradient-to-r from-primary-100 to-primary-200 rounded-full shadow-sm">
-                                        <?php echo htmlspecialchars($service['category']); ?>
+                                        <?php echo htmlspecialchars(serviceCategoryLabel($service['category'])); ?>
                                     </span>
                                 </div>
 
@@ -173,8 +181,10 @@ ob_start();
 
                                 <!-- Price -->
                                 <div class="flex items-baseline mt-auto pt-3 border-t border-gray-100">
-                                    <span class="text-sm text-gray-500 mr-1"><?php echo t('order.price_from'); ?></span>
-                                    <span class="text-xl font-bold bg-gradient-to-r from-primary-600 to-primary-700 bg-clip-text text-transparent"><?php echo formatPrice($service['base_price']); ?></span>
+                                    <?php $price = servicePriceParts($service); ?>
+                                    <span class="text-sm text-gray-500 mr-1"><?php echo htmlspecialchars($price['prefix']); ?></span>
+                                    <span class="text-xl font-bold bg-gradient-to-r from-primary-600 to-primary-700 bg-clip-text text-transparent"><?php echo $price['amount']; ?></span>
+                                    <?php if ($price['suffix']): ?><span class="text-sm text-gray-500 ml-1"><?php echo htmlspecialchars($price['suffix']); ?></span><?php endif; ?>
                                 </div>
                             </div>
                         </label>
