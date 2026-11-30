@@ -1,5 +1,7 @@
 <?php
 $services = getServices();
+// Standard: Preis aufsteigend; bei gleichem Preis Reihenfolge aus dem Katalog (usort ist stabil)
+usort($services, fn($a, $b) => (float) $a['base_price'] <=> (float) $b['base_price']);
 
 // Get unique categories for the filter
 $categories = [];
@@ -62,8 +64,8 @@ echo ds_hero([
             </div>
             <div class="flex flex-wrap items-center gap-2" role="group" aria-label="<?php echo t('services.filter_sort_price'); ?>">
                 <span class="text-sm font-semibold mr-1" style="color:#556274"><?php echo t('services.filter_sort_price'); ?></span>
-                <button type="button" onclick="sortByPrice('asc')" data-sort="asc" class="sort-btn bg-gray-100 text-gray-700 hover:bg-gray-200 px-4 rounded-full text-sm font-semibold transition-colors inline-flex items-center gap-1.5" style="min-height:40px"><i class="fas fa-arrow-up-short-wide text-xs" aria-hidden="true"></i><?php echo t('services.filter_sort_asc'); ?></button>
-                <button type="button" onclick="sortByPrice('desc')" data-sort="desc" class="sort-btn bg-gray-100 text-gray-700 hover:bg-gray-200 px-4 rounded-full text-sm font-semibold transition-colors inline-flex items-center gap-1.5" style="min-height:40px"><i class="fas fa-arrow-down-wide-short text-xs" aria-hidden="true"></i><?php echo t('services.filter_sort_desc'); ?></button>
+                <button type="button" onclick="sortByPrice('asc')" data-sort="asc" aria-pressed="true" class="sort-btn active bg-primary-600 text-white px-4 rounded-full text-sm font-semibold transition-colors inline-flex items-center gap-1.5" style="min-height:40px"><i class="fas fa-arrow-up-short-wide text-xs" aria-hidden="true"></i><?php echo t('services.filter_sort_asc'); ?></button>
+                <button type="button" onclick="sortByPrice('desc')" data-sort="desc" aria-pressed="false" class="sort-btn bg-gray-100 text-gray-700 hover:bg-gray-200 px-4 rounded-full text-sm font-semibold transition-colors inline-flex items-center gap-1.5" style="min-height:40px"><i class="fas fa-arrow-down-wide-short text-xs" aria-hidden="true"></i><?php echo t('services.filter_sort_desc'); ?></button>
             </div>
         </div>
         <p class="text-sm mb-6" style="color:#556274" aria-live="polite"><span id="results-count"><?php echo count($services); ?></span> <?php echo t('services.results_count', ['count' => '']); ?></p>
@@ -279,7 +281,7 @@ function toggleFAQ(index) {
 
 // Service filtering and sorting
 let currentCategory = 'all';
-let currentSort = null;
+let currentSort = 'asc'; // wie vom Server ausgeliefert
 
 function filterCategory(category) {
     currentCategory = category;
@@ -303,6 +305,7 @@ function sortByPrice(direction) {
 
     // Update button states
     document.querySelectorAll('.sort-btn').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.sort === direction));
         if (btn.dataset.sort === direction) {
             btn.classList.remove('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
             btn.classList.add('bg-primary-600', 'text-white', 'active');
