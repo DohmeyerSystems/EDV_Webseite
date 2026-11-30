@@ -83,6 +83,8 @@ define('HABEN_API_TOKEN', $_ENV['HABEN_API_TOKEN'] ?? '');
 define('HABEN_TAX_RATE', (int) ($_ENV['HABEN_TAX_RATE'] ?? 0));
 // Preise der Website netto oder brutto (nur relevant bei Steuersatz > 0)
 define('HABEN_PRICE_MODE', ($_ENV['HABEN_PRICE_MODE'] ?? 'netto') === 'brutto' ? 'brutto' : 'netto');
+// Standard-Stundensatz in Euro für Angebote (im Formular vorbelegt, je Angebot änderbar); netto oder brutto wie HABEN_PRICE_MODE
+define('QUOTE_HOURLY_RATE', (float) str_replace(',', '.', $_ENV['QUOTE_HOURLY_RATE'] ?? '0'));
 
 define('SKRIME_API_KEY', $_ENV['SKRIME_API_KEY'] ?? 'sKfbkxHJNOys1ul6RZrdcGRYXCHBIaKA0ZfX1FQZ5tLjm9xG29yWY6GxG2TVHtx97OkVrdqUk8IivaKxVSGEk4VJ2fnQ57rr3WwDwvBsPBaRf2ElmpDWKnl3aor2fzgQ');
 define('SKRIME_API_URL', 'https://skrime.eu/api');

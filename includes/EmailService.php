@@ -988,6 +988,26 @@ class EmailService {
     /**
      * Quote email template
      */
+    /** Positionen des Angebots (Menge, Einheit, Preis je Einheit) als Tabelle; ohne Positionen leer */
+    private function quoteItemsTable(array $items): string {
+        if (!$items) return '';
+        $h = fn($v) => htmlspecialchars((string) $v);
+        $money = fn($v) => number_format((float) $v, 2, ',', '.') . ' €';
+        $qty = fn($v) => rtrim(rtrim(number_format((float) $v, 3, ',', '.'), '0'), ',');
+        $rows = '';
+        foreach ($items as $item) {
+            $line = round(round($item['quantity'] * 1000) * round($item['price'] * 100) / 1000) / 100;
+            $rows .= "<tr><td style='padding:6px 8px;border-bottom:1px solid #e5e7eb;'>" . $h($item['name']) . "</td>"
+                . "<td style='padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap;'>" . $qty($item['quantity']) . ' ' . $h($item['unit']) . "</td>"
+                . "<td style='padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap;'>" . $money($item['price']) . "</td>"
+                . "<td style='padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap;'>" . $money($line) . "</td></tr>";
+        }
+        return "<table style='width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;'>"
+            . "<tr style='text-align:left;color:#6b7280;'><th style='padding:6px 8px;'>Position</th><th style='padding:6px 8px;text-align:right;'>Menge</th>"
+            . "<th style='padding:6px 8px;text-align:right;'>Preis je Einheit</th><th style='padding:6px 8px;text-align:right;'>Betrag</th></tr>"
+            . $rows . "</table>";
+    }
+
     private function getQuoteEmailTemplate($userName, $quoteDetails) {
         return "
         <!DOCTYPE html>
@@ -1012,6 +1032,7 @@ class EmailService {
                     <h3 style='color: #2563eb; margin-top: 0;'>Angebotsdetails:</h3>
                     <p><strong>Projekt:</strong> " . htmlspecialchars($quoteDetails['project_title'] ?? 'Dienstleistung') . "</p>
                     <p><strong>Beschreibung:</strong> " . htmlspecialchars($quoteDetails['description'] ?? '-') . "</p>
+                    " . $this->quoteItemsTable($quoteDetails['items'] ?? []) . "
                     <p><strong>Angebotspreis:</strong> " . number_format($quoteDetails['amount'] ?? 0, 2, ',', '.') . " €</p>
                     <p><strong>Gültig bis:</strong> " . date('d.m.Y', strtotime('+30 days')) . "</p>
                 </div>

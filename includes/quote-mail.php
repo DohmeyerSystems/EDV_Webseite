@@ -44,7 +44,7 @@ function invoiceMailHint(array $order): string
  * $order: Zeile aus orders mit user_id, order_id, email, first_name, last_name, project_title, project_description
  * $habenQuoteId: festgeschriebenes Angebot in Haben oder null
  */
-function quoteSendToCustomer(array $order, ?string $habenQuoteId, float $amount): array
+function quoteSendToCustomer(array $order, ?string $habenQuoteId, float $amount, array $items = []): array
 {
     $habenError = null;
     if ($habenQuoteId && habenConfigured()) {
@@ -70,6 +70,7 @@ function quoteSendToCustomer(array $order, ?string $habenQuoteId, float $amount)
             'project_title' => $order['project_title'] ?? '',
             'description'   => $order['project_description'] ?? '',
             'amount'        => $amount,
+            'items'         => $items,
         ], $attachment);
     } catch (Throwable $e) {
         error_log('[Angebot] Website-Mail fehlgeschlagen: ' . $e->getMessage());
