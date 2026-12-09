@@ -515,46 +515,43 @@ return [
 
     // Order Page
     'order' => [
-        'page_title' => 'Request Quote - Dohmeyer Systems',
-        'page_description' => 'Request a custom quote for professional web development or Minecraft plugin development services from Dohmeyer Systems.',
+        'page_title' => 'Request a project – Dohmeyer Systems',
+        'page_description' => 'Describe your project – website, software, Minecraft plugin or consulting. We reply within 24 hours, free and without obligation.',
 
-        // Hero
-        'hero_badge' => 'Place Order',
-        'hero_title_1' => 'Order',
-        'hero_title_2' => 'Service',
-        'hero_subtitle' => 'Select a service and enter your project details',
+        'hero_title_1' => 'Request',
+        'hero_title_2' => 'a project',
+        'hero_subtitle' => 'Tell us briefly what you have in mind. We reply within 24 hours with an honest assessment and a quote – free and without obligation.',
 
-        // Service section
-        'service_title' => 'Select Service',
-        'service_subtitle' => 'Choose the right service for your project',
+        'service_title' => 'What is it about?',
+        'service_subtitle' => 'Pick the service that fits best. Not sure? Choose “Technical consulting”.',
+        'service_selected' => 'Selected service',
+        'service_change' => 'Choose a different service',
         'price_from' => 'from',
 
-        // Project details
-        'project_title' => 'Project Details',
-        'project_subtitle' => 'Describe your project',
-        'project_name' => 'Project Title',
-        'project_name_placeholder' => 'e.g. Company Website for Example Inc.',
-        'project_description' => 'Project Description',
-        'project_description_placeholder' => 'Describe your project in detail...',
-        'project_budget' => 'Project Budget (EUR)',
-        'budget_info' => 'Minimum based on selected service',
+        'project_title' => 'Your project',
+        'project_name' => 'Short title',
+        'project_name_placeholder' => 'e.g. Website for our practice',
+        'project_description' => 'Description',
+        'project_description_hint' => 'Goal, scope, deadlines – whatever matters to you. Bullet points are fine.',
+        'project_description_placeholder' => '',
+        'project_budget' => 'Budget range (optional)',
+        'budget_unknown' => 'Not sure yet',
+        'budget_info' => 'Helps us suggest the right scope. The price is fixed in the quote.',
 
-        // Billing info
-        'billing_title' => 'Billing Information',
-        'billing_subtitle' => 'Your details for invoicing',
-        'billing_loaded' => 'Your saved billing address has been automatically loaded.',
-        'billing_use_account' => 'Use your account details or enter different billing information.',
-        'first_name' => 'First Name',
-        'last_name' => 'Last Name',
-        'email' => 'Email Address',
+        'contact_title' => 'Your contact details',
+        'billing_title' => 'Billing address (optional)',
+        'billing_subtitle' => 'Only needed for the invoice once you accept a quote. You can also add it later in your account.',
+        'billing_loaded' => 'Taken from your account.',
+        'first_name' => 'First name',
+        'last_name' => 'Last name',
+        'email' => 'Email address',
         'company' => 'Company (optional)',
-        'street' => 'Street and House Number',
-        'zip' => 'Postal Code',
+        'street' => 'Street and number',
+        'zip' => 'Postcode',
         'city' => 'City',
         'country' => 'Country',
         'phone' => 'Phone (optional)',
 
-        // Countries
         'country_de' => 'Germany',
         'country_at' => 'Austria',
         'country_ch' => 'Switzerland',
@@ -562,17 +559,21 @@ return [
         'country_be' => 'Belgium',
         'country_lu' => 'Luxembourg',
 
-        // Buttons
-        'back_to_services' => 'Back to Services',
-        'submit_order' => 'Place Order',
+        'back_to_services' => 'Back to services',
+        'submit_order' => 'Send request – no obligation',
+        'submit_note' => 'Sending costs nothing. It only becomes binding when you accept a quote.',
 
-        // Messages
-        'error_project_fields' => 'Please fill in all project fields: ',
-        'error_customer_fields' => 'Please fill in all customer information: ',
-        'error_invalid_email' => 'Please enter a valid email address.',
-        'error_invalid_amount' => 'Invalid amount.',
-        'error_create_quote' => 'Error creating quote request: ',
-        'success_quote' => 'Your quote request has been successfully submitted! We will contact you shortly with a personalized quote.',
+        'error_summary' => 'Please check your details:',
+        'error_required' => 'Please fill in.',
+        'error_service' => 'Please choose a service.',
+        'error_invalid_email' => 'Please enter a valid email address, e.g. name@company.com.',
+        'error_captcha' => 'Please confirm below that you are not a robot.',
+        'error_captcha_load' => 'The security check could not be loaded. Please reload the page or briefly disable your ad blocker.',
+        'error_create_quote' => 'Your request could not be saved. Please try again or send us an email.',
+        'success_title' => 'Thank you, we received your request.',
+        'success_quote' => 'We will reply by email within 24 hours. You will also find the quote in your account under “Orders”, where you can accept or decline it.',
+        'success_dashboard' => 'Go to your account',
+        'success_home' => 'Back to home',
     ],
 
     // Common form labels
@@ -878,6 +879,7 @@ return [
 
     // Orders Page
     'orders' => [
+        'error_address_missing' => 'We need your address for the invoice. Please add it in your profile under “Billing address” and then accept the quote.',
         'page_title' => 'My Orders',
         'page_description' => 'Overview of all your orders and their status.',
         'title' => 'My Orders',

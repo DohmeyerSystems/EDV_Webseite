@@ -21,6 +21,8 @@
     --ds-muted-dark: #A8B3C5;
     --ds-bg: #F4F6F9;
     --ds-border: #E1E6EE;
+    --ds-border-strong: #8A94A6;   /* Rahmen von Eingabefeldern: 3:1 auf Weiß */
+    --ds-danger: #B91C1C;          /* Fehler: 6,5:1 auf Weiß */
     --ds-radius: 14px;
 
     /* Bewegung: kräftige Kurven statt der schwachen CSS-Standards */
@@ -47,7 +49,10 @@ h1, h2, h3, h4, .font-display {
 
 ::selection { background: var(--ds-gold); color: var(--ds-ink); }
 
-:focus-visible { outline: 2px solid var(--ds-gold); outline-offset: 2px; }
+/* Fokus: Navy auf hellen Flächen (Gold erreicht dort nur 2:1), Gold auf dunklen */
+:focus-visible { outline: 2px solid var(--ds-navy-600); outline-offset: 2px; }
+.ds-waves :focus-visible, header :focus-visible, footer :focus-visible, .ds-side :focus-visible,
+[style*="background:#0F1D33"] :focus-visible, [style*="background:#0A1424"] :focus-visible { outline-color: var(--ds-gold); }
 
 /* --------------------------------------------------------------------------
    Legacy-Klassen aus dem alten Layout -> neuer Look
@@ -218,21 +223,68 @@ a.ds-card:active { transform: scale(0.99); }
 .ds-auth select, .ds-auth textarea,
 .ds-form input[type="email"], .ds-form input[type="password"], .ds-form input[type="text"], .ds-form input[type="tel"],
 .ds-form input[type="number"], .ds-form select, .ds-form textarea {
-    border: 1px solid #C9D2E0 !important;
+    border: 1px solid var(--ds-border-strong) !important;
     border-radius: 8px !important;
     background: #FFFFFF;
     min-height: 46px;
-    font-size: 15px !important;
+    padding: 10px 14px;
+    width: 100%;
+    font-size: 16px !important;   /* 16px: iOS zoomt sonst beim Antippen */
     color: var(--ds-ink);
-    transition: border-color .15s ease, box-shadow .15s ease;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
 }
+.ds-form textarea { min-height: 120px; line-height: 1.55; resize: vertical; }
+.ds-auth ::placeholder, .ds-form ::placeholder { color: #6B7A93; opacity: 1; }   /* 4,6:1 */
+.ds-form select { appearance: none; padding-right: 40px; cursor: pointer;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23556274'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E") no-repeat right 12px center / 18px; }
+.ds-form [aria-invalid="true"] { border-color: var(--ds-danger) !important; }
 .ds-auth input:focus, .ds-auth select:focus, .ds-auth textarea:focus,
 .ds-form input:focus, .ds-form select:focus, .ds-form textarea:focus {
     outline: none !important;
     border-color: var(--ds-navy-600) !important;
-    box-shadow: 0 0 0 3px rgba(214, 179, 112, .35) !important;
+    box-shadow: 0 0 0 3px rgba(31, 58, 102, .25) !important;
 }
-.ds-auth input[type="checkbox"], .ds-form input[type="checkbox"] { accent-color: var(--ds-navy-800); }
+.ds-auth input[type="checkbox"], .ds-form input[type="checkbox"],
+.ds-auth input[type="radio"], .ds-form input[type="radio"] {
+    accent-color: var(--ds-navy-800); width: 20px; height: 20px; min-height: 0; flex-shrink: 0; cursor: pointer;
+}
+
+/* Beschriftung, Hinweis, Feldfehler */
+.ds-label { display: block; font-size: 14px; font-weight: 600; color: var(--ds-ink); margin-bottom: 6px; }
+.ds-hint { font-size: 14px; color: var(--ds-muted); margin: -2px 0 8px; line-height: 1.5; }
+.ds-field-error { display: flex; gap: 6px; align-items: baseline; margin-top: 6px; font-size: 14px; font-weight: 500; color: var(--ds-danger); }
+
+/* Meldungen: ganzer Rahmen und Tönung, kein Seitenstreifen */
+.ds-alert { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 10px; font-size: 15px; line-height: 1.5; border: 1px solid; }
+.ds-alert--error { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
+.ds-alert--success { background: #F0FDF4; border-color: #BBF7D0; color: #14532D; }
+.ds-alert--info { background: #F2F5FA; border-color: #C9D2E0; color: var(--ds-navy-700); }
+.ds-alert.hidden { display: none; }
+.ds-alert:focus { outline: none; }
+
+/* Auswahlkarte (Radio/Checkbox als ganze Fläche) */
+.ds-choice {
+    display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px;
+    border: 1px solid var(--ds-border-strong); border-radius: 10px; background: #fff; cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+.ds-choice input { margin-top: 1px; }
+@media (hover: hover) and (pointer: fine) { .ds-choice:hover { border-color: var(--ds-navy-600); } }
+.ds-choice:has(input:checked) { border-color: var(--ds-navy-600); background: #F2F5FA; box-shadow: inset 0 0 0 1px var(--ds-navy-600); }
+.ds-choice:has(input:focus-visible) { outline: 2px solid var(--ds-navy-600); outline-offset: 2px; }
+
+/* Aufklappbare Auswahl mit Zusammenfassung (Leistung auf /order) */
+.ds-picker__summary, .ds-disclosure > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.ds-picker__summary::-webkit-details-marker, .ds-disclosure > summary::-webkit-details-marker { display: none; }
+.ds-picker__summary { padding: 14px 16px; border: 1px solid var(--ds-border); border-radius: 10px; background: var(--ds-bg); flex-wrap: wrap; row-gap: 8px; }
+.ds-picker__summary > .min-w-0 { flex: 1 1 13rem; }   /* schmal: Link rutscht unter den Namen */
+.ds-picker[open] > .ds-picker__summary { background: #fff; }
+.ds-picker__change, .ds-disclosure > summary { font-size: 14px; font-weight: 600; color: var(--ds-navy-600); white-space: nowrap; }
+.ds-disclosure > summary { justify-content: flex-start; padding: 6px 0; min-height: 44px; }
+.ds-picker__change i, .ds-disclosure > summary i { transition: transform 200ms var(--ease-out); }
+.ds-picker[open] .ds-picker__change i, .ds-disclosure[open] > summary i { transform: rotate(180deg); }
 .ds-auth button[type="submit"], .ds-form button[type="submit"] {
     min-height: 48px; border-radius: 8px !important; font-size: 15px !important; font-weight: 600 !important;
 }

@@ -608,6 +608,21 @@ function createOrder($serviceId, $projectTitle, $amount, $customerInfo) {
     }
 }
 
+/**
+ * Budgetrahmen einer Projektanfrage: gespeichert wird die Obergrenze in orders.total_amount (0 = noch offen), angezeigt
+ * die Spanne. Der Preis selbst steht erst im Angebot.
+ */
+const ORDER_BUDGETS = [500 => 'bis 500 €', 1500 => '500 – 1.500 €', 5000 => '1.500 – 5.000 €', 10000 => 'über 5.000 €'];
+
+function orderBudgetLabel($amount): string
+{
+    $amount = (float) $amount;
+    if ($amount <= 0) {
+        return getCurrentLanguage() === 'de' ? 'noch offen' : 'not set';
+    }
+    return ORDER_BUDGETS[(int) $amount] ?? formatPrice($amount);
+}
+
 function createQuoteRequest($serviceId, $projectTitle, $projectDescription, $estimatedAmount, $customerInfo) {
     $db = getDB();
 
@@ -704,6 +719,26 @@ function clearCart() {
     unset($_SESSION['cart']);
 }
 
+/**
+ * Rechnungsanschrift für ein angenommenes Angebot: aus der Anfrage, sonst aus dem Profil. Die Anfrage verlangt sie nicht
+ * (unverbindlich); Haben braucht sie aber für jede Rechnung. null, wenn keine vollständige vorliegt.
+ */
+function quoteBillingAddress(array $order): ?array
+{
+    $complete = fn($a) => $a && trim((string) $a['street']) !== '' && trim((string) $a['zip']) !== '' && trim((string) $a['city']) !== '';
+    $fromOrder = ['street' => $order['street'] ?? '', 'zip' => $order['zip'] ?? '', 'city' => $order['city'] ?? '', 'country' => $order['country'] ?: 'DE'];
+    if ($complete($fromOrder)) {
+        return $fromOrder;
+    }
+    if (!empty($order['user_id'])) {
+        $profile = getDB()->fetch("SELECT street, zip, city, country FROM user_billing_addresses WHERE user_id = ?", [$order['user_id']]);
+        if ($complete($profile)) {
+            return ['street' => $profile['street'], 'zip' => $profile['zip'], 'city' => $profile['city'], 'country' => $profile['country'] ?: 'DE'];
+        }
+    }
+    return null;
+}
+
 function acceptQuoteAndCreateInvoice($orderId) {
     $db = getDB();
 
@@ -735,6 +770,11 @@ function acceptQuoteAndCreateInvoice($orderId) {
             throw new Exception('Die Buchhaltung (Haben) ist nicht konfiguriert. Rechnung kann nicht erstellt werden.');
         }
 
+        $address = quoteBillingAddress($order);
+        if (!$address) {
+            throw new Exception(t('orders.error_address_missing'));
+        }
+
         // Bedingt: Zwei gleichzeitige Annahmen (Doppelklick, zwei Tabs) warten auf die Zeilensperre; nur eine gewinnt
         $claimed = $db->execute(
             "UPDATE orders SET status = 'quote_accepted', quote_accepted_at = NOW(), updated_at = NOW() WHERE id = ? AND status = 'quote_sent'",
@@ -745,6 +785,24 @@ function acceptQuoteAndCreateInvoice($orderId) {
         }
 
         $habenQuoteId = $order['haben_quote_id'] ?? null;
+
+        // Anschrift in Anfrage und Haben-Kontakt nachtragen: Die Anfrage kam womöglich ohne, die Rechnung braucht sie
+        if (trim((string) ($order['street'] ?? '')) === '') {
+            $db->execute("UPDATE customer_info SET street = ?, zip = ?, city = ?, country = ? WHERE order_id = ?",
+                [$address['street'], $address['zip'], $address['city'], $address['country'], $order['id']]);
+            $order = array_merge($order, $address);
+        }
+        $contactId = $db->fetch("SELECT haben_contact_id FROM users WHERE id = ?", [$order['user_id']])['haben_contact_id'] ?? null;
+        if ($contactId) {
+            $updated = haben()->updateContact($contactId, [
+                'first_name' => $order['first_name'] ?? '', 'last_name' => $order['last_name'] ?? '', 'company' => $order['company'] ?? '',
+                'email' => $order['email'] ?? '', 'street' => $address['street'], 'zip' => $address['zip'], 'city' => $address['city'],
+                'country' => $address['country'],
+            ]);
+            if (!$updated['success']) {
+                error_log("Haben contact update before invoice failed for order $orderId: " . ($updated['error'] ?? ''));
+            }
+        }
 
         if ($habenQuoteId) {
             // Rechnung aus dem Angebot: Haben übernimmt Kunde und Positionen und markiert das Angebot als angenommen

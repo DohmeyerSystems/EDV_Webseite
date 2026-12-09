@@ -203,7 +203,7 @@ ob_start();
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                    <?php echo formatPrice($quote['total_amount']); ?>
+                                    <?php echo htmlspecialchars(orderBudgetLabel($quote['total_amount'])); ?>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <?php
@@ -229,7 +229,7 @@ ob_start();
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                     <?php if ($quote['status'] === 'quote_requested'): ?>
-                                        <button onclick="showQuoteModal(<?php echo htmlspecialchars(json_encode($quote)); ?>)"
+                                        <button onclick="showQuoteModal(<?php echo htmlspecialchars(json_encode($quote + ['budget_label' => orderBudgetLabel($quote['total_amount'])])); ?>)"
                                                 class="text-primary-600 hover:text-primary-900 mr-3">
                                             Angebot erstellen
                                         </button>
@@ -273,7 +273,7 @@ ob_start();
                 </div>
 
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Geschätztes Budget (vom Kunden)</label>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Budgetrahmen (vom Kunden)</label>
                     <div class="text-sm text-gray-900" id="modal_estimated_budget"></div>
                 </div>
 
@@ -346,10 +346,7 @@ function showQuoteModal(quote) {
         descriptionContainer.style.display = 'none';
     }
 
-    document.getElementById('modal_estimated_budget').textContent = new Intl.NumberFormat('de-DE', {
-        style: 'currency',
-        currency: 'EUR'
-    }).format(quote.total_amount);
+    document.getElementById('modal_estimated_budget').textContent = quote.budget_label;
     document.getElementById('quoteItems').innerHTML = '';
     addQuoteItem({ name: quote.project_title || '', unit: 'Std.', price: QUOTE_HOURLY_RATE });
     document.getElementById('quoteModal').classList.remove('hidden');

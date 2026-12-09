@@ -515,46 +515,48 @@ return [
 
     // Order Page
     'order' => [
-        'page_title' => 'Angebot anfragen - Dohmeyer Systems',
-        'page_description' => 'Fordern Sie ein individuelles Angebot für professionelle Webentwicklung oder Minecraft Plugin Development Services von Dohmeyer Systems an.',
+        'page_title' => 'Projekt anfragen – Dohmeyer Systems',
+        'page_description' => 'Beschreiben Sie Ihr Vorhaben – Website, Software, Minecraft-Plugin oder Beratung. Wir melden uns innerhalb von 24 Stunden, kostenlos und unverbindlich.',
 
-        // Hero
-        'hero_badge' => 'Bestellung aufgeben',
-        'hero_title_1' => 'Service',
-        'hero_title_2' => 'bestellen',
-        'hero_subtitle' => 'Wählen Sie einen Service und geben Sie Ihre Projektdetails an',
+        // Kopf
+        'hero_title_1' => 'Projekt',
+        'hero_title_2' => 'anfragen',
+        'hero_subtitle' => 'Beschreiben Sie kurz, was Sie vorhaben. Wir melden uns innerhalb von 24 Stunden mit einer ehrlichen Einschätzung und einem Angebot – kostenlos und unverbindlich.',
 
-        // Service section
-        'service_title' => 'Service auswählen',
-        'service_subtitle' => 'Wählen Sie den passenden Service für Ihr Projekt',
+        // Leistung
+        'service_title' => 'Worum geht es?',
+        'service_subtitle' => 'Wählen Sie die Leistung, die am besten passt. Wenn Sie unsicher sind: „Technische Beratung“.',
+        'service_selected' => 'Gewählte Leistung',
+        'service_change' => 'Andere Leistung wählen',
         'price_from' => 'ab',
 
-        // Project details
-        'project_title' => 'Projektdetails',
-        'project_subtitle' => 'Beschreiben Sie Ihr Projekt',
-        'project_name' => 'Projekttitel',
-        'project_name_placeholder' => 'z.B. Firmen-Website für Mustermann GmbH',
-        'project_description' => 'Projektbeschreibung',
-        'project_description_placeholder' => 'Beschreiben Sie Ihr Projekt im Detail...',
-        'project_budget' => 'Projektbudget (EUR)',
-        'budget_info' => 'Minimum basiert auf dem gewählten Service',
+        // Projekt
+        'project_title' => 'Ihr Vorhaben',
+        'project_name' => 'Kurzer Titel',
+        'project_name_placeholder' => 'z. B. Website für unsere Praxis',
+        'project_description' => 'Beschreibung',
+        'project_description_hint' => 'Ziel, Umfang, Termine – was Ihnen wichtig ist. Stichpunkte reichen.',
+        'project_description_placeholder' => '',
+        'project_budget' => 'Budgetrahmen (optional)',
+        'budget_unknown' => 'Weiß ich noch nicht',
+        'budget_info' => 'Hilft uns, den passenden Umfang vorzuschlagen. Der Preis steht erst im Angebot fest.',
 
-        // Billing info
-        'billing_title' => 'Rechnungsinformationen',
-        'billing_subtitle' => 'Ihre Daten für die Rechnungsstellung',
-        'billing_loaded' => 'Ihre gespeicherte Rechnungsadresse wurde automatisch geladen.',
-        'billing_use_account' => 'Verwenden Sie Ihre Kontodaten oder geben Sie andere Rechnungsinformationen ein.',
+        // Kontakt und Anschrift
+        'contact_title' => 'Ihre Kontaktdaten',
+        'billing_title' => 'Rechnungsanschrift (optional)',
+        'billing_subtitle' => 'Brauchen wir erst für die Rechnung, wenn Sie ein Angebot annehmen. Sie können sie auch später im Kundenbereich ergänzen.',
+        'billing_loaded' => 'Aus Ihrem Konto übernommen.',
         'first_name' => 'Vorname',
         'last_name' => 'Nachname',
         'email' => 'E-Mail-Adresse',
         'company' => 'Firma (optional)',
         'street' => 'Straße und Hausnummer',
         'zip' => 'PLZ',
-        'city' => 'Stadt',
+        'city' => 'Ort',
         'country' => 'Land',
         'phone' => 'Telefon (optional)',
 
-        // Countries
+        // Länder
         'country_de' => 'Deutschland',
         'country_at' => 'Österreich',
         'country_ch' => 'Schweiz',
@@ -562,17 +564,23 @@ return [
         'country_be' => 'Belgien',
         'country_lu' => 'Luxemburg',
 
-        // Buttons
-        'back_to_services' => 'Zurück zu Services',
-        'submit_order' => 'Bestellung aufgeben',
+        // Knöpfe
+        'back_to_services' => 'Zurück zu den Leistungen',
+        'submit_order' => 'Anfrage senden – unverbindlich',
+        'submit_note' => 'Mit dem Absenden entstehen keine Kosten. Verbindlich wird es erst, wenn Sie ein Angebot annehmen.',
 
-        // Messages
-        'error_project_fields' => 'Bitte füllen Sie alle Projektfelder aus: ',
-        'error_customer_fields' => 'Bitte füllen Sie alle Kundeninformationen aus: ',
-        'error_invalid_email' => 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
-        'error_invalid_amount' => 'Ungültiger Betrag.',
-        'error_create_quote' => 'Fehler beim Erstellen der Angebotsanfrage: ',
-        'success_quote' => 'Ihre Angebotsanfrage wurde erfolgreich übermittelt! Wir werden uns in Kürze mit einem individuellen Angebot bei Ihnen melden.',
+        // Meldungen
+        'error_summary' => 'Bitte prüfen Sie Ihre Angaben:',
+        'error_required' => 'Bitte ausfüllen.',
+        'error_service' => 'Bitte wählen Sie eine Leistung.',
+        'error_invalid_email' => 'Bitte geben Sie eine gültige E-Mail-Adresse an, z. B. name@firma.de.',
+        'error_captcha' => 'Bitte bestätigen Sie unten, dass Sie kein Roboter sind.',
+        'error_captcha_load' => 'Die Sicherheitsprüfung konnte nicht geladen werden. Bitte laden Sie die Seite neu oder deaktivieren Sie kurz Ihren Werbeblocker.',
+        'error_create_quote' => 'Die Anfrage konnte nicht gespeichert werden. Bitte versuchen Sie es erneut oder schreiben Sie uns eine E-Mail.',
+        'success_title' => 'Danke, Ihre Anfrage ist da.',
+        'success_quote' => 'Wir melden uns innerhalb von 24 Stunden per E-Mail. Das Angebot finden Sie dann auch im Kundenbereich unter „Bestellungen“ – dort können Sie es annehmen oder ablehnen.',
+        'success_dashboard' => 'Zum Kundenbereich',
+        'success_home' => 'Zur Startseite',
     ],
 
     // Common form labels
@@ -878,6 +886,7 @@ return [
 
     // Orders Page
     'orders' => [
+        'error_address_missing' => 'Für die Rechnung brauchen wir Ihre Anschrift. Bitte ergänzen Sie sie im Profil unter „Rechnungsadresse“ und nehmen Sie das Angebot danach an.',
         'page_title' => 'Meine Bestellungen',
         'page_description' => 'Übersicht über alle Ihre Bestellungen und deren Status.',
         'title' => 'Meine Bestellungen',
