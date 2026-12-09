@@ -428,7 +428,7 @@ ob_start();
                                     <span class="font-bold text-gray-900">Gesamt</span>
                                     <span class="font-bold text-green-600"><?php echo number_format($domainOrder['total_amount'], 2, ',', '.'); ?> €</span>
                                 </div>
-                                <p class="text-xs text-gray-500 mt-1">inkl. 19% MwSt.</p>
+                                <p class="text-xs text-gray-500 mt-1"><?php echo htmlspecialchars(priceTaxNote()); ?></p>
                             </div>
                         </div>
 

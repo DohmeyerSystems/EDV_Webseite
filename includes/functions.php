@@ -612,6 +612,24 @@ function createOrder($serviceId, $projectTitle, $amount, $customerInfo) {
  * Budgetrahmen einer Projektanfrage: gespeichert wird die Obergrenze in orders.total_amount (0 = noch offen), angezeigt
  * die Spanne. Der Preis selbst steht erst im Angebot.
  */
+/**
+ * Hinweis zur Umsatzsteuer, passend zu HABEN_TAX_RATE und HABEN_PRICE_MODE (eine Quelle für alle Preise der Website).
+ * Kleinunternehmer (§ 19 UStG) dürfen keine Umsatzsteuer ausweisen; „zzgl. MwSt.“ wäre dann falsch.
+ * $short: für Preiszeilen („ohne USt. (§ 19 UStG)“), sonst ein ganzer Satz.
+ */
+function priceTaxNote(bool $short = true): string
+{
+    $rate = defined('HABEN_TAX_RATE') ? (int) HABEN_TAX_RATE : 0;
+    $de   = !function_exists('getCurrentLanguage') || getCurrentLanguage() === 'de';
+    if ($rate <= 0) {
+        if ($short) return $de ? 'ohne USt. (§ 19 UStG)' : 'no VAT (§ 19 UStG)';
+        return $de ? 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.' : 'No VAT is charged under § 19 UStG (small business).';
+    }
+    $percent = rtrim(rtrim(number_format($rate / 100, 2, ',', '.'), '0'), ',');
+    $gross   = defined('HABEN_PRICE_MODE') && HABEN_PRICE_MODE === 'brutto';
+    return $de ? ($gross ? 'inkl.' : 'zzgl.') . " $percent % USt." : ($gross ? 'incl.' : 'plus') . " $percent % VAT";
+}
+
 const ORDER_BUDGETS = [500 => 'bis 500 €', 1500 => '500 – 1.500 €', 5000 => '1.500 – 5.000 €', 10000 => 'über 5.000 €'];
 
 function orderBudgetLabel($amount): string

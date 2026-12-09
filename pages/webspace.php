@@ -113,14 +113,14 @@ echo ds_hero([
 <!-- Pakete -->
 <section id="pakete" class="py-16 md:py-24 bg-white" style="border-bottom:1px solid #E1E6EE;">
     <div class="ds-container">
-        <?php echo ds_section_head('Pakete', 'Wähle dein Paket', 'Bezahlst du heute, bist du heute online. Monatlich kündbar, keine versteckten Kosten.', true); ?>
+        <?php echo ds_section_head('Pakete', 'Wählen Sie Ihr Paket', 'Heute bezahlt, heute online. Monatlich kündbar, keine versteckten Kosten.', true); ?>
         <div class="grid gap-6 items-stretch max-w-5xl mx-auto" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));">
             <?php foreach ($packages as $pkg):
                 $href = isLoggedIn() ? '/dashboard/webspaces/order?package=' . $pkg['slug'] : '/register?redirect=/dashboard/webspaces/order?package=' . $pkg['slug'];
                 echo ds_price_card([
                     'name'     => $pkg['name'],
                     'price'    => $pkg['price'],
-                    'unit'     => '/ Monat inkl. MwSt.',
+                    'unit'     => '/ Monat · ' . priceTaxNote(),
                     'featured' => $pkg['popular'],
                     'badge'    => $pkg['popular'] ? 'Beliebtestes Paket' : '',
                     'specs'    => [[$pkg['storage_gb'] . ' GB', 'SSD'], [$pkg['domains'], 'Domains'], [$pkg['databases'], 'Datenbanken']],
@@ -148,10 +148,10 @@ echo ds_hero([
     <div class="ds-container">
         <?php echo ds_section_head('FAQ', 'Häufige Fragen', '', true); ?>
         <?php echo ds_faq([
-            ['q' => 'Wie schnell ist mein Webspace aktiv?', 'a' => 'Dein Webspace wird vollautomatisch direkt nach erfolgreicher Zahlung eingerichtet. Du erhältst deine Zugangsdaten sofort im Dashboard.'],
-            ['q' => 'Kann ich meinen Webspace kündigen?', 'a' => 'Ja, du kannst jederzeit monatlich kündigen. Dein Webspace bleibt bis zum Ende des bezahlten Monats aktiv.'],
-            ['q' => 'Brauche ich eine eigene Domain?', 'a' => 'Nein – du kannst eine kostenlose Subdomain unter dohmeyer-systems.de nutzen, z. B. meinshop.dohmeyer-systems.de. Eigene Domains sind natürlich auch möglich.'],
-            ['q' => 'Was ist Plesk Obsidian?', 'a' => 'Plesk Obsidian ist ein professionelles Hosting-Control-Panel. Du kannst damit Domains, E-Mails, Datenbanken und FTP-Zugänge einfach selbst verwalten.'],
+            ['q' => 'Wie schnell ist mein Webspace aktiv?', 'a' => 'Ihr Webspace wird direkt nach erfolgreicher Zahlung automatisch eingerichtet. Ihre Zugangsdaten stehen sofort im Kundenbereich.'],
+            ['q' => 'Kann ich meinen Webspace kündigen?', 'a' => 'Ja, Sie können jederzeit zum Monatsende kündigen. Ihr Webspace bleibt bis zum Ende des bezahlten Monats aktiv.'],
+            ['q' => 'Brauche ich eine eigene Domain?', 'a' => 'Nein – Sie können eine kostenlose Subdomain unter dohmeyer-systems.de nutzen, z. B. meinshop.dohmeyer-systems.de. Eigene Domains sind natürlich auch möglich.'],
+            ['q' => 'Was ist Plesk Obsidian?', 'a' => 'Plesk Obsidian ist ein professionelles Hosting-Control-Panel. Damit verwalten Sie Domains, E-Mails, Datenbanken und FTP-Zugänge selbst.'],
             ['q' => 'Gibt es automatische Backups?', 'a' => 'Ja, wir erstellen täglich Backups mit einer 7-tägigen Aufbewahrungszeit.'],
         ]); ?>
     </div>

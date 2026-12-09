@@ -385,7 +385,7 @@ ob_start();
                 </div>
                 <h3 class="text-lg font-medium text-gray-900 mb-2"><?php echo t('invoices.no_invoices'); ?></h3>
                 <p class="text-gray-500 mb-4"><?php echo t('invoices.no_invoices_desc'); ?></p>
-                <a href="/services" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700">
+                <a href="/order" class="ds-btn ds-btn--navy ds-btn--sm">
                     <?php echo t('invoices.new_order'); ?>
                 </a>
             </div>

@@ -46,9 +46,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Validate
     if (!$planId) {
-        $error = 'Bitte wähle einen Plan aus.';
+        $error = 'Bitte wählen Sie einen Plan aus.';
     } elseif (empty($botName)) {
-        $error = 'Bitte gib einen Namen für deinen Bot an.';
+        $error = 'Bitte geben Sie einen Namen für Ihren Bot an.';
     } elseif (strlen($botName) < 3 || strlen($botName) > 50) {
         $error = 'Der Bot-Name muss zwischen 3 und 50 Zeichen lang sein.';
     } elseif (!in_array($language, ['nodejs', 'python', 'java'])) {
@@ -108,7 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $pageTitle = 'Discord Bot bestellen - Dashboard';
-$pageDescription = 'Bestelle deinen Discord Bot Hosting Plan';
+$pageDescription = 'Discord-Bot-Hosting bestellen';
 
 ob_start();
 ?>
@@ -124,7 +124,7 @@ ob_start();
                 <i class="fab fa-discord text-indigo-600 mr-3"></i>
                 Neuen Bot erstellen
             </h1>
-            <p class="text-gray-600 mt-2">Wähle einen Plan und konfiguriere deinen Discord Bot</p>
+            <p class="text-gray-600 mt-2">Plan wählen und Discord-Bot einrichten</p>
         </div>
 
         <?php if ($error): ?>
@@ -207,7 +207,7 @@ ob_start();
                                class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                                placeholder="Mein Discord Bot"
                                required minlength="3" maxlength="50">
-                        <p class="text-sm text-gray-500 mt-1">Der Name deines Bot-Servers (3-50 Zeichen)</p>
+                        <p class="text-sm text-gray-500 mt-1">Der Name Ihres Bot-Servers (3–50 Zeichen)</p>
                     </div>
 
                     <div>
@@ -276,7 +276,7 @@ ob_start();
                 </div>
 
                 <div class="text-sm text-gray-500 mb-6">
-                    <p><i class="fas fa-info-circle mr-1"></i> Das Abonnement verlängert sich automatisch jeden Monat. Du kannst jederzeit kündigen.</p>
+                    <p><i class="fas fa-info-circle mr-1"></i> Das Abonnement verlängert sich automatisch jeden Monat. Sie können jederzeit kündigen.</p>
                 </div>
 
                 <button type="submit"

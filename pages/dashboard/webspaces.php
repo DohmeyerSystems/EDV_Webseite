@@ -62,7 +62,7 @@ ob_start();
                 <h1 class="text-3xl font-bold text-gray-900">
                     <i class="fas fa-server text-blue-600 mr-3"></i>Mein Webspace
                 </h1>
-                <p class="text-gray-600 mt-1">Verwalte deine Webspace-Pakete</p>
+                <p class="text-gray-600 mt-1">Ihre Webspace-Pakete</p>
             </div>
             <a href="/dashboard/webspaces/order"
                class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow transition-colors">
@@ -73,7 +73,7 @@ ob_start();
         <?php if ($paymentSuccess): ?>
         <div class="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 mb-6">
             <i class="fas fa-check-circle mr-2"></i>
-            <strong>Zahlung erfolgreich!</strong> Dein Webspace wird gerade eingerichtet. Du erhältst deine Zugangsdaten sobald die Provisionierung abgeschlossen ist.
+            <strong>Zahlung erfolgreich.</strong> Ihr Webspace wird gerade eingerichtet. Sie erhalten Ihre Zugangsdaten, sobald die Einrichtung abgeschlossen ist.
         </div>
         <?php endif; ?>
 
@@ -84,7 +84,7 @@ ob_start();
                 <i class="fas fa-server text-blue-600 text-3xl"></i>
             </div>
             <h2 class="text-2xl font-bold text-gray-900 mb-3">Noch kein Webspace</h2>
-            <p class="text-gray-600 mb-8 max-w-md mx-auto">Bestelle jetzt deinen ersten Webspace und deine Webseite geht in wenigen Minuten online.</p>
+            <p class="text-gray-600 mb-8 max-w-md mx-auto">Bestellen Sie Ihren ersten Webspace – Ihre Website ist in wenigen Minuten online.</p>
 
             <!-- Package teaser -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 text-left max-w-3xl mx-auto">

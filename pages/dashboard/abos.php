@@ -48,7 +48,7 @@ ob_start();
 
 <?php if (($_GET['payment'] ?? '') === 'success'): ?>
     <div class="mb-4 rounded-xl p-4 text-sm" role="status" style="background:#E7F8EE;border:1px solid #B7E4C7;color:#14532D">
-        Danke für deine Buchung! Sobald die Zahlung bestätigt ist, erscheint das Abo hier. Wir melden uns innerhalb von 24 Stunden.
+        Danke für Ihre Buchung. Sobald die Zahlung bestätigt ist, erscheint das Abo hier. Wir melden uns innerhalb von 24 Stunden.
     </div>
 <?php elseif (($_GET['portal'] ?? '') === 'error'): ?>
     <div class="mb-4 rounded-xl p-4 text-sm" role="alert" style="background:#FEF2F2;border:1px solid #FECACA;color:#991B1B">
@@ -81,7 +81,7 @@ ob_start();
             <div><span class="block text-xs" style="color:#556274">Laufende Periode</span><?= $date($abo['current_period_start']) ?> – <?= $date($abo['current_period_end'] ? date('Y-m-d', strtotime($abo['current_period_end'] . ' -1 day')) : null) ?></div>
             <div><span class="block text-xs" style="color:#556274"><?= $ending ? 'Endet am' : ($abo['status'] === 'cancelled' ? 'Beendet am' : 'Nächste Abbuchung') ?></span>
                 <?= $abo['status'] === 'cancelled' ? $date($abo['cancelled_at']) : $date($abo['next_billing_date']) ?></div>
-            <div><span class="block text-xs" style="color:#556274">Dein Hinweis</span><?= trim((string) $abo['customer_note']) !== '' ? nl2br(htmlspecialchars($abo['customer_note'])) : '–' ?></div>
+            <div><span class="block text-xs" style="color:#556274">Ihr Hinweis</span><?= trim((string) $abo['customer_note']) !== '' ? nl2br(htmlspecialchars($abo['customer_note'])) : '–' ?></div>
         </div>
         <?php if (!empty($payments[$abo['id']])): ?>
             <div class="px-5 md:px-6 pb-5">

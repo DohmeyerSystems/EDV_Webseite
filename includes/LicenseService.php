@@ -207,7 +207,7 @@ class LicenseService
             $this->log($license['id'], $ip, $domain, 'deny');
             return [
                 'valid'   => false,
-                'message' => 'Lizenz noch nicht aktiviert – bitte trage zuerst deine Domain oder IP-Adresse im Dashboard ein',
+                'message' => 'Lizenz noch nicht aktiviert – bitte tragen Sie zuerst Ihre Domain oder IP-Adresse im Kundenbereich ein',
             ];
         }
 

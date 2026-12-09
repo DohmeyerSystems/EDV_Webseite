@@ -1,6 +1,6 @@
 <?php
 $pageTitle = 'Webspace Reselling – ' . SITE_NAME;
-$pageDescription = 'Werde Webspace Reseller bei Dohmeyer Systems. Biete deinen Kunden professionelles Webspace Hosting unter deiner eigenen Marke an.';
+$pageDescription = 'Werden Sie Webspace-Reseller bei Dohmeyer Systems und bieten Sie Ihren Kunden professionelles Webspace-Hosting unter Ihrer eigenen Marke an.';
 
 $plans = [
     [
@@ -86,8 +86,8 @@ $rsAside .= '</div><div class="absolute right-0 top-0 flex items-center gap-3 ro
 
 echo ds_hero([
     'eyebrow' => 'Webspace Reselling · Partner-Programm',
-    'title'   => 'Webspace Reselling <span class="text-gold-300">unter deiner Marke.</span>',
-    'text'    => 'Du bietest es an, wir betreiben es. Deine Kunden sehen deinen Namen – wir bleiben im Hintergrund und kümmern uns um die Infrastruktur.',
+    'title'   => 'Webspace Reselling <span class="text-gold-300">unter Ihrer Marke.</span>',
+    'text'    => 'Sie bieten es an, wir betreiben es. Ihre Kunden sehen Ihren Namen – wir bleiben im Hintergrund und kümmern uns um die Infrastruktur.',
     'buttons' => [
         ['label' => 'Pakete ansehen', 'href' => '#pakete', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
         ['label' => 'Kontakt aufnehmen', 'href' => 'mailto:' . SITE_EMAIL . '?subject=Webspace+Reselling+Anfrage', 'variant' => 'ghost-dark'],
@@ -104,11 +104,11 @@ echo ds_hero([
 <!-- Vorteile -->
 <section class="py-16 md:py-24">
     <div class="ds-container">
-        <?php echo ds_section_head('Vorteile', 'Was du bekommst – und was du nicht brauchst.', 'Du baust das Kundenverhältnis, wir bauen die Infrastruktur. Kein Serverwartungs-Stress, keine Supportnächte für Technikprobleme.'); ?>
+        <?php echo ds_section_head('Vorteile', 'Was Sie bekommen – und was Sie nicht brauchen.', 'Sie pflegen das Kundenverhältnis, wir betreiben die Infrastruktur. Kein Serverwartungs-Stress, keine Supportnächte für Technikprobleme.'); ?>
         <?php echo ds_feature_grid([
-            ['icon' => 'fa-tag', 'title' => 'Eigenes Branding', 'text' => 'Präsentiere das Hosting unter deiner eigenen Marke. Deine Kunden sehen nur deinen Namen.'],
-            ['icon' => 'fa-euro-sign', 'title' => 'Attraktive Margen', 'text' => 'Kaufe günstig ein und verkaufe zu deinen eigenen Preisen. Du bestimmst deine Marge.'],
-            ['icon' => 'fa-headset', 'title' => 'Technischer Support', 'text' => 'Wir kümmern uns um die Infrastruktur, du kümmerst dich um deine Kunden.'],
+            ['icon' => 'fa-tag', 'title' => 'Eigenes Branding', 'text' => 'Sie präsentieren das Hosting unter Ihrer eigenen Marke. Ihre Kunden sehen nur Ihren Namen.'],
+            ['icon' => 'fa-euro-sign', 'title' => 'Attraktive Margen', 'text' => 'Sie kaufen günstig ein und verkaufen zu Ihren eigenen Preisen. Die Marge bestimmen Sie.'],
+            ['icon' => 'fa-headset', 'title' => 'Technischer Support', 'text' => 'Wir kümmern uns um die Infrastruktur, Sie kümmern sich um Ihre Kunden.'],
             ['icon' => 'fa-gauge-high', 'title' => 'Hochleistungs-Infrastruktur', 'text' => 'NVMe-SSD, schnelle Anbindung und tägliche Backups – alles inklusive.'],
             ['icon' => 'fa-shield-halved', 'title' => 'Sicherheit inklusive', 'text' => 'SSL-Zertifikate, DDoS-Schutz und regelmäßige Updates sind Standard.'],
             ['icon' => 'fa-plug', 'title' => 'Plesk-Reseller-Panel', 'text' => 'Vollständiger Zugriff auf Plesk mit eigenem Reseller-Panel zum Verwalten aller Accounts.'],
@@ -132,7 +132,7 @@ echo ds_hero([
                 echo ds_price_card([
                     'name'     => $plan['name'],
                     'price'    => $plan['price'],
-                    'unit'     => '/ Monat inkl. MwSt.',
+                    'unit'     => '/ Monat · ' . priceTaxNote(),
                     'featured' => $plan['popular'],
                     'badge'    => $plan['popular'] ? 'Beliebtestes Paket' : '',
                     'features' => array_map('htmlspecialchars', $plan['features']),
@@ -140,7 +140,7 @@ echo ds_hero([
                 ]);
             } ?>
         </div>
-        <p class="text-center text-sm mt-8" style="color:#556274"><i class="fas fa-circle-info mr-1" aria-hidden="true"></i>Reseller-Pakete werden manuell freigeschaltet. Bitte kontaktiere uns per E-Mail.</p>
+        <p class="text-center text-sm mt-8" style="color:#556274"><i class="fas fa-circle-info mr-1" aria-hidden="true"></i>Reseller-Pakete werden manuell freigeschaltet. Bitte kontaktieren Sie uns per E-Mail.</p>
     </div>
 </section>
 
@@ -150,9 +150,9 @@ echo ds_hero([
         <?php echo ds_section_head('Ablauf', 'So funktioniert&#39;s'); ?>
         <?php echo ds_steps([
             ['title' => 'Paket anfragen', 'text' => 'Schreib uns eine E-Mail mit dem gewünschten Reseller-Paket. Wir melden uns innerhalb von 24 Stunden.'],
-            ['title' => 'Account einrichten', 'text' => 'Nach Freischaltung erhältst du Zugang zum Plesk-Reseller-Panel und kannst sofort loslegen.'],
-            ['title' => 'Hosting-Accounts anlegen', 'text' => 'Erstelle für jeden deiner Kunden einen eigenen Hosting-Account direkt über das Plesk-Panel.'],
-            ['title' => 'Verdiene deine Marge', 'text' => 'Setze deine eigenen Preise, stelle deinen Kunden Rechnung und behalte den Gewinn.'],
+            ['title' => 'Account einrichten', 'text' => 'Nach der Freischaltung erhalten Sie Zugang zum Plesk-Reseller-Panel und können sofort loslegen.'],
+            ['title' => 'Hosting-Accounts anlegen', 'text' => 'Sie legen für jeden Ihrer Kunden einen eigenen Hosting-Account direkt im Plesk-Panel an.'],
+            ['title' => 'Marge verdienen', 'text' => 'Sie setzen Ihre eigenen Preise, stellen Ihren Kunden Rechnungen und behalten den Gewinn.'],
         ]); ?>
     </div>
 </section>
@@ -162,16 +162,16 @@ echo ds_hero([
     <div class="ds-container">
         <?php echo ds_section_head('FAQ', 'Was Reseller wissen wollen', '', true); ?>
         <?php echo ds_faq([
-            ['q' => 'Kann ich das Hosting unter meiner eigenen Marke anbieten?', 'a' => 'Ja, vollständig. Deine Kunden sehen nur deinen Markennamen. Wir agieren als stiller Partner im Hintergrund.'],
-            ['q' => 'Wie schnell werde ich als Reseller freigeschaltet?', 'a' => 'Nach Eingang deiner Anfrage und Zahlungsbestätigung schalten wir deinen Account in der Regel innerhalb von 24 Stunden frei.'],
+            ['q' => 'Kann ich das Hosting unter meiner eigenen Marke anbieten?', 'a' => 'Ja, vollständig. Ihre Kunden sehen nur Ihren Markennamen. Wir agieren als stiller Partner im Hintergrund.'],
+            ['q' => 'Wie schnell werde ich als Reseller freigeschaltet?', 'a' => 'Nach Eingang Ihrer Anfrage und der Zahlung schalten wir Ihren Account in der Regel innerhalb von 24 Stunden frei.'],
             ['q' => 'Kann ich eigene Nameserver verwenden?', 'a' => 'Ab dem Business-Reseller-Paket ist der Einsatz eigener Nameserver möglich. Im Pro-Paket sind sie inklusive.'],
             ['q' => 'Gibt es eine WHMCS-Integration?', 'a' => 'Im Pro-Paket kann eine WHMCS-Anbindung eingerichtet werden. Sprich uns dazu gerne direkt an.'],
-            ['q' => 'Kann ich das Paket jederzeit wechseln?', 'a' => 'Ja, du kannst jederzeit auf ein größeres Paket upgraden. Ein Downgrade ist zum Ende des Monats möglich.'],
+            ['q' => 'Kann ich das Paket jederzeit wechseln?', 'a' => 'Ja, Sie können jederzeit auf ein größeres Paket wechseln. Ein Downgrade ist zum Ende des Monats möglich.'],
         ]); ?>
     </div>
 </section>
 
-<?php echo ds_cta_band('Dein Reseller-Account – in 24 Stunden aktiv.', 'Anfragen, freischalten, loslegen. Wir richten alles ein – du kümmerst dich um deine Kunden.', [
+<?php echo ds_cta_band('Ihr Reseller-Account – in 24 Stunden aktiv.', 'Anfragen, freischalten, loslegen. Wir richten alles ein – Sie kümmern sich um Ihre Kunden.', [
     ['label' => 'Jetzt anfragen', 'href' => 'mailto:' . SITE_EMAIL . '?subject=Webspace+Reselling+Anfrage', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
 ]); ?>
 

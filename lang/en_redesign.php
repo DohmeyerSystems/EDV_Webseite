@@ -42,7 +42,7 @@ return [
         'biz_2' => 'Consulting, code review &amp; security audit',
         'biz_3' => 'Webspace reselling under your own brand',
         'biz_4' => 'HostDesk – hosting panel for providers',
-        'biz_cta' => 'Request a business project',
+        'biz_cta' => 'Request a project',
         'priv_title' => 'For communities &amp; private customers',
         'priv_text'  => 'Simple, understandable and fairly priced – with fixed packages.',
         'priv_1' => 'Minecraft plugins &amp; Discord bots',

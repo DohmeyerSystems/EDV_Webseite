@@ -69,11 +69,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!isset($packages[$packageSlug])) {
-        $error = 'Bitte wähle ein Paket aus.';
+        $error = 'Bitte wählen Sie ein Paket aus.';
     } elseif ($domainType === 'subdomain' && !preg_match('/^[a-z0-9][a-z0-9\-]{1,30}$/', $prefix ?? '')) {
-        $error = 'Bitte gib einen gültigen Subdomain-Präfix ein (nur Buchstaben, Zahlen, Bindestriche).';
+        $error = 'Bitte geben Sie eine gültige Subdomain ein (nur Buchstaben, Zahlen und Bindestriche).';
     } elseif ($domainType === 'own' && !preg_match('/^[a-z0-9][a-z0-9\-\.]{1,61}[a-z0-9]\.[a-z]{2,}$/', $domain)) {
-        $error = 'Bitte gib eine gültige Domain ein (z.B. meinedomain.de).';
+        $error = 'Bitte geben Sie eine gültige Domain ein, z. B. meinedomain.de.';
     } else {
         $pkg  = $packages[$packageSlug];
         $user = $db->fetch("SELECT * FROM users WHERE id = ?", [$userId]);
@@ -160,7 +160,7 @@ ob_start();
             <h1 class="text-3xl font-bold text-gray-900 mt-2">
                 <i class="fas fa-server text-blue-600 mr-3"></i>Webspace bestellen
             </h1>
-            <p class="text-gray-600 mt-1">Wähle dein Paket und starte direkt.</p>
+            <p class="text-gray-600 mt-1">Paket wählen und direkt starten.</p>
         </div>
 
         <?php if ($error): ?>
@@ -249,7 +249,7 @@ ob_start();
                                     hover:border-gray-300 border-gray-200">
                             <i class="fas fa-globe text-blue-500 mb-1 block text-xl"></i>
                             <div class="font-semibold text-gray-900 text-sm">Eigene Domain</div>
-                            <div class="text-xs text-gray-500 mt-0.5">z.B. meinedomain.de</div>
+                            <div class="text-xs text-gray-500 mt-0.5">z. B. meinedomain.de</div>
                         </div>
                     </label>
                 </div>
@@ -282,7 +282,7 @@ ob_start();
                                class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                placeholder="meinedomain.de">
                     </div>
-                    <p class="text-sm text-gray-500 mt-1">Die Domain muss auf unsere Nameserver zeigen. Du kannst sie danach in Plesk verwalten.</p>
+                    <p class="text-sm text-gray-500 mt-1">Die Domain muss auf unsere Nameserver zeigen. Sie können sie danach in Plesk verwalten.</p>
                 </div>
             </div>
 
@@ -302,7 +302,7 @@ ob_start();
                 </div>
                 <p class="text-sm text-gray-500 mb-5">
                     <i class="fas fa-info-circle mr-1"></i>
-                    Dein Webspace wird direkt nach erfolgreicher Zahlung eingerichtet. Das Abonnement verlängert sich monatlich automatisch.
+                    Ihr Webspace wird direkt nach erfolgreicher Zahlung eingerichtet. Das Abonnement verlängert sich monatlich automatisch.
                 </p>
                 <button type="submit"
                         class="w-full py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-bold rounded-xl hover:from-blue-700 hover:to-blue-800 transition shadow-lg text-lg">

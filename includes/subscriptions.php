@@ -619,11 +619,11 @@ function hostdeskSendReceipt(array $sub, bool $isFirst, ?string $licenseKey, flo
         $mail->addAddress($sub['email'], $sub['name']);
         $mail->isHTML(true);
         $firstName     = explode(' ', (string) $sub['name'])[0];
-        $mail->Subject = $isFirst ? '✅ Deine HostDesk Lizenz ist aktiv – Lizenzschlüssel' : '✅ HostDesk verlängert – Zahlung erhalten';
+        $mail->Subject = $isFirst ? 'Ihre HostDesk-Lizenz ist aktiv – Lizenzschlüssel' : '✅ HostDesk verlängert – Zahlung erhalten';
         $h = fn($v) => htmlspecialchars((string) $v);
         $keyBlock = $licenseKey
             ? '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:16px 20px;margin:20px 0;text-align:center;">'
-              . '<p style="margin:0 0 6px;font-size:12px;color:#16a34a;font-weight:700;text-transform:uppercase;">Dein Lizenzschlüssel</p>'
+              . '<p style="margin:0 0 6px;font-size:12px;color:#16a34a;font-weight:700;text-transform:uppercase;">Ihr Lizenzschlüssel</p>'
               . '<p style="margin:0;font-size:22px;font-weight:700;color:#111827;letter-spacing:.1em;font-family:monospace;">' . $h($licenseKey) . '</p>'
               . '<p style="margin:6px 0 0;font-size:12px;color:#6b7280;">Bitte sicher aufbewahren – wird zur Aktivierung von HostDesk benötigt</p></div>'
             : '';
@@ -642,11 +642,11 @@ function hostdeskSendReceipt(array $sub, bool $isFirst, ?string $licenseKey, flo
             . '<tr><td style="background:#059669;padding:32px 40px;"><p style="margin:0;font-size:22px;font-weight:700;color:#ffffff;">✅ Zahlung erhalten</p>'
             . '<p style="margin:6px 0 0;font-size:14px;color:#a7f3d0;">Dohmeyer Systems – HostDesk Lizenz aktiv</p></td></tr>'
             . '<tr><td style="padding:36px 40px;"><p style="margin:0 0 12px;font-size:15px;color:#374151;">Hallo <strong>' . $h($firstName) . '</strong>,</p>'
-            . '<p style="margin:0 0 4px;font-size:15px;color:#374151;">deine Zahlung für die <strong>HostDesk Lizenz</strong> (' . $h($sub['domain']) . ') ist eingegangen.</p>'
+            . '<p style="margin:0 0 4px;font-size:15px;color:#374151;">Ihre Zahlung für die <strong>HostDesk-Lizenz</strong> (' . $h($sub['domain']) . ') ist eingegangen.</p>'
             . $keyBlock . '<table cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e5e7eb;border-radius:8px;font-size:14px;margin:0 0 12px;">' . $rows . '</table>'
             . $dashboard . '<p style="margin:12px 0 0;font-size:13px;color:#9ca3af;">Fragen? <a href="mailto:' . SITE_EMAIL . '" style="color:#0ea5e9;">' . SITE_EMAIL . '</a></p>'
             . '</td></tr></table></td></tr></table></body></html>';
-        $mail->AltBody = 'Hallo ' . $firstName . ', deine Zahlung für HostDesk (' . $sub['domain'] . ') ist eingegangen.'
+        $mail->AltBody = 'Hallo ' . $firstName . ', Ihre Zahlung für HostDesk (' . $sub['domain'] . ') ist eingegangen.'
             . ($licenseKey ? "\nLizenzschlüssel: $licenseKey\n" : '') . ' Nächste Abbuchung: ' . date('d.m.Y', strtotime($nextBilling)) . '. Fragen: ' . SITE_EMAIL;
         $mail->send();
     } catch (\Exception $e) {

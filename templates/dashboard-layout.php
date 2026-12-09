@@ -187,7 +187,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <a href="/ticket" class="ds-btn ds-btn--light ds-btn--sm hidden md:inline-flex"><i class="fas fa-headset text-xs" aria-hidden="true"></i> Support</a>
-                <a href="/services" class="ds-btn ds-btn--gold ds-btn--sm"><i class="fas fa-plus text-xs" aria-hidden="true"></i> <span class="hidden sm:inline">Service bestellen</span><span class="sm:hidden">Bestellen</span></a>
+                <a href="/order" class="ds-btn ds-btn--gold ds-btn--sm"><i class="fas fa-plus text-xs" aria-hidden="true"></i> <span class="hidden sm:inline">Projekt anfragen</span><span class="sm:hidden">Anfragen</span></a>
             </div>
         </div>
     </div>

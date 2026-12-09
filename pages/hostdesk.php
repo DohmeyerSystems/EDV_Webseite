@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (empty($name) || empty($email) || empty($domain) || empty($street) || empty($zip) || empty($city)) {
         $formError = 'Bitte fülle alle Pflichtfelder aus.';
     } elseif (!validateEmail($email)) {
-        $formError = 'Bitte gib eine gültige E-Mail-Adresse an.';
+        $formError = 'Bitte geben Sie eine gültige E-Mail-Adresse an.';
     } else {
         try {
             $db  = getDB();
@@ -108,7 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            $formSuccess = 'Deine Anfrage wurde erfolgreich übermittelt! Wir melden uns in Kürze per E-Mail bei dir.';
+            $formSuccess = 'Ihre Anfrage ist angekommen. Wir melden uns in Kürze per E-Mail bei Ihnen.';
         } catch (Exception $e) {
             error_log('HostDesk license request error: ' . $e->getMessage());
             $formError = 'Es ist ein Fehler aufgetreten. Bitte versuche es später erneut.';
@@ -137,7 +137,7 @@ $hdAside = '<div class="relative pt-6 pb-10">'
 
 echo ds_hero([
     'eyebrow' => 'HostDesk · Hosting-Software von Dohmeyer Systems',
-    'title'   => 'Ein Hosting-Panel, <span class="text-gold-300">das du wirklich verwendest.</span>',
+    'title'   => 'Ein Hosting-Panel, <span class="text-gold-300">das Sie wirklich verwenden.</span>',
     'text'    => 'Kein Bloat, kein 8-Tab-Management. Pterodactyl, Proxmox, Plesk, Mollie, Stripe und Kundenportal – alles in einer Oberfläche.',
     'buttons' => [
         ['label' => 'Lizenz anfragen – 30 €/Monat', 'href' => '#lizenz-anfragen', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
@@ -159,7 +159,7 @@ echo ds_hero([
         <div class="text-center mb-16" data-reveal>
             <span class="inline-block px-4 py-1.5 bg-gold-100 text-gold-700 text-sm font-semibold rounded-full mb-4 tracking-wide uppercase">Features</span>
             <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Alles in einem Panel – nichts fehlt</h2>
-            <p class="text-gray-500 text-lg max-w-2xl mx-auto">Kein Tab-Switching mehr zwischen Pterodactyl, Stripe und deiner Datenbank. Alles passiert an einem Ort – und du siehst immer, was gerade läuft.</p>
+            <p class="text-gray-500 text-lg max-w-2xl mx-auto">Kein Tab-Switching mehr zwischen Pterodactyl, Stripe und Ihrer Datenbank. Alles passiert an einem Ort – und Sie sehen immer, was gerade läuft.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -175,7 +175,7 @@ echo ds_hero([
                 [
                     'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>',
                     'title' => 'Kundenportal',
-                    'desc'  => 'Deine Kunden verwalten ihre Server, Rechnungen und Zugangsdaten selbstständig über ein eigenes Portal.',
+                    'desc'  => 'Ihre Kunden verwalten ihre Server, Rechnungen und Zugangsdaten selbstständig über ein eigenes Portal.',
                     'color' => 'bg-gold-100 text-gold-700',
                     'tag'   => 'Core',
                 ],
@@ -189,14 +189,14 @@ echo ds_hero([
                 [
                     'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>',
                     'title' => 'Proxmox (KVM & LXC)',
-                    'desc'  => 'Erstelle und verwalte virtuelle Maschinen und Container – inklusive IPv6-only Produkte. KVM und LXC vollständig unterstützt.',
+                    'desc'  => 'Virtuelle Maschinen und Container anlegen und verwalten – inklusive IPv6-only Produkte. KVM und LXC vollständig unterstützt.',
                     'color' => 'bg-gold-100 text-gold-700',
                     'tag'   => 'Integration',
                 ],
                 [
                     'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>',
                     'title' => 'Integrierte Status-Seite',
-                    'desc'  => 'Eigene öffentliche Status-Seite für deine Dienste – Incidents, Wartungsfenster und Live-Status für deine Kunden.',
+                    'desc'  => 'Eigene öffentliche Status-Seite für Ihre Dienste – Incidents, Wartungsfenster und Live-Status für Ihre Kunden.',
                     'color' => 'bg-gold-100 text-gold-700',
                     'tag'   => 'Core',
                 ],
@@ -270,8 +270,8 @@ echo ds_hero([
 
         <div class="text-center mb-14" data-reveal>
             <span class="inline-block px-4 py-1.5 bg-gold-100 text-gold-700 text-sm font-semibold rounded-full mb-4 tracking-wide uppercase">Integrationen</span>
-            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Verbindet sich mit deiner Infrastruktur</h2>
-            <p class="text-gray-500 text-lg max-w-2xl mx-auto">HostDesk spricht mit den Tools, die du bereits nutzt – keine Umwege, keine Kompromisse.</p>
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Verbindet sich mit Ihrer Infrastruktur</h2>
+            <p class="text-gray-500 text-lg max-w-2xl mx-auto">HostDesk spricht mit den Tools, die Sie bereits nutzen – keine Umwege, keine Kompromisse.</p>
         </div>
 
         <!-- Integration Cards Grid -->
@@ -369,7 +369,7 @@ echo ds_hero([
                         <h3 class="font-bold text-gray-900">Mollie · Stripe · Coins</h3>
                         <span class="text-xs font-semibold px-2 py-0.5 bg-gold-100 text-gold-700 rounded-full">Zahlung</span>
                     </div>
-                    <p class="text-sm text-gray-500 leading-relaxed">Kreditkarte, SEPA, iDEAL, PayPal und Kryptowährungen – flexible Zahlungsmethoden für deine Kunden.</p>
+                    <p class="text-sm text-gray-500 leading-relaxed">Kreditkarte, SEPA, iDEAL, PayPal und Kryptowährungen – flexible Zahlungsmethoden für Ihre Kunden.</p>
                 </div>
             </div>
 
@@ -381,7 +381,7 @@ echo ds_hero([
                 <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
                 </svg>
-                Weitere Integrationen sind in Planung – du hast einen Wunsch?
+                Weitere Integrationen sind in Planung – Sie haben einen Wunsch?
                 <a href="#lizenz-anfragen" class="text-gold-700 hover:underline font-medium">Schreib uns.</a>
             </p>
         </div>
@@ -396,7 +396,7 @@ echo ds_hero([
         <div class="text-center mb-14" data-reveal>
             <span class="inline-block px-4 py-1.5 bg-slate-200 text-slate-600 text-sm font-semibold rounded-full mb-4 tracking-wide uppercase">Panel Vorschau</span>
             <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Ein erster Blick ins Panel</h2>
-            <p class="text-gray-500 text-lg max-w-2xl mx-auto">Überzeuge dich selbst – echte Screenshots folgen mit dem offiziellen Beta-Release.</p>
+            <p class="text-gray-500 text-lg max-w-2xl mx-auto">Überzeugen Sie sich selbst – echte Screenshots folgen mit dem offiziellen Beta-Release.</p>
         </div>
 
         <?php
@@ -439,7 +439,7 @@ echo ds_hero([
             ],
             [
                 'label'    => 'Kundenportal',
-                'desc'     => 'Das Self-Service-Portal für deine Kunden – Pakete, Rechnungen, Zugangsdaten',
+                'desc'     => 'Das Self-Service-Portal für Ihre Kunden – Pakete, Rechnungen, Zugangsdaten',
                 'img'      => 'screenshot-kundenportal.png',
                 'urlSlug'  => 'kundenportal',
                 'icon'     => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>',
@@ -564,7 +564,7 @@ echo ds_hero([
         <div class="text-center mb-14" data-reveal>
             <span class="inline-block px-4 py-1.5 bg-gold-100 text-gold-700 text-sm font-semibold rounded-full mb-4 tracking-wide uppercase">Preise</span>
             <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Ein Preis. Alles inklusive.</h2>
-            <p class="text-gray-500 text-lg max-w-xl mx-auto">Kein Feature-Gating, keine versteckten Kosten – du bekommst das komplette HostDesk-Panel.</p>
+            <p class="text-gray-500 text-lg max-w-xl mx-auto">Kein Feature-Gating, keine versteckten Kosten – Sie bekommen das komplette HostDesk-Panel.</p>
         </div>
 
         <div class="flex flex-col lg:flex-row gap-8 items-stretch justify-center">
@@ -589,7 +589,7 @@ echo ds_hero([
                     <span class="text-6xl font-extrabold text-white">30€</span>
                     <div class="mb-2 text-white/60">
                         <div class="text-sm font-medium">/ Monat</div>
-                        <div class="text-xs">zzgl. MwSt.</div>
+                        <div class="text-xs"><?php echo htmlspecialchars(priceTaxNote()); ?></div>
                     </div>
                 </div>
 
@@ -598,7 +598,7 @@ echo ds_hero([
                     <?php
                     $included = [
                         'Vollständiges Admin Dashboard',
-                        'Kundenportal für deine Nutzer',
+                        'Kundenportal für Ihre Nutzer',
                         'Pterodactyl & WISP Integration',
                         'Proxmox KVM & LXC (inkl. IPv6-only)',
                         'Integrierte Status-Seite',
@@ -666,9 +666,9 @@ echo ds_hero([
                         <svg class="w-5 h-5 text-gold-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
                         </svg>
-                        Fragen? Wir helfen dir.
+                        Fragen? Wir helfen Ihnen.
                     </h4>
-                    <p class="text-sm text-gray-500 leading-relaxed">Du bist unsicher, ob HostDesk zu deiner Infrastruktur passt? Einfach anfragen – wir beraten dich kostenlos auf Deutsch.</p>
+                    <p class="text-sm text-gray-500 leading-relaxed">Sie sind unsicher, ob HostDesk zu Ihrer Infrastruktur passt? Einfach anfragen – wir beraten Sie kostenlos auf Deutsch.</p>
                 </div>
 
             </div>
@@ -690,7 +690,7 @@ echo ds_hero([
         </span>
 
         <h2 data-reveal class="text-3xl md:text-5xl font-extrabold text-white mb-5 leading-tight">
-            HostDesk läuft.<br class="hidden md:block"> Läuft dein Hosting auch?
+            HostDesk läuft.<br class="hidden md:block"> Läuft Ihr Hosting auch?
         </h2>
         <p data-reveal data-reveal-delay="0.1" class="text-white/60 text-lg mb-10 max-w-2xl mx-auto">
             Beta bereits verfügbar. <strong class="text-white">30&nbsp;€&nbsp;/&nbsp;Monat</strong> – das komplette Panel inklusive aller Integrationen. Keine Einrichtungsgebühr, monatlich kündbar.
@@ -786,7 +786,7 @@ echo ds_hero([
         <div class="text-center mb-12">
             <span class="inline-block px-4 py-1.5 bg-gold-100 text-gold-700 text-sm font-semibold rounded-full mb-4 tracking-wide uppercase">Lizenzanfrage</span>
             <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Starte jetzt mit HostDesk</h2>
-            <p class="text-gray-500 text-lg max-w-xl mx-auto">Fülle das Formular aus – wir melden uns innerhalb von 24 Stunden mit allen Details bei dir.</p>
+            <p class="text-gray-500 text-lg max-w-xl mx-auto">Füllen Sie das Formular aus – wir melden uns innerhalb von 24 Stunden mit allen Details bei Ihnen.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
@@ -796,7 +796,7 @@ echo ds_hero([
 
                 <!-- Price reminder -->
                 <div class="bg-gradient-to-br from-slate-900 to-blue-950 text-white rounded-2xl p-6">
-                    <p class="text-white/50 text-xs uppercase tracking-widest font-semibold mb-2">Deine Lizenz</p>
+                    <p class="text-white/50 text-xs uppercase tracking-widest font-semibold mb-2">Ihre Lizenz</p>
                     <div class="flex items-end gap-1 mb-4">
                         <span class="text-4xl font-extrabold">30€</span>
                         <span class="text-white/50 mb-1">/Monat</span>
@@ -819,9 +819,9 @@ echo ds_hero([
                     <ol class="space-y-3">
                         <?php
                         $steps = [
-                            ['num' => '1', 'text' => 'Wir prüfen deine Anfrage und melden uns innerhalb von 24h.'],
-                            ['num' => '2', 'text' => 'Du erhältst Zugang zur Beta und deine Lizenz wird aktiviert.'],
-                            ['num' => '3', 'text' => 'HostDesk läuft – wir helfen dir beim Setup.'],
+                            ['num' => '1', 'text' => 'Wir prüfen Ihre Anfrage und melden uns innerhalb von 24 Stunden.'],
+                            ['num' => '2', 'text' => 'Sie erhalten Zugang zur Beta, und Ihre Lizenz wird aktiviert.'],
+                            ['num' => '3', 'text' => 'HostDesk läuft – wir helfen Ihnen beim Setup.'],
                         ];
                         foreach ($steps as $s): ?>
                         <li class="flex items-start gap-3">
@@ -953,7 +953,7 @@ echo ds_hero([
                                    placeholder="panel.meinhosting.de"
                                    class="w-full pl-16 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-sm">
                         </div>
-                        <p class="text-xs text-gray-400 mt-1.5">Die Domain, auf der HostDesk installiert werden soll – deine Lizenz wird daran gebunden.</p>
+                        <p class="text-xs text-gray-400 mt-1.5">Die Domain, auf der HostDesk installiert werden soll – Ihre Lizenz wird daran gebunden.</p>
                     </div>
 
                     <div>
@@ -962,7 +962,7 @@ echo ds_hero([
                             <span class="text-gray-400 font-normal text-xs">(optional)</span>
                         </label>
                         <textarea name="message" rows="4"
-                                  placeholder="Welche Integrationen brauchst du? Hast du spezielle Anforderungen oder Fragen?"
+                                  placeholder="Welche Integrationen brauchen Sie? Haben Sie besondere Anforderungen oder Fragen?"
                                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-sm resize-none"><?= htmlspecialchars($_POST['message'] ?? '') ?></textarea>
                     </div>
 

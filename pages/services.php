@@ -34,9 +34,8 @@ $svIcon = function (array $s): string {
 };
 
 echo ds_hero([
-    'eyebrow' => t('services.hero_badge'),
     'title'   => t('services.hero_title_1') . ' <span class="text-gold-300">' . t('services.hero_title_2') . '</span>',
-    'text'    => t('services.hero_subtitle_1') . ' <strong class="text-white">' . t('services.hero_subtitle_2') . '</strong> ' . t('services.hero_subtitle_3') . ' <strong class="text-white">' . t('services.hero_subtitle_4') . '</strong>',
+    'text'    => t('services.hero_subtitle'),
     'buttons' => [
         ['label' => t('landing.hero_cta_start_project'), 'href' => '/order', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
         ['label' => t('services.process_badge'), 'href' => '#ablauf', 'variant' => 'ghost-dark'],

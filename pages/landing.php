@@ -221,7 +221,7 @@ ob_start();
                 ['/discord-bots', 'Hosting', 'Discord Bot Hosting', 'home.prod_discord_text', $discordFrom, 'home.per_month', false],
                 ['/webspace', 'Hosting', 'Webspace', 'home.prod_webspace_text', 2.49, 'home.per_month', false],
                 ['/reselling/webspace', 'Partner', 'Webspace Reselling', 'home.prod_reselling_text', 19.99, 'home.per_month', false],
-                ['/hostdesk', 'Software · Beta', 'HostDesk', 'home.prod_hostdesk_text', 30, 'home.per_month_net', true],
+                ['/hostdesk', 'Software · Beta', 'HostDesk', 'home.prod_hostdesk_text', 30, 'home.per_month', true],
             ];
             foreach ($products as [$href, $tag, $name, $text, $price, $unit, $dark]): ?>
                 <a href="<?php echo $href; ?>" class="ds-card flex flex-col gap-2.5 p-6" style="<?php echo $dark ? 'background:#0F1D33;border-color:#0F1D33;color:#fff;' : 'background:#F8FAFC;'; ?>">

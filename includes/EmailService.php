@@ -468,18 +468,18 @@ class EmailService {
         $subject = 'Bitte Zahlungsmethode hinterlegen – ' . $details['service'];
         $message = '
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #1a56db;">Neue Zahlungsabwicklung für dein Abo</h2>
+            <h2 style="color: #1a56db;">Neue Zahlungsabwicklung für Ihr Abo</h2>
             <p>Hallo ' . $h($userName ?: 'Kunde') . ',</p>
-            <p>wir haben unsere Zahlungsabwicklung auf <strong>Stripe</strong> umgestellt. Damit dein Abo
-            <strong>' . $h($details['service']) . '</strong> ohne Unterbrechung weiterläuft, hinterlege bitte einmalig deine
+            <p>wir haben unsere Zahlungsabwicklung auf <strong>Stripe</strong> umgestellt. Damit Ihr Abo
+            <strong>' . $h($details['service']) . '</strong> ohne Unterbrechung weiterläuft, hinterlegen Sie bitte einmalig Ihre
             Zahlungsmethode (z. B. Karte oder SEPA-Lastschrift).</p>
             <p style="text-align:center;margin:28px 0;">
                 <a href="' . $h($details['link']) . '" style="display:inline-block;background:#1a56db;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;">Zahlungsmethode hinterlegen</a>
             </p>
             <p>Betrag: <strong>' . number_format((float) $details['amount'], 2, ',', '.') . ' € pro Monat</strong>'
-            . ($firstCharge ? '<br>Erste Abbuchung über Stripe: <strong>' . $firstCharge . '</strong> (deine bezahlte Laufzeit bleibt erhalten)' : '') . '</p>
+            . ($firstCharge ? '<br>Erste Abbuchung über Stripe: <strong>' . $firstCharge . '</strong> (Ihre bezahlte Laufzeit bleibt erhalten)' : '') . '</p>
             <p style="color: #6b7280; font-size: 14px;">Ohne hinterlegte Zahlungsmethode kann das Abo nach Ablauf der bezahlten Laufzeit nicht verlängert werden.
-            Bei Fragen antworte einfach auf diese E-Mail.</p>
+            Bei Fragen antworten Sie einfach auf diese E-Mail.</p>
         </div>';
         return $this->sendEmail($userId, $userEmail, $subject, $message, 'payment_method_switch');
     }
@@ -1146,7 +1146,7 @@ class EmailService {
     // ── License created – send key to customer ────────────────────────────────
     public function sendLicenseCreatedEmail(string $toEmail, string $toName, array $license, array $product): bool
     {
-        $subject = '🔑 Dein Lizenzschlüssel – ' . $product['name'];
+        $subject = 'Ihr Lizenzschlüssel – ' . $product['name'];
         $key     = $license['license_key'];
         $type    = match($license['type']) {
             'lifetime'     => 'Lebenslang',
@@ -1162,9 +1162,9 @@ class EmailService {
         $body = "
         <html><body style='font-family:Arial,sans-serif;background:#f3f4f6;padding:20px;'>
         <div style='max-width:600px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;'>
-            <h2 style='color:#1d4ed8;'>Dein Lizenzschlüssel</h2>
+            <h2 style='color:#1d4ed8;'>Ihr Lizenzschlüssel</h2>
             <p>Hallo " . htmlspecialchars($toName) . ",</p>
-            <p>vielen Dank! Hier ist dein Lizenzschlüssel für <strong>" . htmlspecialchars($product['name']) . "</strong>:</p>
+            <p>vielen Dank! Hier ist Ihr Lizenzschlüssel für <strong>" . htmlspecialchars($product['name']) . "</strong>:</p>
             <div style='background:#f0f9ff;border:2px solid #3b82f6;border-radius:8px;padding:20px;text-align:center;margin:24px 0;'>
                 <p style='font-size:11px;color:#64748b;margin:0 0 8px 0;letter-spacing:1px;'>LIZENZSCHLÜSSEL</p>
                 <p style='font-size:22px;font-weight:bold;letter-spacing:3px;color:#1e40af;margin:0;font-family:monospace;'>" . htmlspecialchars($key) . "</p>

@@ -30,9 +30,9 @@ $running = $db->fetch("SELECT id, status FROM service_subscriptions WHERE user_i
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$running) {
     $note = trim((string) ($_POST['note'] ?? ''));
     if (!$hasAddress) {
-        $error = 'Bitte hinterlege zuerst deine Rechnungsanschrift im Profil.';
+        $error = 'Bitte hinterlegen Sie zuerst Ihre Rechnungsanschrift im Profil.';
     } elseif (empty($_POST['accept_terms']) || empty($_POST['accept_start'])) {
-        $error = 'Bitte bestätige AGB und Datenschutz sowie den Beginn vor Ablauf der Widerrufsfrist.';
+        $error = 'Bitte bestätigen Sie AGB und Datenschutz sowie den Beginn vor Ablauf der Widerrufsfrist.';
     } elseif (mb_strlen($note) > 1000) {
         $error = 'Der Hinweis ist zu lang (höchstens 1.000 Zeichen).';
     } elseif (!stripeConfigured()) {
@@ -88,14 +88,14 @@ ob_start();
                 <div class="mt-auto pt-4" style="border-top:1px solid #E1E6EE">
                     <strong class="font-display text-[32px] leading-none"><?= $price['amount'] ?></strong>
                     <span class="text-sm" style="color:#556274"><?= htmlspecialchars($price['suffix']) ?></span>
-                    <p class="text-xs mt-1" style="color:#556274">Monatlich im Voraus, monatlich kündbar. <?= (defined('HABEN_TAX_RATE') && HABEN_TAX_RATE > 0) ? 'Preis ' . (HABEN_PRICE_MODE === 'brutto' ? 'inkl.' : 'zzgl.') . ' USt.' : 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.' ?></p>
+                    <p class="text-xs mt-1" style="color:#556274">Monatlich im Voraus, monatlich kündbar. <?= htmlspecialchars(priceTaxNote(false)) ?></p>
                 </div>
             </article>
 
             <div class="ds-card p-7">
                 <?php if ($running): ?>
                     <h2 class="font-display text-xl font-bold mb-2">Schon gebucht</h2>
-                    <p class="text-[15px] mb-5" style="color:#556274">Du hast dieses Paket bereits als Abo. Verwalten und kündigen kannst du es im Kundenbereich.</p>
+                    <p class="text-[15px] mb-5" style="color:#556274">Sie haben dieses Paket bereits als Abo. Verwalten und kündigen können Sie es im Kundenbereich.</p>
                     <a href="/dashboard/abos" class="ds-btn ds-btn--navy">Zu meinen Abos</a>
                 <?php else: ?>
                     <h2 class="font-display text-xl font-bold mb-4">Abo buchen</h2>
@@ -104,7 +104,7 @@ ob_start();
                     <?php endif; ?>
                     <?php if (!$hasAddress): ?>
                         <div class="mb-4 rounded-lg p-3 text-sm" style="background:#FBF7EE;color:#6B5222;border:1px solid #EBDDBF">
-                            Für die Rechnung brauchen wir deine Anschrift. <a href="/dashboard/profile" class="font-semibold underline">Im Profil hinterlegen</a>
+                            Für die Rechnung brauchen wir Ihre Anschrift. <a href="/dashboard/profile" class="font-semibold underline">Im Profil hinterlegen</a>
                         </div>
                     <?php endif; ?>
                     <form method="POST" class="ds-form flex flex-col gap-4">
@@ -126,7 +126,7 @@ ob_start();
                             Zahlungspflichtig buchen – weiter zu Stripe <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
                         </button>
                         <p class="text-xs" style="color:#556274">Bezahlung über Stripe (Karte, SEPA-Lastschrift u. a.). Die erste Abbuchung erfolgt sofort, danach monatlich.
-                            Kündigen kannst du jederzeit zum Ende des laufenden Monats im Kundenbereich.</p>
+                            Kündigen können Sie jederzeit zum Ende des laufenden Monats im Kundenbereich.</p>
                     </form>
                 <?php endif; ?>
             </div>

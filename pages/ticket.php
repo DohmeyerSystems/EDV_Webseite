@@ -41,7 +41,7 @@ ob_start();
         <div class="bg-gray-50 rounded-2xl p-5 shadow-sm border border-gray-200">
             <p class="text-sm font-semibold text-gray-600 mb-3">Bestehendes Ticket aufrufen</p>
             <div class="flex gap-3">
-                <input type="text" id="lookupHash" placeholder="Ticket-Referenz (z.B. AB12CD34) oder vollständigen Hash eingeben…"
+                <input type="text" id="lookupHash" placeholder="Ticket-Referenz (z. B. AB12CD34) oder vollständigen Hash eingeben…"
                     value="<?php echo $prefilledHash; ?>"
                     class="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none font-mono text-sm"
                     maxlength="64" />

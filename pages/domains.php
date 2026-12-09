@@ -216,7 +216,7 @@ ob_start();
                 <i class="fas fa-globe absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
                 <input type="text"
                        id="domain-input"
-                       placeholder="Domain eingeben (z.B. meinedomain.de)"
+                       placeholder="Domain eingeben (z. B. meinedomain.de)"
                        class="w-full pl-12 pr-4 py-4 text-lg border-0 focus:ring-0 rounded-xl"
                        autocomplete="off">
             </div>
@@ -667,7 +667,7 @@ function setOrderType(type) {
         btnRegister.classList.add('bg-blue-800', 'bg-opacity-50', 'text-white');
         transferInfo.classList.remove('hidden');
         checkBtnText.textContent = 'Transfer prüfen';
-        domainInput.placeholder = 'Ihre bestehende Domain (z.B. meinedomain.de)';
+        domainInput.placeholder = 'Ihre bestehende Domain (z. B. meinedomain.de)';
     } else {
         btnRegister.classList.add('active', 'bg-white', 'text-blue-600');
         btnRegister.classList.remove('bg-blue-800', 'bg-opacity-50', 'text-white');
@@ -675,7 +675,7 @@ function setOrderType(type) {
         btnTransfer.classList.add('bg-blue-800', 'bg-opacity-50', 'text-white');
         transferInfo.classList.add('hidden');
         checkBtnText.textContent = 'Verfügbarkeit prüfen';
-        domainInput.placeholder = 'Domain eingeben (z.B. meinedomain.de)';
+        domainInput.placeholder = 'Domain eingeben (z. B. meinedomain.de)';
     }
 }
 
@@ -747,7 +747,7 @@ document.getElementById('domain-search-form').addEventListener('submit', async f
     const domainParts = extractDomainParts(input);
 
     if (!domainParts || !domainParts.name) {
-        customModal.error('Bitte geben Sie eine vollständige Domain ein (z.B. meinedomain.de)');
+        customModal.error('Bitte geben Sie eine vollständige Domain ein (z. B. meinedomain.de)');
         return;
     }
 

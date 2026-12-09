@@ -53,8 +53,8 @@ return [
         'hero_subtitle' => 'Kein Agentur-Wirrwarr. Kein Outsourcing. Direkter Kontakt zum Entwickler – von der ersten Zeile Code bis zum Go-Live.',
         'hero_cta_dashboard' => 'Dashboard öffnen',
         'hero_cta_services' => 'Was wir können',
-        'hero_cta_start_project' => 'Projekt besprechen',
-        'hero_cta_primary' => 'Projekt besprechen',
+        'hero_cta_start_project' => 'Projekt anfragen',
+        'hero_cta_primary' => 'Projekt anfragen',
         'hero_cta_secondary' => 'Unsere Arbeit ansehen',
 
         // Trust Indicators
@@ -101,7 +101,7 @@ return [
         'cta_title' => 'Projekt.',
         'cta_title_highlight' => 'Besprechen. Fertig.',
         'cta_subtitle' => 'Schreiben Sie uns, was Sie brauchen. Wir antworten innerhalb von <span class="text-yellow-300">24 Stunden</span> mit einer <span class="font-semibold text-white">ehrlichen Einschätzung</span> – kein Verkaufsgespräch, keine Verpflichtung.',
-        'cta_start_project' => 'Projekt besprechen',
+        'cta_start_project' => 'Projekt anfragen',
         'cta_contact' => 'Direkt schreiben',
         'cta_trust_1' => 'Antwort garantiert &lt; 24 h',
         'cta_trust_2' => 'Kostenlose Erstberatung',
@@ -145,7 +145,7 @@ return [
     'footer' => [
         'cta_title' => 'Haben Sie eine Idee?',
         'cta_subtitle' => 'Schreiben Sie uns. Wir schauen uns an, was machbar ist – kostenlos und ohne Verpflichtung.',
-        'cta_start_project' => 'Projekt besprechen',
+        'cta_start_project' => 'Projekt anfragen',
         'cta_contact' => 'Direkt schreiben',
 
         'quick_links' => 'Quick Links',
@@ -270,9 +270,9 @@ return [
         'page_description' => 'Webentwicklung, Plugin-Entwicklung, API-Integration und mehr – alles in-house, alles dokumentiert, alles mit direktem Ansprechpartner.',
 
         // Hero section
-        'hero_badge' => 'Was wir tun',
-        'hero_title_1' => 'Entwicklung,',
-        'hero_title_2' => 'die man anfassen kann.',
+        'hero_title_1' => 'Leistungen',
+        'hero_title_2' => 'mit klaren Preisen.',
+        'hero_subtitle' => 'Projekte und Festpreise fragen Sie unverbindlich an – Sie bekommen ein schriftliches Angebot. Monatspakete buchen Sie direkt und kündigen monatlich. Immer mit festem Ansprechpartner.',
         'hero_subtitle_1' => 'Klar definiert,',
         'hero_subtitle_2' => 'termingerecht umgesetzt,',
         'hero_subtitle_3' => 'sauber dokumentiert –',
@@ -284,7 +284,7 @@ return [
         'filter_sort_price' => 'Sortieren nach Preis:',
         'filter_sort_asc' => 'Aufsteigend',
         'filter_sort_desc' => 'Absteigend',
-        'results_count' => ':count Service(s) gefunden',
+        'results_count' => ':count Leistungen',
 
         // Service card
         'features_title' => 'Leistungsumfang',
@@ -315,13 +315,13 @@ return [
         'faq_badge' => 'Häufige Fragen',
         'faq_title' => 'Was Kunden wissen wollen',
         'faq_subtitle' => 'Ehrliche Antworten – keine Floskeln.',
-        'faq_q1' => 'Wie läuft ein Projekt bei euch ab?',
+        'faq_q1' => 'Wie läuft ein Projekt bei Ihnen ab?',
         'faq_a1' => 'Nach dem ersten Gespräch bekommen Sie ein schriftliches Konzept mit Umfang, Zeitplan und Festpreis. Dann geht\'s los – mit regelmäßigen Updates und direktem Draht zum Entwickler. Kein Projektmanager-Ping-Pong.',
         'faq_q2' => 'Was passiert nach dem Launch?',
         'faq_a2' => 'Wir bleiben dabei. Ob eine Kleinigkeit nicht stimmt oder Sie etwas erweitern möchten – Sie haben unsere Kontaktdaten und wir antworten. Kein Support-Ticket in eine anonyme Hotline.',
-        'faq_q3' => 'Könnt ihr bestehende Projekte übernehmen?',
+        'faq_q3' => 'Können Sie bestehende Projekte übernehmen?',
         'faq_a3' => 'Ja. Wir schauen uns Ihren Code an, sagen Ihnen ehrlich, was drin ist, und dann entscheiden wir gemeinsam, ob wir weiterentwickeln oder neu aufsetzen. Kein Blindflug.',
-        'faq_q4' => 'Arbeitet ihr auch remote?',
+        'faq_q4' => 'Arbeiten Sie auch remote?',
         'faq_a4' => 'Zu 100 %. Unsere Kunden sitzen in ganz Deutschland und Europa. Kickoff per Video, Updates per E-Mail oder Slack, Ergebnisse über GitHub. Funktioniert reibungslos.',
 
         // CTA section
@@ -332,7 +332,7 @@ return [
         'cta_subtitle_2' => 'Wir antworten innerhalb von 24 Stunden',
         'cta_subtitle_3' => 'mit einer ehrlichen Einschätzung –',
         'cta_subtitle_4' => 'ohne Verkaufsgespräch, ohne Verpflichtung.',
-        'cta_start_project' => 'Projekt besprechen',
+        'cta_start_project' => 'Projekt anfragen',
         'cta_request_consultation' => 'Direkt schreiben',
     ],
 
@@ -819,7 +819,7 @@ return [
         'current_projects' => 'Aktuelle Projekte',
         'no_active_projects' => 'Noch keine aktiven Projekte vorhanden.',
         'no_orders_yet' => 'Noch keine Bestellungen vorhanden.',
-        'start_new_project' => 'Neues Projekt starten',
+        'start_new_project' => 'Projekt anfragen',
         'unknown_service' => 'Unbekannter Service',
         'view_all' => 'Alle anzeigen',
 
@@ -864,7 +864,7 @@ return [
         // Empty state
         'no_invoices' => 'Keine Rechnungen gefunden',
         'no_invoices_desc' => 'Sie haben noch keine Rechnungen oder keine entsprechen den Filterkriterien.',
-        'new_order' => 'Neue Bestellung aufgeben',
+        'new_order' => 'Projekt anfragen',
 
         // Table
         'invoice' => 'Rechnung',
@@ -930,7 +930,7 @@ return [
         // Empty state
         'no_orders' => 'Keine Bestellungen gefunden',
         'no_orders_desc' => 'Sie haben noch keine Bestellungen aufgegeben oder keine entsprechen den Filterkriterien.',
-        'new_order' => 'Neue Bestellung aufgeben',
+        'new_order' => 'Projekt anfragen',
 
         // Table
         'order' => 'Bestellung',

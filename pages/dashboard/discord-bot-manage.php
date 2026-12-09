@@ -301,7 +301,7 @@ ob_start();
                             <i class="fas fa-info-circle text-blue-600 mt-1"></i>
                             <div class="text-sm text-blue-800">
                                 <p class="font-semibold mb-1">Wichtiger Hinweis:</p>
-                                <p>Diese Zugangsdaten ermöglichen dir den direkten Zugriff auf dein Pterodactyl Panel. Dort kannst du deinen Bot starten, stoppen, Dateien verwalten und die Konsole einsehen.</p>
+                                <p>Mit diesen Zugangsdaten greifen Sie direkt auf Ihr Pterodactyl-Panel zu. Dort starten und stoppen Sie Ihren Bot, verwalten Dateien und sehen die Konsole.</p>
                             </div>
                         </div>
                     </div>
@@ -347,7 +347,7 @@ ob_start();
             </h2>
 
             <p class="text-gray-600 text-sm mb-6">
-                Du kannst jederzeit auf einen höheren Plan upgraden. Die Differenz wird anteilig berechnet.
+                Sie können jederzeit auf einen größeren Plan wechseln. Die Differenz wird anteilig berechnet.
                 Downgrades sind zum nächsten Abrechnungszeitraum möglich.
             </p>
 
@@ -610,7 +610,7 @@ function confirmCancel() {
     showModal({
         type: 'danger',
         title: 'Subscription kündigen',
-        message: 'Bist du sicher, dass du kündigen möchtest? Der Server bleibt bis zum Ende des Abrechnungszeitraums aktiv.',
+        message: 'Möchten Sie wirklich kündigen? Der Server bleibt bis zum Ende des Abrechnungszeitraums aktiv.',
         confirmText: 'Ja, kündigen',
         autoClose: false,
         onConfirm: cancelSubscription
@@ -681,7 +681,7 @@ async function renewSubscription() {
     showModal({
         type: 'info',
         title: 'Subscription verlängern',
-        message: 'Möchtest du die Subscription verlängern und die ausstehende Zahlung jetzt begleichen?',
+        message: 'Möchten Sie das Abo verlängern und die offene Zahlung jetzt begleichen?',
         confirmText: 'Ja, jetzt bezahlen',
         autoClose: false,
         onConfirm: processRenewal
@@ -755,8 +755,8 @@ async function processRenewal() {
 
 function upgradePlan(planId, planName, planPrice, proratedAmount) {
     const message = proratedAmount > 0
-        ? `Du wirst auf den "${planName}" Plan upgraden. Du zahlst heute ${proratedAmount.toFixed(2)} € (anteilig) und ab dem nächsten Abrechnungszeitraum ${planPrice.toFixed(2)} € monatlich.`
-        : `Du wirst auf den "${planName}" Plan upgraden. Der neue Preis beträgt ${planPrice.toFixed(2)} € monatlich.`;
+        ? `Sie wechseln auf den Plan "${planName}". Heute zahlen Sie ${proratedAmount.toFixed(2).replace('.', ',')} € (anteilig), ab dem nächsten Abrechnungszeitraum ${planPrice.toFixed(2).replace('.', ',')} € im Monat.`
+        : `Sie wechseln auf den Plan "${planName}". Der neue Preis beträgt ${planPrice.toFixed(2).replace('.', ',')} € im Monat.`;
 
     showModal({
         type: 'success',
@@ -825,8 +825,8 @@ async function processUpgrade(planId, proratedAmount) {
 function downgradePlan(planId, planName, planPrice) {
     const nextBillingDate = <?= $server['next_billing_date'] ? '"' . date('d.m.Y', strtotime($server['next_billing_date'])) . '"' : 'null' ?>;
     const message = nextBillingDate
-        ? `Du wirst auf den "${planName}" Plan downgraden. Der neue Plan wird am ${nextBillingDate} aktiv und kostet ${planPrice.toFixed(2)} € monatlich.`
-        : `Du wirst auf den "${planName}" Plan downgraden. Der neue Plan wird zum nächsten Abrechnungszeitraum aktiv und kostet ${planPrice.toFixed(2)} € monatlich.`;
+        ? `Sie wechseln auf den kleineren Plan "${planName}". Er gilt ab dem ${nextBillingDate} und kostet ${planPrice.toFixed(2).replace('.', ',')} € im Monat.`
+        : `Sie wechseln auf den kleineren Plan "${planName}". Er gilt ab dem nächsten Abrechnungszeitraum und kostet ${planPrice.toFixed(2).replace('.', ',')} € im Monat.`;
 
     showModal({
         type: 'warning',

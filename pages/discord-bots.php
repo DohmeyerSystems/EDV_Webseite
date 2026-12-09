@@ -31,7 +31,7 @@ $dsCode = '<span style="color:#8FB4F0">const</span> { Client } = require(<span s
 bot.once(<span style="color:#E2C487">\'ready\'</span>, () =&gt; console.log(<span style="color:#E2C487">\'online\'</span>));
 bot.login(process.env.TOKEN);
 
-<span style="color:#6F7D93">// läuft 24/7 – auch wenn du schläfst</span>';
+<span style="color:#6F7D93">// läuft rund um die Uhr – auch nachts</span>';
 $dsAside = '<div class="relative pt-6 pb-10">' . ds_code_window('bot.js', $dsCode)
     . '<div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:#0E1A2B;box-shadow:0 16px 40px rgba(0,0,0,.35);">'
     . '<span class="ds-live" style="background:#E7F8EE;color:#15803D">ONLINE</span><span class="text-sm font-semibold">Uptime-Monitor</span></div>'

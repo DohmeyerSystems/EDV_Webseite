@@ -325,7 +325,7 @@ ob_start();
                 </div>
                 <h3 class="text-lg font-medium text-gray-900 mb-2"><?php echo t('orders.no_orders'); ?></h3>
                 <p class="text-gray-500 mb-4"><?php echo t('orders.no_orders_desc'); ?></p>
-                <a href="/services" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700">
+                <a href="/order" class="ds-btn ds-btn--navy ds-btn--sm">
                     <?php echo t('orders.new_order'); ?>
                 </a>
             </div>
@@ -842,7 +842,7 @@ function displayQuoteDetails(order) {
                     <div>
                         <p class="text-sm text-indigo-600 font-medium">Angebotspreis</p>
                         <p class="text-3xl font-bold text-indigo-700">${quotedAmount.toFixed(2).replace('.', ',')} €</p>
-                        <p class="text-xs text-indigo-500 mt-1">inkl. 19% MwSt.</p>
+                        <p class="text-xs text-indigo-500 mt-1"><?php echo htmlspecialchars(priceTaxNote()); ?></p>
                     </div>
                     <div class="text-right">
                         <p class="text-sm text-gray-600">Angebot vom: <span class="font-medium">${quoteSentDate}</span></p>

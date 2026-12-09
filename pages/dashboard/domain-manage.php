@@ -347,7 +347,7 @@ ob_start();
             <div class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-300 mb-2">Server IP-Adresse *</label>
-                    <input type="text" id="easy-minecraft-ip" placeholder="z.B. 192.168.1.100"
+                    <input type="text" id="easy-minecraft-ip" placeholder="z. B. 192.168.1.100"
                            class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-green-500 focus:outline-none">
                 </div>
                 <div>
@@ -378,7 +378,7 @@ ob_start();
             <div class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-300 mb-2">Server IP-Adresse *</label>
-                    <input type="text" id="easy-website-ip" placeholder="z.B. 192.168.1.100"
+                    <input type="text" id="easy-website-ip" placeholder="z. B. 192.168.1.100"
                            class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-blue-500 focus:outline-none">
                 </div>
                 <button onclick="createEasyDns('website')" class="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">
@@ -404,7 +404,7 @@ ob_start();
             <div class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-300 mb-2">Server IP-Adresse *</label>
-                    <input type="text" id="easy-fivem-ip" placeholder="z.B. 192.168.1.100"
+                    <input type="text" id="easy-fivem-ip" placeholder="z. B. 192.168.1.100"
                            class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-orange-500 focus:outline-none">
                 </div>
                 <div>
@@ -435,7 +435,7 @@ ob_start();
             <div class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-300 mb-2">Mail Server *</label>
-                    <input type="text" id="easy-email-server" placeholder="z.B. mail.example.com"
+                    <input type="text" id="easy-email-server" placeholder="z. B. mail.example.com"
                            class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-red-500 focus:outline-none">
                 </div>
                 <div>
@@ -466,7 +466,7 @@ ob_start();
             <div class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-300 mb-2">Server IP-Adresse *</label>
-                    <input type="text" id="easy-teamspeak-ip" placeholder="z.B. 192.168.1.100"
+                    <input type="text" id="easy-teamspeak-ip" placeholder="z. B. 192.168.1.100"
                            class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none">
                 </div>
                 <div>
@@ -498,7 +498,7 @@ ob_start();
                 <div>
                     <label class="block text-sm font-medium text-gray-300 mb-2">Subdomain *</label>
                     <div class="flex items-center">
-                        <input type="text" id="easy-subdomain-name" placeholder="z.B. www"
+                        <input type="text" id="easy-subdomain-name" placeholder="z. B. www"
                                class="flex-1 bg-gray-800 border-2 border-gray-700 rounded-l-lg px-4 py-3 text-white focus:border-cyan-500 focus:outline-none">
                         <span class="bg-gray-700 border-2 border-l-0 border-gray-700 rounded-r-lg px-4 py-3 text-gray-400">
                             .<?= htmlspecialchars($fullDomain) ?>
@@ -507,7 +507,7 @@ ob_start();
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-300 mb-2">Ziel (CNAME) *</label>
-                    <input type="text" id="easy-subdomain-target" placeholder="z.B. example.com"
+                    <input type="text" id="easy-subdomain-target" placeholder="z. B. example.com"
                            class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-cyan-500 focus:outline-none">
                 </div>
                 <button onclick="createEasyDns('subdomain')" class="w-full py-3 bg-cyan-600 text-white rounded-lg font-semibold hover:bg-cyan-700">
@@ -561,7 +561,7 @@ ob_start();
 
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Inhalt *</label>
-                    <input type="text" id="dns-content" required placeholder="z.B. 192.168.1.1"
+                    <input type="text" id="dns-content" required placeholder="z. B. 192.168.1.1"
                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:border-blue-500">
                 </div>
 

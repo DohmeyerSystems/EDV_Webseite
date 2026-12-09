@@ -53,8 +53,8 @@ return [
         'hero_subtitle' => 'From concept to completion - Your partner for custom web projects and Minecraft Java plugin development',
         'hero_cta_dashboard' => 'Open Dashboard',
         'hero_cta_services' => 'Discover Services',
-        'hero_cta_start_project' => 'Start Project',
-        'hero_cta_primary' => 'Start Project',
+        'hero_cta_start_project' => 'Request a project',
+        'hero_cta_primary' => 'Request a project',
         'hero_cta_secondary' => 'Learn More',
 
         // Trust Indicators
@@ -101,7 +101,7 @@ return [
         'cta_title' => 'Ready for Your',
         'cta_title_highlight' => 'Next Project?',
         'cta_subtitle' => 'Let us turn your <span class="font-semibold text-white">vision into reality</span> together. Contact us for a <span class="text-yellow-300">free consultation</span>.',
-        'cta_start_project' => 'Start Project',
+        'cta_start_project' => 'Request a project',
         'cta_contact' => 'Get in Touch',
         'cta_trust_1' => 'Free Consultation',
         'cta_trust_2' => 'Non-binding Quote',
@@ -145,7 +145,7 @@ return [
     'footer' => [
         'cta_title' => 'Ready for Your Project?',
         'cta_subtitle' => 'Let\'s bring your vision to life together. From concept to implementation.',
-        'cta_start_project' => 'Start Project',
+        'cta_start_project' => 'Request a project',
         'cta_contact' => 'Contact Us',
 
         'quick_links' => 'Quick Links',
@@ -332,7 +332,7 @@ return [
         'cta_subtitle_2' => 'digital vision',
         'cta_subtitle_3' => 'together. Contact us for a',
         'cta_subtitle_4' => 'free consultation',
-        'cta_start_project' => 'Start project',
+        'cta_start_project' => 'Request a project',
         'cta_request_consultation' => 'Request consultation',
     ],
 
@@ -812,7 +812,7 @@ return [
         'current_projects' => 'Current Projects',
         'no_active_projects' => 'No active projects yet.',
         'no_orders_yet' => 'No orders yet.',
-        'start_new_project' => 'Start New Project',
+        'start_new_project' => 'Request a project',
         'unknown_service' => 'Unknown Service',
         'view_all' => 'View All',
 
@@ -857,7 +857,7 @@ return [
         // Empty state
         'no_invoices' => 'No invoices found',
         'no_invoices_desc' => 'You have no invoices yet or none match the filter criteria.',
-        'new_order' => 'Place New Order',
+        'new_order' => 'Request a project',
 
         // Table
         'invoice' => 'Invoice',
@@ -923,7 +923,7 @@ return [
         // Empty state
         'no_orders' => 'No orders found',
         'no_orders_desc' => 'You have no orders yet or none match the filter criteria.',
-        'new_order' => 'Place New Order',
+        'new_order' => 'Request a project',
 
         // Table
         'order' => 'Order',

@@ -35,7 +35,7 @@ ob_start();
     <div>
         <p class="ds-eyebrow mb-1.5">Meine Services</p>
         <h1 class="font-display font-extrabold text-3xl">Lizenzen</h1>
-        <p class="text-[15px] mt-1" style="color:#556274">Deine Lizenzschlüssel, ihre Bindung an Domain und IP und die Laufzeit.</p>
+        <p class="text-[15px] mt-1" style="color:#556274">Ihre Lizenzschlüssel, deren Bindung an Domain und IP und die Laufzeit.</p>
     </div>
     <?php if (!empty($licenses)): ?>
         <span class="text-sm font-semibold px-3 py-1.5 rounded-full self-start sm:self-auto" style="background:#E3E9F2;color:#16284A">
@@ -48,7 +48,7 @@ ob_start();
     <div class="ds-card p-10 md:p-14 text-center">
         <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-key text-xl" aria-hidden="true"></i></span>
         <h2 class="font-display text-xl font-bold mb-2">Noch keine Lizenzen</h2>
-        <p class="text-[15px] mb-6" style="color:#556274">Sobald du eine Software oder ein Plugin mit Lizenz erwirbst, erscheint der Schlüssel hier.</p>
+        <p class="text-[15px] mb-6" style="color:#556274">Sobald Sie eine Software oder ein Plugin mit Lizenz erwerben, erscheint der Schlüssel hier.</p>
         <a href="/hostdesk" class="ds-btn ds-btn--navy">HostDesk ansehen</a>
     </div>
 <?php else: ?>
@@ -138,15 +138,15 @@ ob_start();
             <!-- Hinweise -->
             <?php if ($lic['status'] === 'suspended'): ?>
                 <div class="rounded-lg px-4 py-3 text-sm flex items-start gap-3" role="alert" style="background:#FFF1E6;border:1px solid #FED7AA;color:#9A3412">
-                    <i class="fas fa-ban mt-0.5" aria-hidden="true"></i><span>Diese Lizenz wurde gesperrt. Bitte wende dich an den <a href="/ticket" class="underline font-semibold">Support</a>.</span>
+                    <i class="fas fa-ban mt-0.5" aria-hidden="true"></i><span>Diese Lizenz wurde gesperrt. Bitte wenden Sie sich an den <a href="/ticket" class="underline font-semibold">Support</a>.</span>
                 </div>
             <?php elseif ($lic['status'] === 'expired'): ?>
                 <div class="rounded-lg px-4 py-3 text-sm flex items-start gap-3" role="alert" style="background:#FEF2F2;border:1px solid #FECACA;color:#991B1B">
-                    <i class="fas fa-circle-xmark mt-0.5" aria-hidden="true"></i><span>Diese Lizenz ist abgelaufen. Bitte erneuere dein Abonnement. <a href="/dashboard/invoices" class="underline font-semibold">Zu den Rechnungen</a></span>
+                    <i class="fas fa-circle-xmark mt-0.5" aria-hidden="true"></i><span>Diese Lizenz ist abgelaufen. Bitte erneuern Sie Ihr Abonnement. <a href="/dashboard/invoices" class="underline font-semibold">Zu den Rechnungen</a></span>
                 </div>
             <?php elseif ($canEdit && !$hasBinding && !$isHostdesk): ?>
                 <div class="rounded-lg px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:#FBF7EE;border:1px solid #EBDDBF;color:#4D3B18">
-                    <span><i class="fas fa-triangle-exclamation mr-2" aria-hidden="true"></i><strong>Noch nicht aktiviert:</strong> Trage deine Domain oder IP-Adresse ein, damit die Lizenz funktioniert.</span>
+                    <span><i class="fas fa-triangle-exclamation mr-2" aria-hidden="true"></i><strong>Noch nicht aktiviert:</strong> Tragen Sie Ihre Domain oder IP-Adresse ein, damit die Lizenz funktioniert.</span>
                     <button type="button" class="ds-btn ds-btn--gold ds-btn--sm js-binding" data-id="<?= (int) $lic['id'] ?>" data-domain="<?= htmlspecialchars($lic['domain'] ?? '') ?>" data-ips="<?= htmlspecialchars(json_encode($allowedIps)) ?>">Jetzt eintragen</button>
                 </div>
             <?php endif; ?>
@@ -178,7 +178,7 @@ ob_start();
 <?php endif; ?>
 
 <div class="mt-6 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:#FFFFFF;border:1px solid #E1E6EE">
-    <p class="text-[15px]"><strong>Fragen zur Lizenz?</strong> <span style="color:#556274">Wir helfen dir per Support-Ticket weiter.</span></p>
+    <p class="text-[15px]"><strong>Fragen zur Lizenz?</strong> <span style="color:#556274">Wir helfen Ihnen per Support-Ticket weiter.</span></p>
     <a href="/ticket" class="ds-btn ds-btn--navy ds-btn--sm"><i class="fas fa-headset text-xs" aria-hidden="true"></i> Ticket öffnen</a>
 </div>
 
@@ -218,7 +218,7 @@ ob_start();
             <button type="button" class="js-close w-10 h-10 rounded-lg grid place-items-center" aria-label="Schließen" style="color:#556274"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="p-6">
-            <p class="text-sm mb-3" style="color:#556274">Damit kann dein Produkt die Lizenz bis zu <strong>7 Tage</strong> offline prüfen. Der Token wird bei jeder Online-Prüfung erneuert.</p>
+            <p class="text-sm mb-3" style="color:#556274">Damit kann Ihr Produkt die Lizenz bis zu <strong>7 Tage</strong> offline prüfen. Der Token wird bei jeder Online-Prüfung erneuert.</p>
             <label for="offlineTokenText" class="sr-only">Offline-Token</label>
             <textarea id="offlineTokenText" readonly rows="5" class="w-full px-3 py-2 font-mono text-xs resize-none break-all" style="background:#F4F6F9"></textarea>
             <div class="flex gap-3 mt-4">
@@ -356,8 +356,8 @@ ob_start();
         const reason = $('hdChangeReason').value.trim(), newDomain = $('hdChangeNewDomain').value.trim(), newIps = $('hdChangeNewIps').value.trim();
         const err = $('hdChangeError'), ok = $('hdChangeSuccess'), btn = $('hdChangeSendBtn');
         err.classList.add('hidden'); ok.classList.add('hidden');
-        if (!reason) { err.textContent = 'Bitte gib eine Begründung an.'; err.classList.remove('hidden'); return; }
-        if (!newDomain && !newIps) { err.textContent = 'Bitte gib mindestens eine neue Domain oder IP-Adresse an.'; err.classList.remove('hidden'); return; }
+        if (!reason) { err.textContent = 'Bitte geben Sie eine Begründung an.'; err.classList.remove('hidden'); return; }
+        if (!newDomain && !newIps) { err.textContent = 'Bitte geben Sie mindestens eine neue Domain oder IP-Adresse an.'; err.classList.remove('hidden'); return; }
         btn.disabled = true; btn.textContent = 'Wird eingereicht …';
         const lines = [];
         if (newDomain) lines.push('**Neue Domain:** ' + newDomain);
