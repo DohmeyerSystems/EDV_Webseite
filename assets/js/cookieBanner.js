@@ -157,35 +157,32 @@ class CookieBanner {
         const banner = document.createElement('div');
         banner.id = 'cookie-banner';
         banner.className = 'cookie-banner';
+        banner.setAttribute('role', 'region');
+        banner.setAttribute('aria-label', 'Cookie-Einstellungen');
         banner.innerHTML = `
             <div class="cookie-banner-content">
-                <div class="cookie-banner-icon">
-                    <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                </div>
                 <div class="cookie-banner-text">
                     <h3>Diese Website verwendet Cookies</h3>
-                    <p>Diese Website verwendet Cookies und ähnliche Technologien, um Ihr Erlebnis zu verbessern und die Nutzung zu analysieren. Sie können Ihre Präferenzen anpassen oder alle Cookies akzeptieren.</p>
+                    <p>Notwendige Cookies halten die Seite am Laufen. Mit Ihrer Zustimmung kommt Google Analytics zur Reichweitenmessung dazu. <a href="/datenschutz">Datenschutz</a> · <button type="button" class="cookie-banner-link" onclick="cookieBanner.showSettings()">Einstellungen</button></p>
                 </div>
                 <div class="cookie-banner-actions">
-                    <button class="btn-cookie-settings" onclick="cookieBanner.showSettings()">
-                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                        </svg>
-                        Einstellungen
-                    </button>
-                    <button class="btn-cookie-accept" onclick="cookieBanner.acceptAll()">
-                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                        Alle akzeptieren
-                    </button>
+                    <button type="button" class="btn-cookie-choice" onclick="cookieBanner.rejectAll()">Nur notwendige</button>
+                    <button type="button" class="btn-cookie-choice" onclick="cookieBanner.acceptAll()">Alle akzeptieren</button>
                 </div>
             </div>
         `;
         return banner;
+    }
+
+    /** Nur notwendige Cookies: gleichwertig zu „Alle akzeptieren“ (DSGVO, keine Lenkung) */
+    rejectAll() {
+        this.savePreferences({
+            necessary: true,
+            analytics: false,
+            marketing: false
+        });
+        this.applyPreferences();
+        this.hideBanner();
     }
 
     acceptAll() {

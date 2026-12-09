@@ -64,6 +64,15 @@ return [
         'why_title'   => 'Entwickler, keine Verkäufer.',
         'why_text'    => 'Ein Entwickler aus Deutschland – kein Konzern, keine Full-Service-Agentur. Ich programmiere seit meiner Jugend und nehme nur Projekte an, die ich wirklich gut umsetzen kann.',
         'projects_eyebrow' => 'Referenzen',
+        'person_title' => 'Ich bin Phil Dohmeyer.',
+        'person_role'  => 'Inhaber und Entwickler von Dohmeyer Systems · Neustadt am Rübenberge bei Hannover',
+        'person_photo_alt' => 'Phil Dohmeyer',
+        'person_contact' => 'Schreiben Sie mir direkt',
+        'refs_title' => 'Was ich gebaut habe',
+        'refs_text'  => 'Projekte, die laufen oder gerade entstehen – mit Bildern, Technik und meiner Rolle darin.',
+        'hero_shot_alt' => 'Startseite von %s, umgesetzt von Dohmeyer Systems',
+        'hero_shot_caption' => 'Von mir umgesetzt · ansehen',
+        'status_in_progress' => 'In Arbeit',
     ],
     // Fehlende Schlüssel der Registrierung (vorher als Rohschlüssel sichtbar)
     'register' => [

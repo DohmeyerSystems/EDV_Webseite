@@ -61,9 +61,18 @@ return [
         'prod_hostdesk_text' => 'Customers, servers, invoices and payments in one panel.',
 
         'why_eyebrow' => 'Why me',
-        'why_title'   => 'Developers, not salespeople.',
+        'why_title'   => 'A developer, not a salesperson.',
         'why_text'    => 'One developer from Germany – no corporation, no full-service agency. I have been coding since my teens and only take on projects I can deliver really well.',
         'projects_eyebrow' => 'References',
+        'person_title' => 'I am Phil Dohmeyer.',
+        'person_role'  => 'Owner and developer of Dohmeyer Systems · Neustadt am Rübenberge near Hanover, Germany',
+        'person_photo_alt' => 'Phil Dohmeyer',
+        'person_contact' => 'Write to me directly',
+        'refs_title' => 'What I have built',
+        'refs_text'  => 'Projects that are live or in the making – with screenshots, technology and my role in them.',
+        'hero_shot_alt' => 'Home page of %s, built by Dohmeyer Systems',
+        'hero_shot_caption' => 'Built by me · view',
+        'status_in_progress' => 'In progress',
     ],
     // Fehlende Schlüssel der Registrierung (vorher als Rohschlüssel sichtbar)
     'register' => [

@@ -122,36 +122,42 @@ $badgeStyle = function (string $st): string {
 
 <!-- Hinweise -->
 <?php if (!empty($overdueDiscordBots)): ?>
-<div class="mb-4 rounded-xl p-4 flex items-start gap-3" role="alert" style="background:#FEF2F2;border:1px solid #FECACA">
-    <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#FEE2E2;color:#B91C1C"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></span>
-    <div class="flex-1 min-w-0">
-        <p class="font-semibold text-sm" style="color:#991B1B">Discord-Bot<?= count($overdueDiscordBots) > 1 ? 's' : '' ?> mit offener Zahlung</p>
-        <p class="text-xs mt-0.5" style="color:#B91C1C"><?= implode(', ', array_map(fn($bt) => htmlspecialchars($bt['name']) . ' (' . (int) $bt['days_overdue'] . ' Tage)', $overdueDiscordBots)) ?></p>
+<div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="alert" style="background:#FEF2F2;border:1px solid #FECACA">
+    <div class="flex items-start gap-3 flex-1 min-w-0">
+        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#FEE2E2;color:#B91C1C"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></span>
+        <div class="flex-1 min-w-0">
+            <p class="font-semibold text-sm" style="color:#991B1B">Discord-Bot<?= count($overdueDiscordBots) > 1 ? 's' : '' ?> mit offener Zahlung</p>
+            <p class="text-xs mt-0.5" style="color:#B91C1C"><?= implode(', ', array_map(fn($bt) => htmlspecialchars($bt['name']) . ' (' . (int) $bt['days_overdue'] . ' Tage)', $overdueDiscordBots)) ?></p>
+        </div>
     </div>
-    <a href="/dashboard/discord-bots" class="ds-btn ds-btn--sm" style="background:#B91C1C;color:#fff;border-color:#B91C1C">Verwalten</a>
+    <a href="/dashboard/discord-bots" class="self-start sm:self-center ds-btn ds-btn--sm" style="background:#B91C1C;color:#fff;border-color:#B91C1C">Verwalten</a>
 </div>
 <?php endif; ?>
 
 <?php $openQuotes = array_values(array_filter($activeOrders, fn($o) => $o['status'] === 'quote_sent')); ?>
 <?php if (!empty($openQuotes)): ?>
-<div class="mb-4 rounded-xl p-4 flex items-start gap-3" role="status" style="background:#EEF2F9;border:1px solid #C9D4E6">
-    <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#E3E9F2;color:#1F3A66"><i class="fas fa-file-signature" aria-hidden="true"></i></span>
-    <div class="flex-1 min-w-0">
-        <p class="font-semibold text-sm" style="color:#16284A"><?= count($openQuotes) === 1 ? 'Ein Angebot wartet' : count($openQuotes) . ' Angebote warten' ?> auf Ihre Antwort</p>
-        <p class="text-xs mt-0.5" style="color:#3B4E6B"><?= implode(', ', array_map(fn($q) => htmlspecialchars($q['project_title'] ?: ($q['service_name'] ?? 'Projekt')) . ' (' . formatPrice($q['quoted_amount']) . ')', $openQuotes)) ?>. Mit der Annahme erhalten Sie die Rechnung per E-Mail.</p>
+<div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="status" style="background:#EEF2F9;border:1px solid #C9D4E6">
+    <div class="flex items-start gap-3 flex-1 min-w-0">
+        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#E3E9F2;color:#1F3A66"><i class="fas fa-file-signature" aria-hidden="true"></i></span>
+        <div class="flex-1 min-w-0">
+            <p class="font-semibold text-sm" style="color:#16284A"><?= count($openQuotes) === 1 ? 'Ein Angebot wartet' : count($openQuotes) . ' Angebote warten' ?> auf Ihre Antwort</p>
+            <p class="text-xs mt-0.5" style="color:#3B4E6B"><?= implode(', ', array_map(fn($q) => htmlspecialchars($q['project_title'] ?: ($q['service_name'] ?? 'Projekt')) . ' (' . formatPrice($q['quoted_amount']) . ')', $openQuotes)) ?>. Mit der Annahme erhalten Sie die Rechnung per E-Mail.</p>
+        </div>
     </div>
-    <a href="/dashboard/orders<?= count($openQuotes) === 1 ? '?angebot=' . (int) $openQuotes[0]['id'] : '?status=quote_sent' ?>" class="ds-btn ds-btn--navy ds-btn--sm">Prüfen und annehmen</a>
+    <a href="/dashboard/orders<?= count($openQuotes) === 1 ? '?angebot=' . (int) $openQuotes[0]['id'] : '?status=quote_sent' ?>" class="self-start sm:self-center ds-btn ds-btn--navy ds-btn--sm">Prüfen und annehmen</a>
 </div>
 <?php endif; ?>
 
 <?php if (!empty($pendingInvoices)): ?>
-<div class="mb-4 rounded-xl p-4 flex items-start gap-3" role="status" style="background:#FBF7EE;border:1px solid #EBDDBF">
-    <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-file-invoice" aria-hidden="true"></i></span>
-    <div class="flex-1 min-w-0">
-        <p class="font-semibold text-sm" style="color:#4D3B18"><?= count($pendingInvoices) ?> offene <?= count($pendingInvoices) === 1 ? 'Rechnung' : 'Rechnungen' ?></p>
-        <p class="text-xs mt-0.5" style="color:#6B5222">Bitte prüfen Sie Ihre Rechnungen und begleichen Sie offene Beträge.</p>
+<div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="status" style="background:#FBF7EE;border:1px solid #EBDDBF">
+    <div class="flex items-start gap-3 flex-1 min-w-0">
+        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-file-invoice" aria-hidden="true"></i></span>
+        <div class="flex-1 min-w-0">
+            <p class="font-semibold text-sm" style="color:#4D3B18"><?= count($pendingInvoices) ?> offene <?= count($pendingInvoices) === 1 ? 'Rechnung' : 'Rechnungen' ?></p>
+            <p class="text-xs mt-0.5" style="color:#6B5222">Bitte prüfen Sie Ihre Rechnungen und begleichen Sie offene Beträge.</p>
+        </div>
     </div>
-    <a href="/dashboard/invoices" class="ds-btn ds-btn--navy ds-btn--sm">Anzeigen</a>
+    <a href="/dashboard/invoices" class="self-start sm:self-center ds-btn ds-btn--navy ds-btn--sm">Anzeigen</a>
 </div>
 <?php endif; ?>
 
@@ -183,16 +189,23 @@ $badgeStyle = function (string $st): string {
 </div>
 
 <!-- Services -->
+<?php
+$usage = customerProductUsage((string) $_SESSION['user_id']);
+$usedProducts = array_values(array_filter([
+    ['fas fa-server',  'Webspaces',    'Plesk, Domains, E-Mail', '/dashboard/webspaces'],
+    ['fab fa-discord', 'Discord Bots', 'Konsole, Dateien, Backups', '/dashboard/discord-bots'],
+    ['fas fa-globe',   'Domains',      'DNS und Verlängerung', '/dashboard/domains'],
+    ['fas fa-key',     'Lizenzen',     'HostDesk und Plugins', '/dashboard/licenses'],
+    ['fas fa-repeat',  'Service-Abos', 'Monatspakete und Wartung', '/dashboard/abos'],
+], fn($p) => ($usage[basename($p[3])] ?? 0) > 0));
+?>
 <section class="mb-6" aria-labelledby="h-services">
     <h2 id="h-services" class="text-xs font-bold uppercase tracking-[.1em] mb-3" style="color:#556274">Meine Leistungen</h2>
+    <?php if (!$usedProducts): ?>
+    <p class="ds-card px-5 py-4 text-sm" style="color:#556274">Sie nutzen noch kein Hosting und keine Monatspakete. <a href="/services#monatspakete" class="font-semibold underline underline-offset-2" style="color:#1F3A66">Monatspakete ansehen</a> oder <a href="/webspace" class="font-semibold underline underline-offset-2" style="color:#1F3A66">Webspace</a>.</p>
+    <?php else: ?>
     <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));">
-        <?php foreach ([
-            ['fas fa-server',  'Webspaces',    'Plesk, Domains, E-Mail', '/dashboard/webspaces'],
-            ['fab fa-discord', 'Discord Bots', 'Konsole, Dateien, Backups', '/dashboard/discord-bots'],
-            ['fas fa-globe',   'Domains',      'DNS und Verlängerung', '/dashboard/domains'],
-            ['fas fa-key',     'Lizenzen',     'HostDesk und Plugins', '/dashboard/licenses'],
-            ['fas fa-repeat',  'Service-Abos', 'Monatspakete und Wartung', '/dashboard/abos'],
-        ] as [$icon, $name, $sub, $href]): ?>
+        <?php foreach ($usedProducts as [$icon, $name, $sub, $href]): ?>
         <a href="<?= $href ?>" class="ds-card p-4 flex items-center gap-3 group">
             <span class="w-10 h-10 rounded-lg grid place-items-center flex-shrink-0 text-white" style="background:#0F1D33"><i class="<?= $icon ?>" aria-hidden="true"></i></span>
             <span class="min-w-0 flex-1">
@@ -203,6 +216,7 @@ $badgeStyle = function (string $st): string {
         </a>
         <?php endforeach; ?>
     </div>
+    <?php endif; ?>
 </section>
 
 <!-- Aktivität -->
@@ -211,7 +225,7 @@ $badgeStyle = function (string $st): string {
     <section class="ds-card overflow-hidden" aria-labelledby="h-orders">
         <div class="flex items-center justify-between px-5 py-4" style="border-bottom:1px solid #E1E6EE">
             <h2 id="h-orders" class="font-display font-bold text-[16px]">Aktuelle Anfragen & Aufträge</h2>
-            <a href="/dashboard/orders" class="text-sm font-semibold" style="color:#1F3A66">Alle anzeigen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
+            <a href="/dashboard/orders" class="text-sm font-semibold whitespace-nowrap" style="color:#1F3A66">Alle anzeigen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
         </div>
         <?php if (empty($activeOrders)): ?>
         <div class="flex flex-col items-center justify-center py-10 text-center px-5">
@@ -222,13 +236,17 @@ $badgeStyle = function (string $st): string {
         <?php else: ?>
         <ul>
             <?php foreach (array_slice($activeOrders, 0, 5) as $order): $st = $order['status']; ?>
-            <li class="flex items-center justify-between gap-3 px-5 py-3.5" style="border-top:1px solid #EEF1F6">
+            <li class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 px-5 py-3.5" style="border-top:1px solid #EEF1F6">
                 <div class="min-w-0">
-                    <p class="text-sm font-semibold truncate"><?= htmlspecialchars($order['project_title']) ?></p>
+                    <p class="text-sm font-semibold sm:truncate"><?= htmlspecialchars($order['project_title'] ?: ($order['service_name'] ?? 'Anfrage')) ?></p>
                     <p class="text-xs mt-0.5" style="color:#556274"><?= $order['service_name'] ? htmlspecialchars($order['service_name']) . ' · ' : '' ?><?= date('d.m.Y', strtotime($order['created_at'])) ?></p>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
-                    <span class="text-sm font-semibold tabular-nums"><?= htmlspecialchars($st === 'quote_requested' ? orderBudgetLabel($order['total_amount']) : formatPrice(!empty($order['quoted_amount']) ? $order['quoted_amount'] : $order['total_amount'])) ?></span>
+                    <?php if ($st === 'quote_requested'): // Budget aus der Anfrage, kein Preis ?>
+                    <span class="text-sm tabular-nums" style="color:#556274">Budget <?= htmlspecialchars(orderBudgetLabel($order['total_amount'])) ?></span>
+                    <?php else: ?>
+                    <span class="text-sm font-semibold tabular-nums"><?= htmlspecialchars(formatPrice(!empty($order['quoted_amount']) ? $order['quoted_amount'] : $order['total_amount'])) ?></span>
+                    <?php endif; ?>
                     <span class="text-xs px-2 py-1 rounded-full font-semibold" style="<?= $badgeStyle($st) ?>"><?= htmlspecialchars($statusLabel($st)) ?></span>
                 </div>
             </li>
@@ -240,7 +258,7 @@ $badgeStyle = function (string $st): string {
     <section class="ds-card overflow-hidden" aria-labelledby="h-invoices">
         <div class="flex items-center justify-between px-5 py-4" style="border-bottom:1px solid #E1E6EE">
             <h2 id="h-invoices" class="font-display font-bold text-[16px]">Offene Rechnungen</h2>
-            <a href="/dashboard/invoices" class="text-sm font-semibold" style="color:#1F3A66">Alle anzeigen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
+            <a href="/dashboard/invoices" class="text-sm font-semibold whitespace-nowrap" style="color:#1F3A66">Alle anzeigen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
         </div>
         <?php if (empty($pendingInvoices)): ?>
         <div class="flex flex-col items-center justify-center py-10 text-center px-5">

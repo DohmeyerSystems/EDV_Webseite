@@ -325,7 +325,11 @@ Griffig und direkt.
   - Marineblau mit Menü-Schatten.
   - Öffnen aus Richtung des Auslösers in 150ms (`@starting-style`, `scale(0.97)`), Schließen sofort.
   - `aria-expanded` gesetzt, Escape schließt.
-- **Handy:** Burger-Menü. Im Kundenbereich fährt die Seitenleiste als Schublade herein (300ms, `--ease-drawer`).
+- **Handy:**
+  - Burger-Menü, daneben immer ein kompakter Anfrage-Knopf („Anfragen“).
+  - Im Kundenbereich fährt die Seitenleiste als Schublade herein (300ms, `--ease-drawer`). Sie hat oben ein eigenes X.
+    Beim Öffnen geht der Fokus auf das X, beim Schließen zurück zum Menüknopf.
+- **Kundenbereich:** Navigation und Übersicht zeigen nur Produktarten, die der Kunde nutzt (`customerProductUsage()`).
 
 ### Meldungen
 - Voll umrandet und getönt, nie mit Seitenstreifen: Fehler rot, Erfolg grün, Info Marineblau-Tönung.
@@ -337,6 +341,17 @@ Griffig und direkt.
 - Schließen-Knopf 44px, ein Klick auf den Backdrop schließt.
 - Animation: Einblenden in 250ms aus `scale(.96) translateY(8px)`, Ausblenden in 150ms.
 - Rückfragen (z. B. „Wirklich ablehnen?“) stehen inline im Dialog, nie als zweiter Dialog darüber.
+
+### Belege und Person
+- **Echte Arbeit statt Deko:** Der Hero zeigt den reinen Screenshot eines Referenzprojekts (`…-start.webp`) im
+  Browserrahmen (`.ds-hero-shot`), mit Adresse oben und Projektkarte unten links. Kein Code als Kulisse.
+- **Ein Mensch:** Der Block „Ich bin Phil Dohmeyer.“ zeigt Foto (`/assets/img/phil-dohmeyer.webp`, 4:5), Rolle mit Ort
+  und drei Versprechen. Ohne Foto stehen die Initialen in Champagner auf Marineblau (`.ds-monogram`).
+- **Referenzen:** Karten mit Bild 16:10, Name, Status („LIVE“ oder „In Arbeit“) und drei Techniken.
+
+### Cookie-Banner
+- „Nur notwendige“ und „Alle akzeptieren“ sind gleich gewichtet (beide weiß, nebeneinander). Einstellungen und
+  Datenschutz stehen als Links im Text. Auf dem Handy höchstens ein Viertel der Höhe.
 
 ### Preis
 - `priceTaxNote()` gibt den einen Steuerhinweis aus: „ohne USt. (§ 19 UStG)“.

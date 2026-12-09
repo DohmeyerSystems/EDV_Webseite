@@ -286,7 +286,11 @@ ob_start();
                     <?php endif; ?>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-3 md:justify-end">
-                    <span class="text-[15px] font-semibold tabular-nums"><?php echo htmlspecialchars($amount); ?></span>
+                    <?php if ($st === 'quote_requested'): // Budget aus der Anfrage, noch kein Preis ?>
+                        <span class="text-[15px] tabular-nums" style="color:#556274">Budget <?php echo htmlspecialchars($amount); ?></span>
+                    <?php else: ?>
+                        <span class="text-[15px] font-semibold tabular-nums"><?php echo htmlspecialchars($amount); ?></span>
+                    <?php endif; ?>
                     <div class="flex flex-wrap gap-2">
                         <?php if ($isQuote): ?>
                             <button type="button" class="ds-btn ds-btn--gold ds-btn--sm" onclick="document.getElementById('quote-<?php echo $id; ?>').showModal()">Angebot prüfen</button>

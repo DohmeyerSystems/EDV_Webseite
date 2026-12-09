@@ -64,15 +64,18 @@
     $initial  = strtoupper(mb_substr($dashUser['first_name'] ?? 'U', 0, 1));
     $fullName = htmlspecialchars(trim(($dashUser['first_name'] ?? '') . ' ' . ($dashUser['last_name'] ?? '')));
     $email    = htmlspecialchars($dashUser['email'] ?? '');
+    // Nur Produktarten, die der Kunde nutzt (oder deren Seite gerade offen ist)
+    $usage = customerProductUsage((string) ($_SESSION['user_id'] ?? ''));
+    $products = array_values(array_filter([
+        ['/dashboard/webspaces', 'fas fa-server', 'Webspaces', false],
+        ['/dashboard/discord-bots', 'fab fa-discord', 'Discord Bots', false],
+        ['/dashboard/domains', 'fas fa-globe', 'Domains', false],
+        ['/dashboard/licenses', 'fas fa-key', 'Lizenzen', false],
+        ['/dashboard/abos', 'fas fa-rotate', 'Service-Abos', false],
+    ], fn($item) => ($usage[basename($item[0])] ?? 0) > 0 || navActive($item[0], false)));
     $navItems = [
         'Übersicht'      => [['/dashboard', 'fas fa-house', 'Dashboard', true]],
-        'Meine Leistungen' => [
-            ['/dashboard/webspaces', 'fas fa-server', 'Webspaces', false],
-            ['/dashboard/discord-bots', 'fab fa-discord', 'Discord Bots', false],
-            ['/dashboard/domains', 'fas fa-globe', 'Domains', false],
-            ['/dashboard/licenses', 'fas fa-key', 'Lizenzen', false],
-            ['/dashboard/abos', 'fas fa-rotate', 'Service-Abos', false],
-        ],
+        'Meine Leistungen' => $products,
         'Abrechnung'     => [
             ['/dashboard/orders', 'fas fa-bag-shopping', 'Anfragen & Aufträge', false],
             ['/dashboard/invoices', 'fas fa-file-invoice', 'Rechnungen', false],
@@ -98,6 +101,10 @@
                 <span class="text-[12px] mt-[3px]" style="color:#A8B3C5">Kundenbereich</span>
             </span>
         </a>
+        <button type="button" id="sidebar-close" onclick="toggleSidebar()" aria-label="Menü schließen"
+                class="lg:hidden ml-auto inline-flex items-center justify-center w-11 h-11 rounded-lg text-white" style="border:1px solid rgba(255,255,255,.14)">
+            <i class="fas fa-xmark" aria-hidden="true"></i>
+        </button>
     </div>
 
     <!-- User card -->
@@ -113,7 +120,7 @@
 
     <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto px-3 pt-1 pb-4">
-        <?php foreach ($navItems as $section => $items): ?>
+        <?php foreach (array_filter($navItems) as $section => $items): ?>
             <div class="sidebar-section-label"><?= $section ?></div>
             <?php foreach ($items as [$href, $icon, $label, $exact]): ?>
                 <a href="<?= $href ?>" class="nav-item <?= navActive($href, $exact) ?>"<?= navCurrent($href, $exact) ?>>
@@ -212,6 +219,8 @@ function toggleSidebar() {
     const button = document.getElementById('mobile-menu-button');
     button?.setAttribute('aria-expanded', String(!isOpen));
     button?.setAttribute('aria-label', isOpen ? 'Menü öffnen' : 'Menü schließen');
+    // Fokus: beim Öffnen auf das X im Menü, beim Schließen zurück zum Menüknopf
+    if (window.innerWidth < 1024) (isOpen ? button : document.getElementById('sidebar-close'))?.focus();
 }
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !document.getElementById('sidebar').classList.contains('-translate-x-full') && window.innerWidth < 1024) toggleSidebar();

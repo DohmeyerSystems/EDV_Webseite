@@ -1252,3 +1252,25 @@ function ordersServiceIdNullable(): void {
         error_log('orders.service_id NULL: ' . $e->getMessage());
     }
 }
+
+/**
+ * Welche Produktarten ein Kunde nutzt oder genutzt hat (Anzahl Einträge je Art, alle Status).
+ * Der Kundenbereich zeigt in Navigation und Übersicht nur diese Arten.
+ */
+function customerProductUsage(string $userId): array {
+    static $cache = [];
+    if (isset($cache[$userId])) return $cache[$userId];
+    $db = getDB();
+    $usage = [];
+    foreach ([
+        'webspaces'    => "SELECT COUNT(*) AS c FROM webspace_subscriptions WHERE user_id = ?",
+        'discord-bots' => "SELECT COUNT(*) AS c FROM discord_bot_servers WHERE user_id = ?",
+        'domains'      => "SELECT COUNT(*) AS c FROM domain_orders WHERE user_id = ?",
+        'licenses'     => "SELECT COUNT(*) AS c FROM licenses WHERE user_id = ?",
+        'abos'         => "SELECT COUNT(*) AS c FROM service_subscriptions WHERE user_id = ?",
+    ] as $key => $sql) {
+        // Eine fehlende Tabelle zählt als „nicht genutzt“, nicht als Fehler
+        try { $usage[$key] = (int) ($db->fetch($sql, [$userId])['c'] ?? 0); } catch (Throwable $e) { $usage[$key] = 0; }
+    }
+    return $cache[$userId] = $usage;
+}

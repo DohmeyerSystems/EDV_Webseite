@@ -92,7 +92,7 @@
                         <!-- User Dropdown (Dashboard + Admin inside) -->
                         <div class="relative" id="userDropdown">
                             <?php
-                                $userName  = $_SESSION['user_name'] ?? 'User';
+                                $userName  = trim((string) ($_SESSION['user_name'] ?? '')) ?: 'Mein Konto';
                                 $firstName = explode(' ', $userName)[0];
                                 $initial   = strtoupper(mb_substr($firstName, 0, 1));
                             ?>
@@ -129,6 +129,9 @@
                     <a href="/order" class="ds-btn ds-btn--gold ds-btn--sm ml-1">Projekt anfragen</a>
                 </div>
 
+                <!-- Handy: Anfrage direkt im Header, nicht erst im Menü -->
+                <div class="lg:hidden flex items-center gap-2">
+                <a href="/order" class="ds-btn ds-btn--gold ds-btn--sm whitespace-nowrap">Anfragen</a>
                 <!-- Mobile menu button -->
                 <button type="button" onclick="toggleMobileMenu()" aria-controls="mobileMenu" aria-expanded="false" aria-label="Menü öffnen"
                         class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-md text-white" style="border:1px solid rgba(255,255,255,.15)">
@@ -136,6 +139,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
                     </svg>
                 </button>
+                </div>
             </div>
         </div>
 
@@ -159,7 +163,7 @@
 
                 <div class="mt-2 pt-3 flex flex-col gap-2" style="border-top:1px solid rgba(255,255,255,.08)">
                 <?php if (isLoggedIn()): ?>
-                    <div class="px-3 text-xs font-medium uppercase tracking-wider" style="color:#A8B3C5"><?php echo htmlspecialchars($_SESSION['user_name'] ?? 'User'); ?></div>
+                    <div class="px-3 text-xs font-medium uppercase tracking-wider" style="color:#A8B3C5"><?php echo htmlspecialchars(trim((string) ($_SESSION['user_name'] ?? '')) ?: 'Mein Konto'); ?></div>
                     <a href="/dashboard" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5"><i class="fas fa-th-large w-4 text-gold-400" aria-hidden="true"></i> Dashboard</a>
                     <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
                     <a href="/admin" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5"><i class="fas fa-shield-alt w-4 text-gold-400" aria-hidden="true"></i> Admin-Panel</a>

@@ -13,6 +13,20 @@ foreach (getServices() as $s) {
 $db = getDB();
 // Referenzprojekte für die Startseite
 $featuredProjects = $db->fetchAll("SELECT * FROM projects WHERE is_featured = 1 AND is_public = 1 ORDER BY sort_order ASC LIMIT 3");
+// Hero: erstes Referenzprojekt mit Bild; Foto des Inhabers, sobald es im Repo liegt
+$heroProject = $featuredProjects[0] ?? null;
+// Im Browserrahmen nur der reine Screenshot (…-start.webp); das Titelbild ist schon ein Mockup mit eigenem Rahmen
+$heroImage = '';
+if (!empty($heroProject['featured_image'])) {
+    $start = preg_replace('~\.(webp|jpe?g|png)$~i', '-start.webp', $heroProject['featured_image']);
+    $heroImage = is_file(__DIR__ . '/..' . $start) ? $start : '';
+}
+$heroHost = $heroProject && !empty($heroProject['project_url']) ? preg_replace('~^www\.~', '', (string) parse_url($heroProject['project_url'], PHP_URL_HOST)) : '';
+$ownerPhoto = '';
+foreach (['webp', 'jpg', 'png'] as $ext) {
+    if (is_file(__DIR__ . "/../assets/img/phil-dohmeyer.$ext")) { $ownerPhoto = "/assets/img/phil-dohmeyer.$ext"; break; }
+}
+$projectStatus = fn($p) => ['live' => 'LIVE', 'in_progress' => t('home.status_in_progress')][$p['status'] ?? ''] ?? '';
 
 // Günstigster Discord-Bot-Tarif (Fallback, falls Tabelle fehlt)
 $discordFrom = 1.99;
@@ -50,7 +64,29 @@ ob_start();
                 <?php endif; ?>
             </div>
 
-            <!-- Hero-Visual: Code-Fenster mit Status-Karten -->
+            <!-- Hero-Visual: echtes Projekt im Browserrahmen, sonst das Code-Fenster -->
+            <?php if ($heroProject && $heroImage): ?>
+            <a href="/projekt/<?php echo htmlspecialchars($heroProject['slug']); ?>" class="ds-hero-shot relative hidden sm:block pb-10 min-w-0" data-reveal data-reveal-delay="0.1">
+                <span class="block rounded-[14px] overflow-hidden" style="background:#0A1424;border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">
+                    <span class="flex items-center gap-2 px-4 py-2.5" style="border-bottom:1px solid rgba(255,255,255,.08);">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>
+                        <?php if ($heroHost): ?><span class="ml-3 text-xs px-3 py-1 rounded-md" style="background:rgba(255,255,255,.06);color:#A8B3C5"><?php echo htmlspecialchars($heroHost); ?></span><?php endif; ?>
+                    </span>
+                    <img src="<?php echo htmlspecialchars($heroImage); ?>" alt="<?php echo htmlspecialchars(sprintf(t('home.hero_shot_alt'), $heroProject['client'] ?: $heroProject['title'])); ?>"
+                         width="1568" height="772" class="block w-full h-auto" fetchpriority="high">
+                </span>
+                <span class="absolute left-0 sm:-left-4 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:#16284A;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">
+                    <?php if (($heroProject['status'] ?? '') === 'live'): ?><span class="ds-live">LIVE</span><?php endif; ?>
+                    <span class="flex flex-col leading-tight">
+                        <strong class="text-sm text-white"><?php echo htmlspecialchars($heroProject['client'] ?: $heroProject['title']); ?></strong>
+                        <span class="text-xs" style="color:#A8B3C5"><?php echo t('home.hero_shot_caption'); ?></span>
+                    </span>
+                    <i class="fas fa-arrow-right text-xs ml-1" style="color:#E2C487" aria-hidden="true"></i>
+                </span>
+            </a>
+            <?php else: ?>
             <div class="relative hidden sm:block pb-10 min-w-0" data-reveal data-reveal-delay="0.1" aria-hidden="true">
                 <div class="rounded-[14px] overflow-hidden" style="background:#0A1424;border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">
                     <div class="flex items-center gap-2 px-4 py-3" style="border-bottom:1px solid rgba(255,255,255,.08);">
@@ -68,17 +104,8 @@ ob_start();
 
 <span style="color:#6F7D93"><?php echo t('home.hero_code_comment'); ?></span></pre>
                 </div>
-
-                <?php $heroProject = $featuredProjects[0] ?? null; if ($heroProject): ?>
-                <div class="absolute left-0 sm:-left-4 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:#16284A;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">
-                    <?php if (($heroProject['status'] ?? '') === 'live'): ?><span class="ds-live">LIVE</span><?php endif; ?>
-                    <span class="flex flex-col leading-tight">
-                        <strong class="text-sm text-white"><?php echo htmlspecialchars($heroProject['client'] ?: $heroProject['title']); ?></strong>
-                        <span class="text-xs" style="color:#A8B3C5"><?php echo htmlspecialchars(implode(' · ', array_slice(array_map('trim', explode(',', $heroProject['technologies'] ?? '')), 0, 3))); ?></span>
-                    </span>
-                </div>
-                <?php endif; ?>
             </div>
+            <?php endif; ?>
         </div>
     </div>
 </section>
@@ -204,45 +231,69 @@ ob_start();
     </div>
 </section>
 
-<!-- Referenzen & Warum ich -->
-<section class="py-16 md:py-24">
+<!-- Ihr Entwickler -->
+<section class="py-16 md:py-24" aria-labelledby="person-title">
     <div class="ds-container">
-        <?php $whyPoints = [3, 4, 6]; // die drei, die nicht schon in der Leiste unter dem Hero stehen ?>
-        <div class="grid gap-12 <?php echo $featuredProjects ? 'lg:grid-cols-2' : ''; ?>">
-            <div class="flex flex-col gap-5 min-w-0 <?php echo $featuredProjects ? '' : 'max-w-2xl'; ?>">
-                <h2 class="font-display font-extrabold text-3xl md:text-[42px] leading-tight"><?php echo t('home.why_title'); ?></h2>
-                <p class="text-base leading-relaxed" style="color:#556274"><?php echo t('home.why_text'); ?></p>
-
-                <?php if ($featuredProjects): ?>
-                    <h3 class="font-display font-bold text-lg mt-4"><?php echo t('home.projects_eyebrow'); ?></h3>
-                    <div class="flex flex-col gap-3">
-                        <?php foreach ($featuredProjects as $project): ?>
-                            <a href="/projekt/<?php echo htmlspecialchars($project['slug']); ?>" class="flex gap-4 items-center rounded-[14px] px-5 py-4 text-white transition-colors hover:brightness-110" style="background:#0F1D33;">
-                                <?php if (($project['status'] ?? '') === 'live'): ?><span class="ds-live">LIVE</span><?php endif; ?>
-                                <span class="flex flex-col flex-1 min-w-0">
-                                    <strong class="text-base truncate"><?php echo htmlspecialchars($project['client'] ?: $project['title']); ?></strong>
-                                    <span class="text-[13px] truncate" style="color:#A8B3C5"><?php echo htmlspecialchars($project['title']); ?></span>
-                                </span>
-                                <i class="fas fa-arrow-right" style="color:#E2C487" aria-hidden="true"></i>
-                            </a>
-                        <?php endforeach; ?>
-                    </div>
-                    <a href="/projekte" class="inline-flex items-center gap-2 font-semibold py-2 self-start" style="color:#0E1A2B"><?php echo t('landing.projects_view_all'); ?> <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a>
-                <?php endif; ?>
+        <div class="grid gap-10 md:grid-cols-[minmax(0,240px)_1fr] lg:gap-16 items-start">
+            <?php if ($ownerPhoto): ?>
+                <img src="<?php echo $ownerPhoto; ?>" alt="<?php echo t('home.person_photo_alt'); ?>" width="480" height="600" loading="lazy"
+                     class="w-40 md:w-full aspect-[4/5] object-cover rounded-[14px]" style="box-shadow:0 20px 50px rgba(15,29,51,.18)">
+            <?php else: ?>
+                <span class="ds-monogram w-28 md:w-full aspect-square md:aspect-[4/5] rounded-[14px] grid place-items-center font-display font-extrabold" aria-hidden="true">PD</span>
+            <?php endif; ?>
+            <div class="flex flex-col gap-5 min-w-0">
+                <div class="flex flex-col gap-2">
+                    <h2 id="person-title" class="font-display font-extrabold text-3xl md:text-[42px] leading-tight"><?php echo t('home.person_title'); ?></h2>
+                    <p class="text-[15px] font-semibold" style="color:#3A4A63"><?php echo t('home.person_role'); ?></p>
+                </div>
+                <p class="text-lg leading-relaxed max-w-2xl" style="color:#3A4A63"><?php echo t('home.why_text'); ?></p>
+                <ul class="grid gap-x-10 gap-y-6 md:grid-cols-3 mt-2">
+                    <?php foreach ([3, 4, 6] as $n): // die drei, die nicht schon in der Leiste unter dem Hero stehen ?>
+                        <li class="flex flex-col gap-1.5 pt-4" style="border-top:2px solid #D6B370">
+                            <strong class="text-[17px]"><?php echo t("landing.why_feature_{$n}_title"); ?></strong>
+                            <span class="text-[15px] leading-relaxed" style="color:#556274"><?php echo t("landing.why_feature_{$n}_desc"); ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <a href="mailto:<?php echo SITE_EMAIL; ?>" class="ds-btn ds-btn--light self-start mt-2"><i class="fas fa-envelope text-sm" aria-hidden="true"></i> <?php echo t('home.person_contact'); ?></a>
             </div>
-
-            <ul class="grid gap-x-10 gap-y-7 self-start min-w-0 <?php echo $featuredProjects ? '' : 'md:grid-cols-3'; ?>">
-                <?php foreach ($whyPoints as $n): ?>
-                    <li class="flex flex-col gap-1.5 pt-5" style="border-top:2px solid #D6B370">
-                        <strong class="text-[17px]"><?php echo t("landing.why_feature_{$n}_title"); ?></strong>
-                        <span class="text-[15px] leading-relaxed" style="color:#556274"><?php echo t("landing.why_feature_{$n}_desc"); ?></span>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
         </div>
     </div>
 </section>
 
+<?php if ($featuredProjects): ?>
+<!-- Referenzen -->
+<section class="bg-white py-16 md:py-24" style="border-top:1px solid #E1E6EE;" aria-labelledby="refs-title">
+    <div class="ds-container">
+        <div class="flex flex-wrap justify-between items-end gap-4 mb-9">
+            <div class="flex flex-col gap-2.5 max-w-2xl">
+                <h2 id="refs-title" class="font-display font-extrabold text-3xl md:text-[42px] leading-tight"><?php echo t('home.refs_title'); ?></h2>
+                <p class="text-base leading-relaxed" style="color:#556274"><?php echo t('home.refs_text'); ?></p>
+            </div>
+            <a href="/projekte" class="inline-flex items-center gap-2 font-semibold py-3" style="color:#0E1A2B"><?php echo t('landing.projects_view_all'); ?> <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a>
+        </div>
+        <div class="grid gap-5" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));">
+            <?php foreach ($featuredProjects as $i => $project):
+                $img = $project['featured_image'] ?? ''; $img = $img && is_file(__DIR__ . '/..' . $img) ? $img : '';
+                $badge = $projectStatus($project); ?>
+                <a href="/projekt/<?php echo htmlspecialchars($project['slug']); ?>" class="ds-card overflow-hidden flex flex-col" data-reveal data-reveal-delay="<?php echo $i * 0.05; ?>">
+                    <?php if ($img): ?>
+                        <img src="<?php echo htmlspecialchars($img); ?>" alt="" width="1600" height="1000" loading="lazy" class="block w-full aspect-[16/10] object-cover object-top" style="border-bottom:1px solid #E1E6EE">
+                    <?php endif; ?>
+                    <span class="p-6 flex flex-col gap-2 flex-1">
+                        <span class="flex items-center gap-2.5">
+                            <strong class="font-display text-xl"><?php echo htmlspecialchars($project['client'] ?: $project['title']); ?></strong>
+                            <?php if ($badge === 'LIVE'): ?><span class="ds-live">LIVE</span><?php elseif ($badge): ?><span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background:#F4ECDC;color:#6B5222"><?php echo $badge; ?></span><?php endif; ?>
+                        </span>
+                        <span class="text-[15px] leading-relaxed" style="color:#556274"><?php echo htmlspecialchars($project['title']); ?></span>
+                        <span class="text-sm mt-auto pt-3" style="color:#556274"><?php echo htmlspecialchars(implode(' · ', array_slice(array_map('trim', explode(',', $project['technologies'] ?? '')), 0, 3))); ?></span>
+                    </span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
 
 <?php
 $content = ob_get_clean();

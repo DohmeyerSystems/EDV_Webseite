@@ -59,13 +59,13 @@ ob_start();
         <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-rotate text-xl" aria-hidden="true"></i></span>
         <h2 class="font-display text-xl font-bold mb-2">Noch keine Service-Abos</h2>
         <p class="text-[15px] mb-6" style="color:#556274">Website-Wartung, Managed Minecraft, Plugin-Flat oder Technik-Sparring: monatlich buchbar und kündbar.</p>
-        <a href="/services#monatspakete" class="ds-btn ds-btn--gold">Monatspakete ansehen</a>
+        <a href="/services#monatspakete" class="ds-btn ds-btn--navy">Monatspakete ansehen</a>
     </div>
 <?php else: ?>
 <?php if (!$running): ?>
     <div class="ds-card p-5 mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <p class="text-[15px]" style="color:#2B3748">Sie haben derzeit kein laufendes Abo. Ein neues Monatspaket buchen Sie in wenigen Minuten.</p>
-        <a href="/services#monatspakete" class="ds-btn ds-btn--gold ds-btn--sm self-start sm:self-auto">Paket buchen</a>
+        <a href="/services#monatspakete" class="ds-btn ds-btn--navy ds-btn--sm self-start sm:self-auto">Monatspakete ansehen</a>
     </div>
 <?php endif; ?>
 <div class="flex flex-col gap-5">
@@ -73,6 +73,14 @@ ob_start();
         [$stLabel, $stStyle, $stIcon] = $statusMeta[$abo['status']] ?? [ucfirst($abo['status']), 'background:#EEF1F6;color:#556274', 'fa-circle'];
         $ended  = $abo['status'] === 'cancelled';
         $ending = !$ended && !empty($abo['cancel_at_period_end']);
+        // Beendet, ohne dass je eine Zahlung einging: die Buchung wurde nicht abgeschlossen
+        $neverPaid = $ended && empty($payments[$abo['id']]);
+        if ($neverPaid) [$stLabel, $stStyle, $stIcon] = ['Nicht abgeschlossen', 'background:#EEF1F6;color:#556274', 'fa-circle-minus'];
+        // Laufend: aktuelle Periode (letzter Tag inklusive). Beendet: Laufzeit vom Start bis zum Ende,
+        // denn Stripe kann nach der Kündigung schon die nächste Periode eingetragen haben
+        $periodText = $ended
+            ? $date($abo['created_at']) . ' – ' . $date($abo['cancelled_at'] ?? null)
+            : ($abo['current_period_start'] ? $date($abo['current_period_start']) . ' – ' . $date($abo['current_period_end'] ? date('Y-m-d', strtotime($abo['current_period_end'] . ' -1 day')) : null) : '–');
     ?>
     <article class="ds-card overflow-hidden" aria-labelledby="abo-<?= (int) $abo['id'] ?>">
         <div class="flex flex-wrap items-center justify-between gap-3 px-5 md:px-6 py-4" style="<?= $ended ? 'background:#F2F5FA;border-bottom:1px solid #E1E6EE' : 'background:#0F1D33' ?>">
@@ -82,12 +90,16 @@ ob_start();
             </div>
             <span class="text-xs font-semibold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5" style="<?= $stStyle ?>"><i class="fas <?= $stIcon ?>" aria-hidden="true"></i><?= $ending ? 'Gekündigt' : $stLabel ?></span>
         </div>
+        <?php if ($neverPaid): ?>
+        <p class="px-5 md:px-6 py-5 text-sm" style="color:#556274">Die Buchung wurde nicht abgeschlossen, es wurde nichts berechnet.</p>
+        <?php else: ?>
         <div class="px-5 md:px-6 py-5 grid gap-4 sm:grid-cols-3 text-sm">
-            <div><span class="block text-xs" style="color:#556274"><?= $ended ? 'Letzte Periode' : 'Laufende Periode' ?></span><?= $abo['current_period_start'] ? $date($abo['current_period_start']) . ' – ' . $date($abo['current_period_end'] ? date('Y-m-d', strtotime($abo['current_period_end'] . ' -1 day')) : null) : '–' ?></div>
+            <div><span class="block text-xs" style="color:#556274"><?= $ended ? 'Laufzeit' : 'Laufende Periode' ?></span><?= $periodText ?></div>
             <div><span class="block text-xs" style="color:#556274"><?= $ending ? 'Endet am' : ($abo['status'] === 'cancelled' ? 'Beendet am' : 'Nächste Abbuchung') ?></span>
                 <?= $abo['status'] === 'cancelled' ? $date($abo['cancelled_at']) : $date($abo['next_billing_date']) ?></div>
             <div><span class="block text-xs" style="color:#556274">Ihr Hinweis</span><?= trim((string) $abo['customer_note']) !== '' ? nl2br(htmlspecialchars($abo['customer_note'])) : '–' ?></div>
         </div>
+        <?php endif; ?>
         <?php if (!empty($payments[$abo['id']])): ?>
             <div class="px-5 md:px-6 pb-5">
                 <h3 class="text-xs font-bold uppercase tracking-[.08em] mb-2" style="color:#556274">Rechnungen</h3>
