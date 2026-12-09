@@ -44,6 +44,7 @@ $db    = getDB();
 $email = new EmailService($db->getPDO());
 $until = date('Y-m-d', strtotime('+' . LEAD_DAYS . ' days'));
 $sent  = 0;
+$failed = 0;
 
 // Service-Abos gibt es erst seit Stripe; nur die Abo-Arten aus der Mollie-Zeit
 foreach (array_diff(SUBSCRIPTION_TYPES, ['service']) as $type) {
@@ -76,17 +77,29 @@ foreach (array_diff(SUBSCRIPTION_TYPES, ['service']) as $type) {
         if ($dryRun) {
             continue;
         }
-        $ok = $email->sendPaymentMethodSwitchEmail($row['user_id'] ?: null, $row['recipient_email'], $row['recipient_name'], [
-            'service'      => $descriptor['name'],
-            'amount'       => $descriptor['amount'],
-            'link'         => $link,
-            'first_charge' => $row['next_billing_date'] > date('Y-m-d', strtotime('+2 days')) ? $row['next_billing_date'] : null,
-        ]);
+        // Ein Fehler bei einem Abo darf die übrigen nicht aufhalten; ohne Versand bleibt legacy_link_sent_at leer,
+        // der nächste Lauf versucht es also erneut
+        try {
+            $ok = $email->sendPaymentMethodSwitchEmail($row['user_id'] ?: null, $row['recipient_email'], $row['recipient_name'], [
+                'service'      => $descriptor['name'],
+                'amount'       => $descriptor['amount'],
+                'link'         => $link,
+                'first_charge' => $row['next_billing_date'] > date('Y-m-d', strtotime('+2 days')) ? $row['next_billing_date'] : null,
+            ]);
+        } catch (Throwable $e) {
+            $ok = false;
+            echo "  Fehler: " . $e->getMessage() . "\n";
+        }
         if ($ok !== false) {
             $db->execute("UPDATE $table SET legacy_link_sent_at = NOW() WHERE id = ?", [$row['id']]);
             $sent++;
+        } else {
+            echo "  nicht verschickt (wird beim nächsten Lauf erneut versucht)\n";
+            $failed++;
         }
     }
 }
 
-echo "Fertig: $sent E-Mail(s) verschickt.\n";
+echo "Fertig: $sent E-Mail(s) verschickt" . ($failed ? ", $failed fehlgeschlagen" : '') . ".\n";
+// Exit-Code ungleich 0, damit Plesk die Aufgabe als fehlerhaft meldet
+exit($failed ? 1 : 0);

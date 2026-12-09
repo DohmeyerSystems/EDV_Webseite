@@ -581,6 +581,10 @@ class EmailService {
      * @param array $attachments Optional array of attachments [['content' => binary, 'filename' => 'name.pdf'], ...]
      */
     private function sendEmail($userId, $toEmail, $subject, $message, $type, $attachments = []) {
+        // email_notifications.user_id ist NOT NULL: Mails ohne Kundenkonto (Gäste, HostDesk-Abos, Admin-Benachrichtigungen)
+        // bekommen eine feste Kennung aus der Empfängeradresse, sonst bricht schon das Protokollieren den Versand ab
+        $userId = (string) ($userId ?? '') !== '' ? $userId : 'mail:' . substr(hash('sha256', strtolower(trim((string) $toEmail))), 0, 16);
+
         // Log email to database
         $this->logEmail($userId, $type, $subject, $message);
 
@@ -663,24 +667,33 @@ class EmailService {
      * Log email to database
      */
     private function logEmail($userId, $type, $subject, $message) {
-        $stmt = $this->pdo->prepare("
-            INSERT INTO email_notifications (user_id, type, subject, message, status) 
-            VALUES (?, ?, ?, ?, 'pending')
-        ");
-        $stmt->execute([$userId, $type, $subject, $message]);
+        // Das Protokoll ist Nebensache: scheitert es, wird die Mail trotzdem verschickt
+        try {
+            $stmt = $this->pdo->prepare("
+                INSERT INTO email_notifications (user_id, type, subject, message, status) 
+                VALUES (?, ?, ?, ?, 'pending')
+            ");
+            $stmt->execute([$userId, $type, $subject, $message]);
+        } catch (Exception $e) {
+            error_log('E-Mail-Protokoll fehlgeschlagen (' . $type . '): ' . $e->getMessage());
+        }
     }
     
     /**
      * Update email status
      */
     private function updateEmailStatus($userId, $type, $status) {
-        $stmt = $this->pdo->prepare("
-            UPDATE email_notifications 
-            SET status = ?, sent_at = CURRENT_TIMESTAMP 
-            WHERE user_id = ? AND type = ? 
-            ORDER BY id DESC LIMIT 1
-        ");
-        $stmt->execute([$status, $userId, $type]);
+        try {
+            $stmt = $this->pdo->prepare("
+                UPDATE email_notifications 
+                SET status = ?, sent_at = CURRENT_TIMESTAMP 
+                WHERE user_id = ? AND type = ? 
+                ORDER BY id DESC LIMIT 1
+            ");
+            $stmt->execute([$status, $userId, $type]);
+        } catch (Exception $e) {
+            error_log('E-Mail-Status nicht gespeichert (' . $type . '): ' . $e->getMessage());
+        }
     }
     
     /**
