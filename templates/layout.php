@@ -51,7 +51,7 @@
                     <!-- Leistungen -->
                     <div class="relative" id="servicesDropdown">
                         <button type="button" onclick="toggleServicesDropdown()" aria-haspopup="true" aria-expanded="false" aria-controls="servicesMenu"
-                                class="ds-nav-link"<?php echo $dsCurrent(['services', 'discord-bots', 'webspace', 'reselling', 'order', 'service-abo']); ?>>
+                                class="ds-nav-link"<?php echo $dsCurrent(['services', 'discord-bots', 'webspace', 'order', 'service-abo']); ?>>
                             <?php echo t('nav.services'); ?>
                             <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" id="servicesChevron" aria-hidden="true"></i>
                         </button>

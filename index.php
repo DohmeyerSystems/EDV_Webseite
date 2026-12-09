@@ -105,8 +105,10 @@ switch($route) {
         break;
 		
     case 'reselling/webspace':
-        require_once 'pages/reselling/webspace.php';
-        break;		
+        // Webspace-Reselling hat eine eigene Seite: dauerhaft dorthin umleiten
+        require_once 'includes/products.php';
+        header('Location: ' . RESELLER_SITE_URL, true, 301);
+        exit;		
 		
     case 'accept-quote':
         require_once 'pages/accept-quote.php';

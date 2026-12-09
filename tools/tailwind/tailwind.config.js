@@ -20,7 +20,7 @@ module.exports = {
     root + '/api/pay-invoice.php',
     // alle Seiten außer Admin, Projektverwaltung und Statusseite
     root + '/pages/*.php',
-    root + '/pages/{components,dashboard,legal,payment,reselling}/**/*.php',
+    root + '/pages/{components,dashboard,legal,payment}/**/*.php',
   ],
   // Klassen, die PHP aus Farbnamen zusammensetzt (z. B. "text-<?= $color ?>-600") und die der Scanner nicht sieht
   safelist: [
