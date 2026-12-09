@@ -53,11 +53,11 @@ const WEBSPACE_PACKAGES = [
     ],
 ];
 
-/** Reseller-Pakete (Plesk-Reseller) */
+/** Reseller-Pakete (Plesk-Reseller); Preise wie auf dohmeyer-reseller.de, die Startseite zeigt den günstigsten */
 const RESELLING_PLANS = [
     [
         'name'      => 'Starter Reseller',
-        'price'     => 19.99,
+        'price'     => 14.99,
         'storage'   => 50,
         'slots'     => 10,
         'domains'   => 25,
@@ -74,7 +74,7 @@ const RESELLING_PLANS = [
     ],
     [
         'name'      => 'Business Reseller',
-        'price'     => 39.99,
+        'price'     => 24.99,
         'storage'   => 150,
         'slots'     => 30,
         'domains'   => 100,
@@ -92,7 +92,7 @@ const RESELLING_PLANS = [
     ],
     [
         'name'      => 'Pro Reseller',
-        'price'     => 69.99,
+        'price'     => 39.99,
         'storage'   => 400,
         'slots'     => -1,
         'domains'   => -1,
