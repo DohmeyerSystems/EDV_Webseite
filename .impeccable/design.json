@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T22:10:00Z",
+  "title": "Design System: Dohmeyer Systems",
+  "extensions": {
+    "colorMeta": {
+      "marineblau-tief": { "role": "primary", "displayName": "Marineblau Tief", "canonical": "#060D18" },
+      "marineblau-nacht": { "role": "primary", "displayName": "Marineblau Nacht", "canonical": "#0A1424" },
+      "marineblau": { "role": "primary", "displayName": "Marineblau", "canonical": "#0F1D33", "tonalRamp": ["#060D18", "#0A1424", "#0F1D33", "#16284A", "#1F3A66", "#3E5A8C", "#A8B3C5", "#E3E9F2"] },
+      "marineblau-hover": { "role": "primary", "displayName": "Marineblau Hover", "canonical": "#16284A" },
+      "marineblau-hell": { "role": "primary", "displayName": "Marineblau Hell", "canonical": "#1F3A66" },
+      "champagner": { "role": "secondary", "displayName": "Champagner", "canonical": "#D6B370", "tonalRamp": ["#4D3B18", "#6B5222", "#8A6A2C", "#A8803A", "#C49A4E", "#D6B370", "#E2C487", "#F4ECDC"] },
+      "champagner-hell": { "role": "secondary", "displayName": "Champagner Hell", "canonical": "#E2C487" },
+      "champagner-dunkel": { "role": "secondary", "displayName": "Champagner Dunkel", "canonical": "#8A6A2C" },
+      "tinte": { "role": "neutral", "displayName": "Tinte", "canonical": "#0E1A2B" },
+      "grau-text": { "role": "neutral", "displayName": "Grau-Text", "canonical": "#556274" },
+      "grau-auf-dunkel": { "role": "neutral", "displayName": "Grau auf Dunkel", "canonical": "#A8B3C5" },
+      "papier": { "role": "neutral", "displayName": "Papier", "canonical": "#F4F6F9" },
+      "weiss": { "role": "neutral", "displayName": "Weiß", "canonical": "#FFFFFF" },
+      "flaeche-hell": { "role": "neutral", "displayName": "Fläche hell", "canonical": "#EEF1F6" },
+      "linie": { "role": "neutral", "displayName": "Linie", "canonical": "#E1E6EE" },
+      "linie-hover": { "role": "neutral", "displayName": "Linie Hover", "canonical": "#C9D2E0" },
+      "linie-feld": { "role": "neutral", "displayName": "Linie Feld", "canonical": "#8A94A6" },
+      "fehler": { "role": "error", "displayName": "Fehler", "canonical": "#B91C1C" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Nur die H1 im Hero der Startseite." },
+      "headline": { "displayName": "Headline", "purpose": "H2 der Abschnitte (42px ab md, 30px darunter); H1 der Unterseiten und des Kundenbereichs 30px." },
+      "title": { "displayName": "Title", "purpose": "Titel in Karten und Dialogen." },
+      "body": { "displayName": "Body", "purpose": "Fließtext; Kartentexte 15px; Datenbank-Prosa max. 72ch." },
+      "label": { "displayName": "Label", "purpose": "Feldbeschriftungen, Navigation, Button-Text (15px/14px)." },
+      "mono": { "displayName": "Mono", "purpose": "Nur Code und technische Werte, nie Dekoration." }
+    },
+    "shadows": [
+      { "name": "ruhe", "value": "0 1px 2px rgba(14, 26, 43, .04)", "purpose": "Karten in Ruhe, kaum sichtbar." },
+      { "name": "anheben", "value": "0 18px 40px -22px rgba(14,26,43,.35)", "purpose": "Verlinkte Karten beim Hover, mit 2px Anheben." },
+      { "name": "menue", "value": "0 24px 48px rgba(0,0,0,.45)", "purpose": "Aufgeklappte Menüs auf Marineblau." },
+      { "name": "dialog", "value": "0 24px 64px rgba(10, 22, 45, .28)", "purpose": "Native Dialoge über Backdrop rgba(10, 22, 45, .55)." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Ein- und Ausblenden, Druck-Feedback, Menüs, Dialoge." },
+      { "name": "ease-in-out", "value": "cubic-bezier(0.77, 0, 0.175, 1)", "purpose": "Bewegung auf dem Bildschirm." },
+      { "name": "ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Seitenleiste als Schublade (300ms)." },
+      { "name": "press", "value": "transform 160ms var(--ease-out); scale(0.97)", "purpose": "Buttons und Filter beim Drücken." },
+      { "name": "menu-open", "value": "150ms var(--ease-out); @starting-style translateY(-4px) scale(0.97)", "purpose": "Menüs öffnen aus Richtung des Auslösers, schließen sofort." },
+      { "name": "dialog-open", "value": "250ms in / 150ms out; @starting-style scale(.96) translateY(8px)", "purpose": "Native Dialoge." },
+      { "name": "reveal", "value": "500ms var(--ease-out); translateY(12px) + opacity", "purpose": "Abschnitte beim Scrollen; bei reduzierter Bewegung nur 200ms Einblenden." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Gold-Button",
+      "kind": "button",
+      "refersTo": "button-gold",
+      "description": "Die eine verbindliche Hauptaktion einer Ansicht.",
+      "html": "<button class=\"ds-btn-gold\">Projekt anfragen <svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button>",
+      "css": ".ds-btn-gold { display: inline-flex; align-items: center; gap: .6rem; min-height: 48px; padding: .8rem 1.4rem; border-radius: 8px; font: 600 15px/1.2 Inter, system-ui, sans-serif; background: var(--ds-gold, #D6B370); color: var(--ds-ink, #0E1A2B); border: 1px solid var(--ds-gold, #D6B370); cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-gold:hover { background: var(--ds-gold-light, #E2C487); border-color: var(--ds-gold-light, #E2C487); } .ds-btn-gold:active { transform: scale(0.97); } .ds-btn-gold:focus-visible { outline: 2px solid #1F3A66; outline-offset: 2px; }"
+    },
+    {
+      "name": "Navy-Button",
+      "kind": "button",
+      "refersTo": "button-navy",
+      "description": "Starke Nebenaktion auf hellem Grund.",
+      "html": "<button class=\"ds-btn-navy\">Zu meinen Abos</button>",
+      "css": ".ds-btn-navy { display: inline-flex; align-items: center; gap: .6rem; min-height: 48px; padding: .8rem 1.4rem; border-radius: 8px; font: 600 15px/1.2 Inter, system-ui, sans-serif; background: var(--ds-navy-800, #0F1D33); color: #fff; border: 1px solid var(--ds-navy-800, #0F1D33); cursor: pointer; transition: background-color 150ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-navy:hover { background: var(--ds-navy-700, #16284A); } .ds-btn-navy:active { transform: scale(0.97); } .ds-btn-navy:focus-visible { outline: 2px solid #1F3A66; outline-offset: 2px; }"
+    },
+    {
+      "name": "Heller Button",
+      "kind": "button",
+      "refersTo": "button-light",
+      "description": "Ruhige Nebenaktion.",
+      "html": "<button class=\"ds-btn-light\">Monatspakete ansehen</button>",
+      "css": ".ds-btn-light { display: inline-flex; align-items: center; min-height: 48px; padding: .8rem 1.4rem; border-radius: 8px; font: 600 15px/1.2 Inter, system-ui, sans-serif; background: #EEF1F6; color: #0E1A2B; border: 1px solid #C9D2E0; cursor: pointer; transition: background-color 150ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-light:hover { background: #E3E9F2; } .ds-btn-light:active { transform: scale(0.97); } .ds-btn-light:focus-visible { outline: 2px solid #1F3A66; outline-offset: 2px; }"
+    },
+    {
+      "name": "Eingabefeld",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Textfeld mit Beschriftung; 16px gegen iOS-Zoom.",
+      "html": "<label class=\"ds-label\" for=\"ds-in\">E-Mail</label><input id=\"ds-in\" class=\"ds-input\" type=\"email\" placeholder=\"name@firma.de\">",
+      "css": ".ds-label { display: block; font: 600 14px/1.4 Inter, system-ui, sans-serif; color: #0E1A2B; margin-bottom: 6px; } .ds-input { width: 100%; min-height: 46px; padding: 10px 14px; font: 16px Inter, system-ui, sans-serif; color: #0E1A2B; background: #fff; border: 1px solid #8A94A6; border-radius: 8px; transition: border-color 150ms ease, box-shadow 150ms ease; } .ds-input::placeholder { color: #63728A; } .ds-input:focus { outline: none; border-color: #1F3A66; box-shadow: 0 0 0 3px rgba(31, 58, 102, .25); } .ds-input[aria-invalid=\"true\"] { border-color: #B91C1C; }"
+    },
+    {
+      "name": "Karte",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Weiße Inhaltskarte auf Papier, verlinkt mit Anheben.",
+      "html": "<a class=\"ds-card-link\" href=\"#\"><strong class=\"ds-card-title\">Website &amp; Landingpage</strong><span class=\"ds-card-text\">Moderne, schnelle Website für Ihr Unternehmen.</span><span class=\"ds-card-price\">ab 490 € <small>ohne USt. (§ 19 UStG)</small></span></a>",
+      "css": ".ds-card-link { display: flex; flex-direction: column; gap: 10px; padding: 28px; background: #fff; border: 1px solid #E1E6EE; border-radius: 14px; box-shadow: 0 1px 2px rgba(14, 26, 43, .04); color: #0E1A2B; text-decoration: none; transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-card-link:hover { border-color: #C9D2E0; box-shadow: 0 18px 40px -22px rgba(14,26,43,.35); transform: translateY(-2px); } .ds-card-link:active { transform: scale(0.99); } .ds-card-link:focus-visible { outline: 2px solid #1F3A66; outline-offset: 2px; } .ds-card-title { font: 700 21px/1.3 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: -0.015em; } .ds-card-text { font: 15px/1.625 Inter, sans-serif; color: #556274; } .ds-card-price { font: 700 18px Inter, sans-serif; } .ds-card-price small { font-weight: 400; font-size: 13px; color: #556274; }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "sidebar",
+      "description": "Leiste in Marineblau Nacht, aktive Seite mit Champagner-Strich.",
+      "html": "<nav class=\"ds-navbar\"><a href=\"#\" class=\"ds-navlink\" aria-current=\"page\">Leistungen</a><a href=\"#\" class=\"ds-navlink\">Hosting</a><a href=\"#\" class=\"ds-navlink\">Projekte</a></nav>",
+      "css": ".ds-navbar { display: flex; gap: 4px; padding: 12px 16px; background: #0A1424; border-bottom: 1px solid rgba(255,255,255,.08); } .ds-navlink { color: #DCE3EE; font: 500 14px Inter, sans-serif; padding: .6rem .7rem; border-radius: 6px; text-decoration: none; transition: color .15s ease; } .ds-navlink:hover, .ds-navlink[aria-current=\"page\"] { color: #E2C487; } .ds-navlink[aria-current=\"page\"] { box-shadow: inset 0 -2px 0 #D6B370; } .ds-navlink:focus-visible { outline: 2px solid #D6B370; outline-offset: 2px; }"
+    },
+    {
+      "name": "Filter",
+      "kind": "chip",
+      "refersTo": "filter",
+      "description": "Umschaltknopf über aria-pressed.",
+      "html": "<button class=\"ds-filter-pill\" aria-pressed=\"true\">Alle</button><button class=\"ds-filter-pill\" aria-pressed=\"false\">Monatspakete</button>",
+      "css": ".ds-filter-pill { min-height: 44px; padding: 0 18px; margin-right: 8px; border-radius: 999px; font: 600 14px Inter, sans-serif; background: #EEF1F6; color: #0E1A2B; border: 1px solid transparent; cursor: pointer; transition: background-color 150ms ease, color 150ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-filter-pill:hover { background: #E3E9F2; } .ds-filter-pill[aria-pressed=\"true\"] { background: #0F1D33; color: #fff; } .ds-filter-pill:active { transform: scale(0.97); } .ds-filter-pill:focus-visible { outline: 2px solid #1F3A66; outline-offset: 2px; }"
+    },
+    {
+      "name": "Info-Meldung",
+      "kind": "custom",
+      "refersTo": "alert-info",
+      "description": "Voll umrandet und getönt, nie mit Seitenstreifen.",
+      "html": "<div class=\"ds-alert-info\" role=\"status\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4M12 8h.01\"/></svg><span>Für die Buchung brauchen wir Ihre Anschrift.</span></div>",
+      "css": ".ds-alert-info { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 10px; font: 15px/1.5 Inter, sans-serif; background: #F2F5FA; border: 1px solid #C9D2E0; color: #16284A; } .ds-alert-info svg { flex-shrink: 0; margin-top: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Büro bei Nacht",
+    "overview": "Dunkles Marineblau, und in einem Fenster brennt warmes Licht: Einer arbeitet noch an Ihrem Projekt. Das System ist ruhig und seriös, die dunklen Flächen tragen die Marke (Navigation, Hero, Seitenleiste, Fußzeile). Champagner ist das eine Licht. Es ist selten und markiert, wohin der Blick gehen soll und wo etwas Verbindliches passiert.\n\nInhalte stehen auf hellem Papiergrau in weißen Karten. Die Dichte ist mittel: großzügige Abschnitte auf den öffentlichen Seiten, kompaktere Listen im Kundenbereich. Bedienelemente sind griffig und direkt. Buttons geben beim Drücken sichtbar nach, verlinkte Karten heben sich unter der Maus. Bewegung ist kurz, kräftig abgebremst und nie Selbstzweck.\n\nDas System dient einer Person, nicht einer Agentur. Es soll handfest wirken, nicht nach Template. Abgelehnt sind Farbverläufe, schwebende Blobs, Glitzer-Effekte, Labels über jeder Überschrift und Seitenstreifen an Meldungen.",
+    "keyCharacteristics": [
+      "Marineblau als Raum, Champagner als einziges Licht",
+      "Weiße Karten auf Papiergrau, fast flach in Ruhe",
+      "Plus Jakarta Sans für Überschriften (extrabold), Inter für alles andere",
+      "Griffiges Feedback: Druck, Anheben, kräftige Ease-out-Kurven",
+      "Barrierefrei als Grundlage: Kontrast AA, 44-px-Ziele, sichtbarer Fokus"
+    ],
+    "rules": [
+      { "name": "Die Ein-Licht-Regel", "body": "Champagner als Fläche gibt es nur für die eine verbindliche Hauptaktion einer Ansicht: Projekt anfragen, Paket buchen, Angebot zahlungspflichtig annehmen. Zweitrangige Aktionen sind Navy, hell oder Ghost. Zwei Gold-Buttons nebeneinander sind ein Fehler.", "section": "colors" },
+      { "name": "Die Fokus-Regel", "body": "Der Fokusrahmen ist auf hellem Grund Marineblau Hell, auf dunklem Grund Champagner. Champagner auf Weiß ist zu schwach.", "section": "colors" },
+      { "name": "Die Keine-Dachzeilen-Regel", "body": "Über Überschriften steht kein Versal-Label (Eyebrow). Die Überschrift trägt selbst. `ds_hero()` und `ds_section_head()` ignorieren den Parameter dafür.", "section": "typography" },
+      { "name": "Die Umbruch-Regel", "body": "Überschriften verwenden `text-wrap: balance`, Absätze und Listen `text-wrap: pretty`. Einzelwörter allein in der letzten Zeile werden nicht geduldet.", "section": "typography" },
+      { "name": "Die 16-px-Regel", "body": "Eingabefelder haben immer 16px Schrift. Sonst zoomt iOS beim Antippen.", "section": "typography" },
+      { "name": "Die Schatten-als-Antwort-Regel", "body": "In Ruhe ist alles fast flach. Schatten erscheinen bei Hover, beim Aufklappen eines Menüs und bei einem Dialog. Eine Karte mit großem Schatten in Ruhe ist ein Fehler.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do Champagner-Flächen nur für die eine verbindliche Hauptaktion einer Ansicht verwenden (Ein-Licht-Regel).",
+      "Do die Easing-Variablen nehmen: `--ease-out` (cubic-bezier(0.23, 1, 0.32, 1)) für Ein- und Ausblenden und Feedback, `--ease-in-out` für Bewegung, `--ease-drawer` für Schubladen. UI-Bewegung bleibt unter 300ms, Dialoge und Schubladen bis 300ms.",
+      "Do Hover-Bewegung nur bei feinem Zeiger: `@media (hover: hover) and (pointer: fine)`.",
+      "Do bei `prefers-reduced-motion` nur blenden und nichts verschieben oder skalieren.",
+      "Do Klickziele mindestens 44px groß machen, Text mindestens 4,5:1, Feldränder mindestens 3:1.",
+      "Do neue Tailwind-Klassen mit `npm run build:css` bauen und die gebaute `assets/css/tailwind.css` einchecken.",
+      "Do Farben über `--ds-*`-Variablen oder `navy-*`/`gold-*`-Klassen setzen.",
+      "Do dem Attribut `hidden` vertrauen: `[hidden]` gewinnt immer gegen `display` aus Klassen."
+    ],
+    "donts": [
+      "Don't ein Versal-Label über eine Überschrift setzen (Keine-Dachzeilen-Regel).",
+      "Don't Meldungen oder Karten mit farbigem Seitenstreifen kennzeichnen.",
+      "Don't Farbverläufe, Verlaufstext, Blobs oder Glow einsetzen.",
+      "Don't Karten in Karten schachteln.",
+      "Don't Karten in Ruhe mit großem Schatten zeigen.",
+      "Don't Champagner als Text oder Rahmen auf Weiß verwenden, dafür gibt es Champagner Dunkel.",
+      "Don't einen verbindlichen Abschluss in Navy und einen anderen in Gold gestalten.",
+      "Don't Hex-Farben inline im `style` schreiben. Die Fokusfarbe auf dunklem Grund hängt noch an solchen Strings (`[style*=\"background:#0F1D33\"]`), das ist abzubauen, nicht zu erweitern.",
+      "Don't Monospace oder Code-Fenster als Dekoration einsetzen.",
+      "Don't Flaggen-Emoji für Sprachen verwenden."
+    ]
+  }
+}
