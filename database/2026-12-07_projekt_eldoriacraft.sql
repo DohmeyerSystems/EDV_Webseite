@@ -20,7 +20,7 @@ FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM projects WHERE slug = 'eldoriacraft');
 UPDATE projects SET
   title          = 'Minecraft-Städteserver mit eigenem Plugin und Website',
   client         = 'EldoriaCraft',
-  description    = 'EldoriaCraft ist unser eigener Minecraft-Städteserver für Java und Bedrock: Spieler gründen Städte mit eigener Welt, kaufen Grundstücke, bauen Gebäude, verdienen in Berufen und handeln miteinander. Dohmeyer Systems entwickelt das komplette Server-Plugin – einen modularen Core mit nachladbaren Erweiterungen – sowie die Website mit Stadtverzeichnis, Rangliste und Shop.',
+  description    = 'EldoriaCraft ist mein eigener Minecraft-Städteserver für Java und Bedrock: Spieler gründen Städte mit eigener Welt, kaufen Grundstücke, bauen Gebäude, verdienen in Berufen und handeln miteinander. Ich entwickle das komplette Server-Plugin – einen modularen Core mit nachladbaren Erweiterungen – sowie die Website mit Stadtverzeichnis, Rangliste und Shop.',
   category       = 'Minecraft Plugin',
   status         = 'in_progress',
   year           = 2026,
@@ -44,7 +44,7 @@ EldoriaCraft ist ein deutscher Minecraft-Städteserver. Im Mittelpunkt stehen St
 
 ## Das Spielsystem
 
-Statt viele fremde Plugins zu kombinieren, entwickeln wir das Spielsystem als **ein eigenes Plugin**:
+Statt viele fremde Plugins zu kombinieren, entwickle ich das Spielsystem als **ein eigenes Plugin**:
 
 - **Core:** Modulsystem, Konfiguration, Datenbank mit Migrationen (MariaDB), Spielerprofile, Befehle, Nachrichten und Menüs
 - **Städte & Grundstücke:** Gründung mit eigener Welt, Grundstücke mit Auswahlstab, Kauf, Miete und Grundsteuer, Wohnungen und Hotelzimmer

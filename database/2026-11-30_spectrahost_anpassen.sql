@@ -22,7 +22,7 @@ UPDATE projects SET
                    END,
   title          = 'Hosting-Plattform von der Infrastruktur bis zum Kundenkonto',
   client         = 'SpectraHost',
-  description    = 'SpectraHost ist unsere eigene Hosting-Marke: KVM-Server, Webhosting, Gameserver, Cloud-Storage und Domains über ein Kundenkonto. Dohmeyer Systems hat die komplette Plattform umgesetzt – Website und Bestellstrecke, das Panel auf Basis von HostDesk und die Server-Infrastruktur in Deutschland und den Niederlanden.',
+  description    = 'SpectraHost ist meine eigene Hosting-Marke: KVM-Server, Webhosting, Gameserver, Cloud-Storage und Domains über ein Kundenkonto. Ich habe die komplette Plattform umgesetzt – Website und Bestellstrecke, das Panel auf Basis von HostDesk und die Server-Infrastruktur in Deutschland und den Niederlanden.',
   category       = 'Hosting & Infrastruktur',
   status         = 'live',
   featured_image = '/assets/img/projects/spectrahost.webp',
