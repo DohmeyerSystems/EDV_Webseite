@@ -15,11 +15,14 @@
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
     z-index: 9999;
     transform: translateY(100%);
-    transition: transform 0.3s ease-in-out;
+    /* Ausblenden: kurz und ohne Anlauf */
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* Einfahren wie eine Leiste von unten (ease-in-out startete träge) */
 .cookie-banner.show {
     transform: translateY(0);
+    transition: transform 400ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .cookie-banner-content {
@@ -77,8 +80,14 @@
     font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 150ms ease, box-shadow 150ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
     white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cookie-banner-actions button:active,
+.cookie-settings-footer button:active {
+    transform: scale(0.97);
 }
 
 .btn-cookie-settings {
@@ -89,7 +98,6 @@
 
 .btn-cookie-settings:hover {
     background: rgba(255, 255, 255, 0.15);
-    transform: translateY(-1px);
 }
 
 .btn-cookie-accept {
@@ -99,7 +107,6 @@
 
 .btn-cookie-accept:hover {
     background: #E2C487;
-    transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(214, 179, 112, 0.35);
 }
 
@@ -115,11 +122,12 @@
     align-items: center;
     justify-content: center;
     opacity: 0;
-    transition: opacity 0.3s ease-in-out;
+    transition: opacity 150ms ease;
 }
 
 .cookie-settings-modal.show {
     opacity: 1;
+    transition-duration: 200ms;
 }
 
 .cookie-settings-overlay {
@@ -142,12 +150,13 @@
     display: flex;
     flex-direction: column;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-    transform: scale(0.9);
-    transition: transform 0.3s ease-in-out;
+    transform: scale(0.96);
+    transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .cookie-settings-modal.show .cookie-settings-content {
     transform: scale(1);
+    transition-duration: 250ms;
 }
 
 .cookie-settings-header {
@@ -172,7 +181,7 @@
     padding: 0.5rem;
     color: #6b7280;
     border-radius: 8px;
-    transition: all 0.2s;
+    transition: background-color 150ms ease, color 150ms ease;
 }
 
 .cookie-settings-close:hover {
@@ -261,7 +270,7 @@
     background: #d1d5db;
     border-radius: 14px;
     cursor: pointer;
-    transition: background 0.3s;
+    transition: background-color 200ms ease;
 }
 
 .cookie-toggle label:after {
@@ -273,7 +282,8 @@
     height: 22px;
     background: white;
     border-radius: 50%;
-    transition: transform 0.3s;
+    /* Der Knopf wandert über den Schalter: ease-in-out, kurz */
+    transition: transform 200ms cubic-bezier(0.77, 0, 0.175, 1);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
@@ -336,7 +346,8 @@
     font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+    -webkit-tap-highlight-color: transparent;
 }
 
 .btn-cookie-reject {
@@ -432,4 +443,14 @@
 
 .cookie-settings-body::-webkit-scrollbar-thumb:hover {
     background: #9ca3af;
+}
+
+/* Weniger Bewegung: Leiste und Dialog nur einblenden */
+@media (prefers-reduced-motion: reduce) {
+    .cookie-banner { transform: none; opacity: 0; transition: opacity 200ms ease; }
+    .cookie-banner.show { transform: none; opacity: 1; transition: opacity 200ms ease; }
+    .cookie-settings-content,
+    .cookie-settings-modal.show .cookie-settings-content { transform: none; }
+    .cookie-banner-actions button:active,
+    .cookie-settings-footer button:active { transform: none; }
 }

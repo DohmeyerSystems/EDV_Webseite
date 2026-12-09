@@ -22,6 +22,11 @@
     --ds-bg: #F4F6F9;
     --ds-border: #E1E6EE;
     --ds-radius: 14px;
+
+    /* Bewegung: kräftige Kurven statt der schwachen CSS-Standards */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);       /* Ein-/Ausblenden, Feedback */
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);   /* Bewegung auf dem Bildschirm */
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);    /* Leisten, die hereinfahren */
 }
 
 html { scroll-behavior: smooth; }
@@ -69,10 +74,13 @@ h1, h2, h3, h4, .font-display {
 .ds-waves { position: relative; overflow: hidden; }
 .ds-waves > * { position: relative; z-index: 1; }
 
-.card-hover { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-.card-hover:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 18px 40px -18px rgba(14, 26, 43, 0.35);
+.card-hover { transition: transform 200ms var(--ease-out), box-shadow 200ms ease, border-color 200ms ease; }
+/* Anheben nur mit Maus: auf Touch bliebe der Hover nach dem Tippen hängen */
+@media (hover: hover) and (pointer: fine) {
+    .card-hover:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 18px 40px -18px rgba(14, 26, 43, 0.35);
+    }
 }
 
 .gradient-border::before {
@@ -97,10 +105,13 @@ h1, h2, h3, h4, .font-display {
     display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
     min-height: 48px; padding: .8rem 1.4rem; border-radius: 8px;
     font-weight: 600; font-size: 15px; line-height: 1.2; text-decoration: none;
-    transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-out);
     cursor: pointer; white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
 }
-.ds-btn:active { transform: translateY(1px); }
+/* Druck-Feedback: leicht kleiner, sofort sichtbar */
+.ds-btn:active:not(:disabled) { transform: scale(0.97); }
+.ds-btn:disabled { opacity: .55; cursor: not-allowed; }
 .ds-btn--sm { min-height: 44px; padding: .65rem 1.1rem; font-size: 14px; }
 .ds-btn--gold { background: var(--ds-gold); color: var(--ds-ink); border: 1px solid var(--ds-gold); }
 .ds-btn--gold:hover { background: var(--ds-gold-light); border-color: var(--ds-gold-light); }
@@ -115,8 +126,12 @@ h1, h2, h3, h4, .font-display {
     background: #fff; border: 1px solid var(--ds-border); border-radius: var(--ds-radius);
     box-shadow: 0 1px 2px rgba(14, 26, 43, .04);
 }
-a.ds-card { color: inherit; text-decoration: none; transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
-a.ds-card:hover { border-color: #C9D2E0; box-shadow: 0 18px 40px -22px rgba(14,26,43,.35); transform: translateY(-2px); }
+a.ds-card { color: inherit; text-decoration: none; transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms var(--ease-out); -webkit-tap-highlight-color: transparent; }
+a.ds-card:hover { border-color: #C9D2E0; box-shadow: 0 18px 40px -22px rgba(14,26,43,.35); }
+@media (hover: hover) and (pointer: fine) {
+    a.ds-card:hover { transform: translateY(-2px); }
+}
+a.ds-card:active { transform: scale(0.99); }
 
 .ds-chip {
     display: inline-flex; align-items: center; gap: .4rem;
@@ -144,18 +159,44 @@ a.ds-card:hover { border-color: #C9D2E0; box-shadow: 0 18px 40px -22px rgba(14,2
 .ds-menu {
     background: var(--ds-navy-800); border: 1px solid var(--ds-line-dark);
     border-radius: 12px; box-shadow: 0 24px 48px rgba(0,0,0,.45);
+    /* Aufklappen aus der Richtung des Auslösers; Schließen sofort */
+    transform-origin: top left;
+    transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+.ds-menu.right-0 { transform-origin: top right; }
+@starting-style {
+    .ds-menu { opacity: 0; transform: translateY(-4px) scale(0.97); }
 }
 .ds-menu a { color: #DCE3EE; }
 .ds-menu a:hover { background: rgba(255,255,255,.06); color: #fff; }
 
 /* Reveal-Animation (respektiert reduzierte Bewegung).
    Nur ausblenden, wenn JavaScript läuft (Klasse .js am <html>, gesetzt in
-   templates/layout.php) – das globale Script dort blendet die Elemente ein. */
-.js [data-reveal] { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
-.js [data-reveal].revealed { opacity: 1; transform: none; }
+   templates/layout.php) – assets/js/ds-reveal.js blendet die Elemente ein.
+   Als animation, nicht als transition: so bleiben die eigenen Übergänge des
+   Elements (Hover an Karten) erhalten, und ohne fill-mode hält die Animation
+   nach dem Ende kein transform fest. */
+.js [data-reveal]:not(.revealed) { opacity: 0; }
+.js [data-reveal].revealed { animation: ds-reveal 500ms var(--ease-out); }
+@keyframes ds-reveal {
+    from { opacity: 0; transform: translateY(12px); }
+}
 @media (prefers-reduced-motion: reduce) {
-    [data-reveal] { opacity: 1; transform: none; transition: none; }
+    /* Weniger Bewegung heißt hier: nur Einblenden, kein Verschieben */
+    .js [data-reveal].revealed { animation: ds-fade 200ms ease; }
+    .ds-menu { transition: opacity 150ms ease; }
+    @starting-style { .ds-menu { transform: none; } }
+    .ds-btn:active:not(:disabled), a.ds-card:active { transform: none; }
     html { scroll-behavior: auto; }
+}
+@keyframes ds-fade { from { opacity: 0; } }
+
+/* Tailwind-Hover, die etwas verschieben oder vergrößern, nur mit Maus und ohne reduzierte Bewegung:
+   auf Touch bleibt :hover nach dem Tippen hängen */
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+    .hover\:-translate-y-1:hover, .hover\:-translate-y-0\.5:hover, .hover\:scale-105:hover, .hover\:scale-110:hover,
+    .group:hover .group-hover\:scale-105, .group:hover .group-hover\:scale-110,
+    .group:hover .group-hover\:translate-x-1, .group:hover .group-hover\:-translate-x-1 { transform: none !important; }
 }
 
 /* FAQ (details/summary) */

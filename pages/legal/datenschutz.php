@@ -50,7 +50,7 @@ ob_start();
 
 
         <!-- 1. Verantwortlicher -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-lg">§1</span>
@@ -71,7 +71,7 @@ ob_start();
         </div>
 
         <!-- 2. Datenschutzbeauftragter -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-lg">§2</span>
@@ -86,7 +86,7 @@ ob_start();
         </div>
 
         <!-- 3. Zwecke, Rechtsgrundlagen und Kategorien -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-lg">§3</span>
@@ -108,7 +108,7 @@ ob_start();
         </div>
 
         <!-- 4. Datenverarbeitung beim Besuch der Website (Server-Logfiles) -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-lg">§4</span>
@@ -124,7 +124,7 @@ ob_start();
         </div>
 
         <!-- 5. Hosting und Auftragsverarbeitung -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-lg">§5</span>
@@ -138,7 +138,7 @@ ob_start();
         </div>
 
         <!-- 6. Cookies, Einwilligungsmanagement (Cookie-Banner) -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-pink-500 to-pink-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-lg">§6</span>
@@ -157,7 +157,7 @@ ob_start();
         </div>
 
         <!-- 7. Bestellungen, Kundenkonto, Downloads -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-teal-500 to-teal-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-lg">§7</span>
@@ -179,7 +179,7 @@ ob_start();
         </div>
 
         <!-- 8. Zahlungsabwicklung über Stripe -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-red-500 to-red-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-lg">§8</span>
@@ -198,7 +198,7 @@ ob_start();
         </div>
 
         <!-- 9. Kontaktaufnahme -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-lg">§9</span>
@@ -214,7 +214,7 @@ ob_start();
         </div>
 
         <!-- 10. Webanalyse: Google Analytics 4 (GA4) -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-sm">§10</span>
@@ -232,7 +232,7 @@ ob_start();
         </div>
 
         <!-- 11. Empfänger / Kategorien von Empfängern -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-sm">§11</span>
@@ -247,7 +247,7 @@ ob_start();
         </div>
 
         <!-- 12. Betroffenenrechte -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-sm">§12</span>
@@ -271,7 +271,7 @@ ob_start();
         </div>
 
         <!-- 13. Pflicht zur Bereitstellung von Daten -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-sm">§13</span>
@@ -285,7 +285,7 @@ ob_start();
         </div>
 
         <!-- 14. Automatisierte Entscheidungen / Profiling -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-sm">§14</span>
@@ -299,7 +299,7 @@ ob_start();
         </div>
 
         <!-- 15. Datensicherheit -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-300">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-pink-500 to-pink-700 rounded-xl flex items-center justify-center">
                     <span class="text-white font-bold text-sm">§15</span>
@@ -321,7 +321,7 @@ ob_start();
 
         <!-- Back to Home Link -->
         <div class="mt-12 text-center">
-            <a href="/" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-primary-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105">
+            <a href="/" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-primary-800 transition duration-200 shadow-lg hover:shadow-xl transform hover:scale-105">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                 </svg>

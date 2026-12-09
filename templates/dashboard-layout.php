@@ -31,6 +31,10 @@
         #page-content > .min-h-screen { min-height: 0; background: transparent; padding-top: 0; }
         #page-content > .min-h-screen > .max-w-7xl, #page-content > .min-h-screen > .container { padding-left: 0; padding-right: 0; }
         .ds-topbar { background: rgba(244,246,249,.92); backdrop-filter: saturate(160%) blur(8px); border-bottom: 1px solid #E1E6EE; }
+        /* Seitenleiste auf dem Handy: fährt wie eine Schublade, nicht mit der weichen Standardkurve */
+        /* Doppelte Klasse: schlägt Tailwinds transition-transform, dessen Styles das CDN später einfügt */
+        .ds-side.ds-drawer { transition-timing-function: var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)); }
+        @media (prefers-reduced-motion: reduce) { .ds-side.ds-drawer { transition-duration: 0ms; } }
     </style>
     <link rel="stylesheet" href="/assets/css/custom-modals.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -83,7 +87,7 @@
 ?>
 <!-- ═══════════════ SIDEBAR ═══════════════ -->
 <aside id="sidebar" aria-label="Kundenbereich"
-       class="ds-side fixed top-0 left-0 h-screen w-64 z-50 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+       class="ds-side fixed top-0 left-0 h-screen w-64 z-50 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ds-drawer">
 
     <!-- Logo -->
     <div class="flex items-center gap-3 px-5 h-[68px] flex-shrink-0" style="border-bottom:1px solid rgba(255,255,255,.06)">

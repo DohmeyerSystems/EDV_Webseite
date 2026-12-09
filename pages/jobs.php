@@ -139,13 +139,13 @@ ob_start();
                     <span class="text-sm font-bold text-gray-700 whitespace-nowrap"><?php echo t('jobs.filter_department'); ?></span>
                     <div class="flex flex-wrap gap-2" id="department-filters">
                         <button onclick="filterJobs('all')"
-                                class="department-btn active px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 bg-primary-600 text-white"
+                                class="department-btn active px-4 py-2 rounded-full text-sm font-semibold transition duration-200 bg-primary-600 text-white"
                                 data-department="all">
                             <?php echo t('jobs.filter_all'); ?>
                         </button>
                         <?php foreach ($departments as $dept): ?>
                             <button onclick="filterJobs('<?php echo htmlspecialchars(addslashes($dept)); ?>')"
-                                    class="department-btn px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 bg-gray-100 text-gray-700 hover:bg-gray-200"
+                                    class="department-btn px-4 py-2 rounded-full text-sm font-semibold transition duration-200 bg-gray-100 text-gray-700 hover:bg-gray-200"
                                     data-department="<?php echo htmlspecialchars($dept); ?>">
                                 <?php echo htmlspecialchars($dept); ?>
                             </button>
@@ -158,7 +158,7 @@ ob_start();
             <!-- Jobs List -->
             <div class="space-y-6" id="jobs-list">
                 <?php foreach ($jobs as $ji => $job): ?>
-                    <div class="job-card bg-white rounded-2xl shadow-lg hover:shadow-xl p-6 md:p-8 transition-all duration-300 border-2 border-gray-100 hover:border-primary-200 overflow-hidden jb-shine <?php echo $job['is_featured'] ? 'ring-2 ring-yellow-400' : ''; ?>" data-reveal data-reveal-delay="<?= $ji * 0.08 ?>"
+                    <div class="job-card bg-white rounded-2xl shadow-lg hover:shadow-xl p-6 md:p-8 transition duration-300 border-2 border-gray-100 hover:border-primary-200 overflow-hidden jb-shine <?php echo $job['is_featured'] ? 'ring-2 ring-yellow-400' : ''; ?>" data-reveal data-reveal-delay="<?= $ji * 0.08 ?>"
                          data-department="<?php echo htmlspecialchars($job['department']); ?>">
 
                         <?php if ($job['is_featured']): ?>
@@ -230,7 +230,7 @@ ob_start();
 
                             <div class="flex-shrink-0">
                                 <a href="/jobs/<?php echo htmlspecialchars($job['slug']); ?>"
-                                   class="inline-flex items-center justify-center bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white px-6 py-3 rounded-xl font-bold transition-all duration-200 transform hover:scale-105 shadow-lg">
+                                   class="inline-flex items-center justify-center bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white px-6 py-3 rounded-xl font-bold transition duration-200 transform hover:scale-105 shadow-lg">
                                     <?php echo t('jobs.view_details'); ?>
                                     <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>

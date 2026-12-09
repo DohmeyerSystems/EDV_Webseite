@@ -263,10 +263,14 @@ class CustomModal {
         const overlay = this.modalContainer.querySelector('.custom-modal-overlay');
         if (overlay) {
             overlay.classList.add('closing');
+            // Passend zur Ausblend-Dauer in custom-modals.css (150 ms). Nur diesen Dialog entfernen: Öffnet
+            // gleich danach ein neuer (Bestätigung → Hinweis), darf das Aufräumen ihn nicht mitnehmen.
             setTimeout(() => {
-                this.modalContainer.innerHTML = '';
-                document.body.style.overflow = '';
-            }, 300);
+                overlay.remove();
+                if (!this.modalContainer.querySelector('.custom-modal-overlay')) {
+                    document.body.style.overflow = '';
+                }
+            }, 160);
         }
     }
 }

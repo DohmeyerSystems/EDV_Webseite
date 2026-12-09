@@ -326,7 +326,7 @@ ob_start();
                                 </span>
                             </div>
                             <div class="w-full bg-gray-200 rounded-full h-1.5">
-                                <div class="bg-gradient-to-r from-orange-500 to-orange-600 h-1.5 rounded-full transition-all duration-300"
+                                <div class="bg-gradient-to-r from-orange-500 to-orange-600 h-1.5 rounded-full transition duration-300"
                                      style="width: <?= $orderProgress ?>%"></div>
                             </div>
                             <p class="text-xs text-gray-500 mt-1"><?= $orderProgress ?>% abgeschlossen</p>
@@ -483,7 +483,7 @@ ob_start();
                                 <!-- Progress Bar -->
                                 <div class="mb-6">
                                     <div class="w-full bg-gray-200 rounded-full h-3">
-                                        <div class="bg-gradient-to-r from-orange-500 to-orange-600 h-3 rounded-full transition-all duration-300"
+                                        <div class="bg-gradient-to-r from-orange-500 to-orange-600 h-3 rounded-full transition duration-300"
                                              style="width: <?= $progress ?>%"></div>
                                     </div>
                                 </div>
@@ -492,7 +492,7 @@ ob_start();
                                 <div class="mb-6 flex justify-between items-center">
                                     <span class="text-xs text-gray-500">✓ Version mit Edit/Delete-Buttons geladen</span>
                                     <button onclick="openAddMilestoneModal(<?= $selectedOrder['id'] ?>)"
-                                            class="px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:from-green-700 hover:to-green-800 shadow-lg font-semibold transition-all">
+                                            class="px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:from-green-700 hover:to-green-800 shadow-lg font-semibold transition">
                                         <i class="fas fa-plus mr-2"></i>
                                         Neuen Meilenstein hinzufügen
                                     </button>
@@ -707,7 +707,7 @@ ob_start();
                                             </div>
                                         </div>
                                         <button type="submit"
-                                                class="self-end px-6 py-3 bg-gradient-to-r from-orange-600 to-orange-700 text-white rounded-lg hover:from-orange-700 hover:to-orange-800 transition-all duration-200 shadow-lg hover:shadow-xl font-semibold">
+                                                class="self-end px-6 py-3 bg-gradient-to-r from-orange-600 to-orange-700 text-white rounded-lg hover:from-orange-700 hover:to-orange-800 transition duration-200 shadow-lg hover:shadow-xl font-semibold">
                                             <i class="fas fa-paper-plane mr-2"></i>
                                             Senden
                                         </button>

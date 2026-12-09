@@ -642,7 +642,7 @@ ob_start();
 
     <!-- Modal Content -->
     <div class="fixed inset-0 flex items-center justify-center p-4 pointer-events-none">
-        <div class="relative transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all w-full max-w-md pointer-events-auto">
+        <div class="relative transform overflow-hidden rounded-2xl bg-white shadow-2xl transition w-full max-w-md pointer-events-auto">
             <!-- Icon Header -->
             <div id="confirmIconWrapper" class="mx-auto flex h-20 w-20 items-center justify-center rounded-full mt-6">
                 <!-- Icon will be inserted here -->
@@ -659,11 +659,11 @@ ob_start();
                 <!-- Buttons -->
                 <div class="flex flex-col sm:flex-row gap-3 justify-center">
                     <button id="confirmCancelBtn" onclick="closeConfirmModal()"
-                            class="px-6 py-3 border-2 border-gray-300 rounded-xl text-gray-700 font-medium hover:bg-gray-50 hover:border-gray-400 transition-all duration-200">
+                            class="px-6 py-3 border-2 border-gray-300 rounded-xl text-gray-700 font-medium hover:bg-gray-50 hover:border-gray-400 transition duration-200">
                         <?php echo t('orders.cancel'); ?>
                     </button>
                     <button id="confirmActionBtn" onclick="executeConfirmAction()"
-                            class="px-6 py-3 rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-xl">
+                            class="px-6 py-3 rounded-xl font-medium transition duration-200 shadow-lg hover:shadow-xl">
                         <!-- Button text will be set dynamically -->
                     </button>
                 </div>
@@ -1025,7 +1025,7 @@ function showAcceptConfirmation(orderId, projectTitle, amount) {
 
     // Style the action button
     const actionBtn = document.getElementById('confirmActionBtn');
-    actionBtn.className = 'px-6 py-3 rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-xl bg-green-600 hover:bg-green-700 text-white';
+    actionBtn.className = 'px-6 py-3 rounded-xl font-medium transition duration-200 shadow-lg hover:shadow-xl bg-green-600 hover:bg-green-700 text-white';
     actionBtn.innerHTML = `
         <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
@@ -1075,7 +1075,7 @@ function showRejectConfirmation(orderId, projectTitle, amount) {
 
     // Style the action button
     const actionBtn = document.getElementById('confirmActionBtn');
-    actionBtn.className = 'px-6 py-3 rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-xl bg-red-600 hover:bg-red-700 text-white';
+    actionBtn.className = 'px-6 py-3 rounded-xl font-medium transition duration-200 shadow-lg hover:shadow-xl bg-red-600 hover:bg-red-700 text-white';
     actionBtn.innerHTML = `
         <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>

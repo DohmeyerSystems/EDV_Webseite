@@ -220,7 +220,7 @@ ob_start();
                        class="w-full pl-12 pr-4 py-4 text-lg border-0 focus:ring-0 rounded-xl"
                        autocomplete="off">
             </div>
-            <button type="submit" id="check-btn" class="px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl font-bold text-lg hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg">
+            <button type="submit" id="check-btn" class="px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl font-bold text-lg hover:from-blue-700 hover:to-blue-800 transition shadow-lg">
                 <i class="fas fa-search mr-2"></i>
                 <span id="check-btn-text">Verfügbarkeit prüfen</span>
             </button>
@@ -384,7 +384,7 @@ ob_start();
                                     <div class="text-sm text-gray-500">pro Jahr</div>
                                 </div>
                                 <button onclick="searchDomain('<?= htmlspecialchars($tld['tld']) ?>')"
-                                        class="px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition-all shadow-md">
+                                        class="px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-blue-800 transition shadow-md">
                                     Wählen
                                 </button>
                             </div>

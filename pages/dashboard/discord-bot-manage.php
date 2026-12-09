@@ -373,7 +373,7 @@ ob_start();
                         }
                     }
                 ?>
-                <div class="border-2 <?= $isCurrentPlan ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 hover:border-indigo-300' ?> rounded-xl p-4 transition-all">
+                <div class="border-2 <?= $isCurrentPlan ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 hover:border-indigo-300' ?> rounded-xl p-4 transition">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="font-bold text-gray-900"><?= htmlspecialchars($plan['name']) ?></h3>
                         <?php if ($isCurrentPlan): ?>
@@ -507,7 +507,7 @@ ob_start();
 <div id="customModal" class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onclick="closeModal()"></div>
     <div class="fixed inset-0 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition-all scale-95 opacity-0" id="modalContent">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition scale-95 opacity-0" id="modalContent">
             <div class="p-6">
                 <div class="flex items-center gap-4 mb-4">
                     <div id="modalIcon" class="w-12 h-12 rounded-full flex items-center justify-center">

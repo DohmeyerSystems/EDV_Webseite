@@ -153,7 +153,7 @@ ob_start();
                             <input type="radio" name="plan_id" value="<?= $plan['id'] ?>"
                                    class="sr-only peer" <?= $isSelected ? 'checked' : '' ?>
                                    data-languages='<?= json_encode($languages) ?>'>
-                            <div class="border-2 rounded-xl p-5 transition-all
+                            <div class="border-2 rounded-xl p-5 transition
                                         peer-checked:border-indigo-500 peer-checked:bg-indigo-50
                                         hover:border-gray-300 border-gray-200">
                                 <div class="flex justify-between items-start mb-3">
@@ -215,7 +215,7 @@ ob_start();
                         <div class="grid grid-cols-3 gap-4" id="language-options">
                             <label class="cursor-pointer language-option" data-lang="nodejs">
                                 <input type="radio" name="language" value="nodejs" class="sr-only peer" checked>
-                                <div class="border-2 rounded-xl p-4 text-center transition-all
+                                <div class="border-2 rounded-xl p-4 text-center transition
                                             peer-checked:border-green-500 peer-checked:bg-green-50
                                             peer-disabled:opacity-50 peer-disabled:cursor-not-allowed
                                             hover:border-gray-300 border-gray-200">
@@ -227,7 +227,7 @@ ob_start();
 
                             <label class="cursor-pointer language-option" data-lang="python">
                                 <input type="radio" name="language" value="python" class="sr-only peer">
-                                <div class="border-2 rounded-xl p-4 text-center transition-all
+                                <div class="border-2 rounded-xl p-4 text-center transition
                                             peer-checked:border-yellow-500 peer-checked:bg-yellow-50
                                             peer-disabled:opacity-50 peer-disabled:cursor-not-allowed
                                             hover:border-gray-300 border-gray-200">
@@ -239,7 +239,7 @@ ob_start();
 
                             <label class="cursor-pointer language-option" data-lang="java">
                                 <input type="radio" name="language" value="java" class="sr-only peer">
-                                <div class="border-2 rounded-xl p-4 text-center transition-all
+                                <div class="border-2 rounded-xl p-4 text-center transition
                                             peer-checked:border-red-500 peer-checked:bg-red-50
                                             peer-disabled:opacity-50 peer-disabled:cursor-not-allowed
                                             hover:border-gray-300 border-gray-200">
@@ -281,7 +281,7 @@ ob_start();
 
                 <button type="submit"
                         class="w-full py-4 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-xl
-                               hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl">
+                               hover:from-indigo-700 hover:to-purple-700 transition shadow-lg hover:shadow-xl">
                     <i class="fas fa-shopping-cart mr-2"></i>
                     Jetzt bestellen & bezahlen
                 </button>

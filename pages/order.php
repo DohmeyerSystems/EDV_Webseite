@@ -139,7 +139,7 @@ ob_start();
         <!-- Service Selection -->
         <div class="bg-white shadow-xl rounded-2xl p-8 border border-gray-100 relative overflow-hidden group">
             <!-- Decorative gradient background -->
-            <div class="absolute inset-0 bg-gradient-to-br from-primary-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+            <div class="absolute inset-0 bg-gradient-to-br from-primary-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
 
             <div class="relative z-10">
                 <div class="flex items-center mb-6">
@@ -161,9 +161,9 @@ ob_start();
                                    class="sr-only peer"
                                    <?php echo ($selectedService && $selectedService['id'] == $service['id']) ? 'checked' : ''; ?>
                                    onchange="updateServiceDetails(<?php echo htmlspecialchars(json_encode($service)); ?>)">
-                            <div class="relative border-2 border-gray-200 rounded-xl p-5 peer-checked:border-primary-500 peer-checked:shadow-lg peer-checked:shadow-primary-200 transition-all duration-300 hover:shadow-xl hover:border-primary-300 hover:-translate-y-1 bg-white">
+                            <div class="relative border-2 border-gray-200 rounded-xl p-5 peer-checked:border-primary-500 peer-checked:shadow-lg peer-checked:shadow-primary-200 transition duration-200 hover:shadow-xl hover:border-primary-300 hover:-translate-y-1 bg-white">
                                 <!-- Selected indicator -->
-                                <div class="service-indicator absolute top-3 right-3 w-6 h-6 rounded-full border-2 border-gray-300 transition-all duration-200 flex items-center justify-center">
+                                <div class="service-indicator absolute top-3 right-3 w-6 h-6 rounded-full border-2 border-gray-300 transition duration-200 flex items-center justify-center">
                                     <svg class="service-indicator-check w-4 h-4 text-white opacity-0 transition-opacity" fill="currentColor" viewBox="0 0 20 20">
                                         <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
                                     </svg>
@@ -196,7 +196,7 @@ ob_start();
         <!-- Project Details -->
         <div class="bg-white shadow-xl rounded-2xl p-8 border border-gray-100 relative overflow-hidden group">
             <!-- Decorative gradient background -->
-            <div class="absolute inset-0 bg-gradient-to-br from-primary-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+            <div class="absolute inset-0 bg-gradient-to-br from-primary-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
 
             <div class="relative z-10">
                 <div class="flex items-center mb-6">
@@ -217,7 +217,7 @@ ob_start();
                             <?php echo t('order.project_name'); ?> *
                         </label>
                         <input type="text" id="projectTitle" name="projectTitle" required
-                               class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300"
+                               class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300"
                                placeholder="<?php echo t('order.project_name_placeholder'); ?>"
                                value="<?php echo htmlspecialchars($_POST['projectTitle'] ?? ''); ?>">
                     </div>
@@ -227,7 +227,7 @@ ob_start();
                             <?php echo t('order.project_description'); ?>
                         </label>
                         <textarea id="projectDescription" name="projectDescription" rows="5"
-                                  class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300 resize-none"
+                                  class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300 resize-none"
                                   placeholder="<?php echo t('order.project_description_placeholder'); ?>"><?php echo htmlspecialchars($_POST['projectDescription'] ?? ''); ?></textarea>
                     </div>
 
@@ -242,7 +242,7 @@ ob_start();
                                 </svg>
                             </div>
                             <input type="number" id="amount" name="amount" required min="0" step="0.01"
-                                   class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300"
+                                   class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300"
                                    placeholder="0.00"
                                    value="<?php echo htmlspecialchars($_POST['amount'] ?? ($selectedService['base_price'] ?? '')); ?>">
                         </div>
@@ -260,7 +260,7 @@ ob_start();
         <!-- Customer Information -->
         <div class="bg-white shadow-xl rounded-2xl p-8 border border-gray-100 relative overflow-hidden group">
             <!-- Decorative gradient background -->
-            <div class="absolute inset-0 bg-gradient-to-br from-blue-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+            <div class="absolute inset-0 bg-gradient-to-br from-blue-50/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
 
             <div class="relative z-10">
                 <div class="flex items-center mb-6">
@@ -299,14 +299,14 @@ ob_start();
                     <div>
                         <label for="firstName" class="block text-sm font-semibold text-gray-700 mb-2"><?php echo t('order.first_name'); ?> *</label>
                         <input type="text" id="firstName" name="firstName" required
-                               class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300"
+                               class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300"
                                value="<?php echo htmlspecialchars($_POST['firstName'] ?? ($currentUser['first_name'] ?? '')); ?>">
                     </div>
 
                     <div>
                         <label for="lastName" class="block text-sm font-semibold text-gray-700 mb-2"><?php echo t('order.last_name'); ?> *</label>
                         <input type="text" id="lastName" name="lastName" required
-                               class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300"
+                               class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300"
                                value="<?php echo htmlspecialchars($_POST['lastName'] ?? ($currentUser['last_name'] ?? '')); ?>">
                     </div>
 
@@ -319,7 +319,7 @@ ob_start();
                                 </svg>
                             </div>
                             <input type="email" id="email" name="email" required
-                                   class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300"
+                                   class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300"
                                    value="<?php echo htmlspecialchars($_POST['email'] ?? ($currentUser['email'] ?? '')); ?>">
                         </div>
                     </div>
@@ -333,7 +333,7 @@ ob_start();
                                 </svg>
                             </div>
                             <input type="text" id="company" name="company"
-                                   class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300"
+                                   class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300"
                                    value="<?php echo htmlspecialchars($_POST['company'] ?? ''); ?>">
                         </div>
                     </div>
@@ -347,7 +347,7 @@ ob_start();
                                 </svg>
                             </div>
                             <input type="text" id="street" name="street" required
-                                   class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300"
+                                   class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300"
                                    value="<?php echo htmlspecialchars($_POST['street'] ?? ($userBillingAddress['street'] ?? '')); ?>">
                         </div>
                     </div>
@@ -355,14 +355,14 @@ ob_start();
                     <div>
                         <label for="zip" class="block text-sm font-semibold text-gray-700 mb-2"><?php echo t('order.zip'); ?> *</label>
                         <input type="text" id="zip" name="zip" required
-                               class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300"
+                               class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300"
                                value="<?php echo htmlspecialchars($_POST['zip'] ?? ($userBillingAddress['zip'] ?? '')); ?>">
                     </div>
 
                     <div>
                         <label for="city" class="block text-sm font-semibold text-gray-700 mb-2"><?php echo t('order.city'); ?> *</label>
                         <input type="text" id="city" name="city" required
-                               class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300"
+                               class="block w-full px-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300"
                                value="<?php echo htmlspecialchars($_POST['city'] ?? ($userBillingAddress['city'] ?? '')); ?>">
                     </div>
 
@@ -375,7 +375,7 @@ ob_start();
                                 </svg>
                             </div>
                             <select id="country" name="country" required
-                                    class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300 appearance-none bg-white">
+                                    class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300 appearance-none bg-white">
                                 <?php $selectedCountry = $_POST['country'] ?? ($userBillingAddress['country'] ?? 'DE'); ?>
                                 <option value="DE" <?php echo $selectedCountry === 'DE' ? 'selected' : ''; ?>><?php echo t('order.country_de'); ?></option>
                                 <option value="AT" <?php echo $selectedCountry === 'AT' ? 'selected' : ''; ?>><?php echo t('order.country_at'); ?></option>
@@ -401,7 +401,7 @@ ob_start();
                                 </svg>
                             </div>
                             <input type="tel" id="phone" name="phone"
-                                   class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 hover:border-gray-300"
+                                   class="block w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition duration-200 hover:border-gray-300"
                                    value="<?php echo htmlspecialchars($_POST['phone'] ?? ''); ?>">
                         </div>
                     </div>
@@ -429,14 +429,14 @@ ob_start();
             <?php endif; ?>
             <div class="flex flex-col sm:flex-row justify-end gap-4 w-full">
             <a href="/services"
-               class="group inline-flex items-center justify-center px-8 py-4 border-2 border-gray-300 rounded-xl text-gray-700 font-semibold hover:border-gray-400 hover:bg-gray-50 transition-all duration-200 shadow-md hover:shadow-lg">
+               class="group inline-flex items-center justify-center px-8 py-4 border-2 border-gray-300 rounded-xl text-gray-700 font-semibold hover:border-gray-400 hover:bg-gray-50 transition duration-200 shadow-md hover:shadow-lg">
                 <svg class="w-5 h-5 mr-2 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                 </svg>
                 <?php echo t('order.back_to_services'); ?>
             </a>
             <button type="submit"
-                    class="group inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-bold rounded-xl hover:from-primary-700 hover:to-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105">
+                    class="group inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-bold rounded-xl hover:from-primary-700 hover:to-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300 transition duration-200 shadow-lg hover:shadow-xl transform hover:scale-105">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>

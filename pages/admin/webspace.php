@@ -328,7 +328,7 @@ ob_start();
                         <label class="flex-1 cursor-pointer">
                             <input type="radio" name="domain_type" value="subdomain" class="sr-only peer" checked
                                    onchange="adminToggleDomain(this.value)">
-                            <div class="border-2 rounded-lg p-3 text-center transition-all text-sm
+                            <div class="border-2 rounded-lg p-3 text-center transition text-sm
                                         peer-checked:border-blue-500 peer-checked:bg-blue-50
                                         hover:border-gray-300 border-gray-200">
                                 <i class="fas fa-sitemap text-blue-500 mr-1"></i> Subdomain<br>
@@ -338,7 +338,7 @@ ob_start();
                         <label class="flex-1 cursor-pointer">
                             <input type="radio" name="domain_type" value="own" class="sr-only peer"
                                    onchange="adminToggleDomain(this.value)">
-                            <div class="border-2 rounded-lg p-3 text-center transition-all text-sm
+                            <div class="border-2 rounded-lg p-3 text-center transition text-sm
                                         peer-checked:border-blue-500 peer-checked:bg-blue-50
                                         hover:border-gray-300 border-gray-200">
                                 <i class="fas fa-globe text-blue-500 mr-1"></i> Eigene Domain<br>

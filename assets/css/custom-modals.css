@@ -31,15 +31,17 @@
     justify-content: center;
     padding: 20px;
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition: opacity 200ms ease;
 }
 
 .custom-modal-overlay.show {
     opacity: 1;
 }
 
+/* Schließen schneller als Öffnen: das System reagiert, der Nutzer wartet nicht */
 .custom-modal-overlay.closing {
     opacity: 0;
+    transition-duration: 150ms;
 }
 
 /* Modal Box */
@@ -53,9 +55,10 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    transform: scale(0.9) translateY(20px);
+    /* Kein Überfedern bei einem Dialog: ruhig aus der Mitte, kräftiges ease-out */
+    transform: scale(0.96) translateY(8px);
     opacity: 0;
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 250ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .custom-modal-overlay.show .custom-modal-box {
@@ -64,8 +67,9 @@
 }
 
 .custom-modal-overlay.closing .custom-modal-box {
-    transform: scale(0.9) translateY(20px);
+    transform: scale(0.98);
     opacity: 0;
+    transition-duration: 150ms;
 }
 
 /* Header */
@@ -99,7 +103,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 8px;
-    transition: all 0.2s;
+    transition: background-color 150ms ease, color 150ms ease;
     font-size: 18px;
 }
 
@@ -153,7 +157,7 @@
     font-size: 15px;
     color: #111827;
     margin-top: 12px;
-    transition: all 0.2s;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
     font-family: inherit;
 }
 
@@ -195,26 +199,27 @@ textarea.custom-modal-input {
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 150ms ease, box-shadow 150ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     min-width: 100px;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .custom-modal-btn:hover {
-    transform: translateY(-2px);
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
 }
 
+/* Druck-Feedback statt Anheben beim Hover */
 .custom-modal-btn:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transform: scale(0.97);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 /* Animations */
 @keyframes shake {
     0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-10px); }
-    75% { transform: translateX(10px); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
 }
 
 /* Mobile Responsive */
@@ -275,4 +280,12 @@ textarea.custom-modal-input {
 .custom-modal-close:hover {
     background: #f3f4f6 !important;
     color: #111827 !important;
+}
+
+/* Weniger Bewegung: nur Ein- und Ausblenden, kein Skalieren oder Schütteln */
+@media (prefers-reduced-motion: reduce) {
+    .custom-modal-box,
+    .custom-modal-overlay.closing .custom-modal-box { transform: none; }
+    .custom-modal-btn:active { transform: none; }
+    .custom-modal-input.error { animation: none; }
 }

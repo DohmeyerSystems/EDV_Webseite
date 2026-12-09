@@ -105,7 +105,7 @@ ob_start();
                 <p class="text-gray-600 mt-1">Verwalte deine Discord Bot Server</p>
             </div>
             <div class="mt-4 md:mt-0">
-                <a href="/dashboard/discord-bots/order" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg">
+                <a href="/dashboard/discord-bots/order" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-xl hover:from-indigo-700 hover:to-purple-700 transition shadow-lg">
                     <i class="fas fa-plus mr-2"></i>
                     Neuen Bot erstellen
                 </a>
@@ -122,7 +122,7 @@ ob_start();
                 <p class="text-gray-600 mb-8 max-w-md mx-auto">
                     Du hast noch keinen Discord Bot Server. Erstelle jetzt deinen ersten Bot und hoste ihn 24/7 auf unserer Infrastruktur.
                 </p>
-                <a href="/dashboard/discord-bots/order" class="inline-flex items-center px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg">
+                <a href="/dashboard/discord-bots/order" class="inline-flex items-center px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-xl hover:from-indigo-700 hover:to-purple-700 transition shadow-lg">
                     <i class="fas fa-rocket mr-2"></i>
                     Ersten Bot erstellen
                 </a>
@@ -213,7 +213,7 @@ ob_start();
                                     <?php $cpuUsage = $server['resources'] ? min(100, round($server['resources']['resources']['cpu_absolute'] ?? 0, 1)) : 0; ?>
                                     <div class="flex items-center gap-2">
                                         <div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
-                                            <div class="cpu-bar h-full bg-indigo-500 rounded-full transition-all duration-500" style="width: <?= $cpuUsage ?>%"></div>
+                                            <div class="cpu-bar h-full bg-indigo-500 rounded-full transition-[width] duration-500 ease-out" style="width: <?= $cpuUsage ?>%"></div>
                                         </div>
                                         <span class="cpu-text text-sm font-medium w-12 text-right"><?= $cpuUsage ?>%</span>
                                     </div>
@@ -227,7 +227,7 @@ ob_start();
                                     ?>
                                     <div class="flex items-center gap-2">
                                         <div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
-                                            <div class="ram-bar h-full bg-purple-500 rounded-full transition-all duration-500" style="width: <?= $ramPercent ?>%"></div>
+                                            <div class="ram-bar h-full bg-purple-500 rounded-full transition-[width] duration-500 ease-out" style="width: <?= $ramPercent ?>%"></div>
                                         </div>
                                         <span class="ram-text text-sm font-medium w-20 text-right"><?= $ramUsed ?>/<?= $ramLimit ?> MB</span>
                                     </div>
@@ -241,7 +241,7 @@ ob_start();
                                     ?>
                                     <div class="flex items-center gap-2">
                                         <div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
-                                            <div class="disk-bar h-full bg-pink-500 rounded-full transition-all duration-500" style="width: <?= $diskPercent ?>%"></div>
+                                            <div class="disk-bar h-full bg-pink-500 rounded-full transition-[width] duration-500 ease-out" style="width: <?= $diskPercent ?>%"></div>
                                         </div>
                                         <span class="disk-text text-sm font-medium w-12 text-right"><?= $diskPercent ?>%</span>
                                     </div>
@@ -336,7 +336,7 @@ ob_start();
 <div id="customModal" class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onclick="closeModal()"></div>
     <div class="fixed inset-0 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition-all scale-95 opacity-0" id="modalContent">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition scale-95 opacity-0" id="modalContent">
             <div class="p-6">
                 <div class="flex items-center gap-4 mb-4">
                     <div id="modalIcon" class="w-12 h-12 rounded-full flex items-center justify-center">

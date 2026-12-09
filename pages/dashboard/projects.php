@@ -160,7 +160,7 @@ ob_start();
             </div>
             <h3 class="text-xl font-bold text-gray-900 mb-2">Keine Projekte vorhanden</h3>
             <p class="text-gray-500 mb-6">Sie haben noch keine Projekte beauftragt.</p>
-            <a href="/services" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl">
+            <a href="/services" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition duration-200 shadow-lg hover:shadow-xl">
                 <i class="fas fa-plus mr-2"></i>
                 Projekt beauftragen
             </a>
@@ -214,7 +214,7 @@ ob_start();
                                     </span>
                                 </div>
                                 <div class="w-full bg-gray-200 rounded-full h-1.5">
-                                    <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-1.5 rounded-full transition-all duration-300"
+                                    <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-1.5 rounded-full transition duration-300"
                                          style="width: <?= $orderProgress ?>%"></div>
                                 </div>
                                 <p class="text-xs text-gray-500 mt-1"><?= $orderProgress ?>% abgeschlossen</p>
@@ -350,7 +350,7 @@ ob_start();
                                     <!-- Progress Bar -->
                                     <div class="mb-6">
                                         <div class="w-full bg-gray-200 rounded-full h-3">
-                                            <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-3 rounded-full transition-all duration-300"
+                                            <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-3 rounded-full transition duration-300"
                                                  style="width: <?= $progress ?>%"></div>
                                         </div>
                                     </div>
@@ -551,7 +551,7 @@ ob_start();
                                                 </div>
                                             </div>
                                             <button type="submit"
-                                                    class="self-end px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl">
+                                                    class="self-end px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition duration-200 shadow-lg hover:shadow-xl">
                                                 <i class="fas fa-paper-plane mr-2"></i>
                                                 Senden
                                             </button>

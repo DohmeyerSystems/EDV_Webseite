@@ -387,7 +387,7 @@ function showToast(message, type = 'success') {
     const borders = { success: 'border-green-200', error: 'border-red-200', info: 'border-blue-200' };
 
     const toast = document.createElement('div');
-    toast.className = `pointer-events-auto flex items-start gap-3 bg-white border ${borders[type]} rounded-xl shadow-lg px-4 py-3 max-w-sm w-full transition-all duration-300 opacity-0 translate-x-4`;
+    toast.className = `pointer-events-auto flex items-start gap-3 bg-white border ${borders[type]} rounded-xl shadow-lg px-4 py-3 max-w-sm w-full transition duration-300 opacity-0 translate-x-4`;
     toast.innerHTML = `${icons[type]}<p class="text-sm text-gray-800 leading-snug flex-1">${message}</p><button onclick="this.closest('[data-toast]').remove()" class="text-gray-400 hover:text-gray-600 ml-1 flex-shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>`;
     toast.dataset.toast = '';
     container.appendChild(toast);

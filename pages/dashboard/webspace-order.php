@@ -196,7 +196,7 @@ ob_start();
                         <?php endif; ?>
                         <input type="radio" name="package" value="<?= $pkg['slug'] ?>"
                                class="sr-only peer" <?= ($pkg['slug'] === 'medium') ? 'checked' : '' ?>>
-                        <div class="border-2 rounded-xl p-5 transition-all h-full
+                        <div class="border-2 rounded-xl p-5 transition h-full
                                     peer-checked:border-<?= $col['border'] ?> peer-checked:bg-<?= $col['bg'] ?>
                                     hover:border-gray-300 border-gray-200">
                             <div class="flex justify-between items-start mb-3">
@@ -233,7 +233,7 @@ ob_start();
                     <label class="flex-1 cursor-pointer">
                         <input type="radio" name="domain_type" value="subdomain" class="sr-only peer"
                                <?= (($_POST['domain_type'] ?? 'subdomain') === 'subdomain') ? 'checked' : '' ?>>
-                        <div class="border-2 rounded-xl p-4 text-center transition-all
+                        <div class="border-2 rounded-xl p-4 text-center transition
                                     peer-checked:border-blue-500 peer-checked:bg-blue-50
                                     hover:border-gray-300 border-gray-200">
                             <i class="fas fa-sitemap text-blue-500 mb-1 block text-xl"></i>
@@ -244,7 +244,7 @@ ob_start();
                     <label class="flex-1 cursor-pointer">
                         <input type="radio" name="domain_type" value="own" class="sr-only peer"
                                <?= (($_POST['domain_type'] ?? '') === 'own') ? 'checked' : '' ?>>
-                        <div class="border-2 rounded-xl p-4 text-center transition-all
+                        <div class="border-2 rounded-xl p-4 text-center transition
                                     peer-checked:border-blue-500 peer-checked:bg-blue-50
                                     hover:border-gray-300 border-gray-200">
                             <i class="fas fa-globe text-blue-500 mb-1 block text-xl"></i>
@@ -305,7 +305,7 @@ ob_start();
                     Dein Webspace wird direkt nach erfolgreicher Zahlung eingerichtet. Das Abonnement verlängert sich monatlich automatisch.
                 </p>
                 <button type="submit"
-                        class="w-full py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-bold rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg text-lg">
+                        class="w-full py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-bold rounded-xl hover:from-blue-700 hover:to-blue-800 transition shadow-lg text-lg">
                     <i class="fas fa-shopping-cart mr-2"></i>Jetzt bestellen & bezahlen
                 </button>
                 <p class="text-center text-sm text-gray-500 mt-3"><i class="fas fa-lock mr-1"></i>Sichere Zahlung über Stripe</p>

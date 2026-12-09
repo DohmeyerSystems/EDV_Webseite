@@ -245,7 +245,7 @@ echo ds_hero([
             ];
 
             foreach ($features as $idx => $f): ?>
-            <div data-reveal data-reveal-delay="<?= ($idx % 3) * 0.1 ?>" class="group hd-shine relative bg-gray-50 rounded-2xl p-7 border border-gray-100 hover:border-gold-200 hover:shadow-xl hover:-translate-y-1 transition-all duration-200 overflow-hidden">
+            <div data-reveal data-reveal-delay="<?= ($idx % 3) * 0.1 ?>" class="group hd-shine relative bg-gray-50 rounded-2xl p-7 border border-gray-100 hover:border-gold-200 hover:shadow-xl hover:-translate-y-1 transition duration-200 overflow-hidden">
                 <div class="flex items-start justify-between mb-5">
                     <div class="w-12 h-12 <?= $f['color'] ?> rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -278,7 +278,7 @@ echo ds_hero([
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-14">
 
             <!-- Pterodactyl -->
-            <div data-reveal data-reveal-delay="0" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition-all duration-200 p-6 flex items-start gap-5">
+            <div data-reveal data-reveal-delay="0" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition duration-200 p-6 flex items-start gap-5">
                 <div class="w-14 h-14 rounded-xl bg-[#4e5d94]/10 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                     <svg class="w-7 h-7 text-[#4e5d94]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"/>
@@ -294,7 +294,7 @@ echo ds_hero([
             </div>
 
             <!-- WISP -->
-            <div data-reveal data-reveal-delay="0.1" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition-all duration-200 p-6 flex items-start gap-5">
+            <div data-reveal data-reveal-delay="0.1" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition duration-200 p-6 flex items-start gap-5">
                 <div class="w-14 h-14 rounded-xl bg-gold-50 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                     <svg class="w-7 h-7 text-gold-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>
@@ -310,7 +310,7 @@ echo ds_hero([
             </div>
 
             <!-- Proxmox -->
-            <div data-reveal data-reveal-delay="0.2" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition-all duration-200 p-6 flex items-start gap-5">
+            <div data-reveal data-reveal-delay="0.2" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition duration-200 p-6 flex items-start gap-5">
                 <div class="w-14 h-14 rounded-xl bg-gold-50 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                     <svg class="w-7 h-7 text-gold-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
@@ -326,7 +326,7 @@ echo ds_hero([
             </div>
 
             <!-- Plesk -->
-            <div data-reveal data-reveal-delay="0" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition-all duration-200 p-6 flex items-start gap-5">
+            <div data-reveal data-reveal-delay="0" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition duration-200 p-6 flex items-start gap-5">
                 <div class="w-14 h-14 rounded-xl bg-gold-50 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                     <svg class="w-7 h-7 text-gold-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/>
@@ -342,7 +342,7 @@ echo ds_hero([
             </div>
 
             <!-- Keyweb -->
-            <div data-reveal data-reveal-delay="0.1" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition-all duration-200 p-6 flex items-start gap-5">
+            <div data-reveal data-reveal-delay="0.1" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition duration-200 p-6 flex items-start gap-5">
                 <div class="w-14 h-14 rounded-xl bg-gold-50 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                     <svg class="w-7 h-7 text-gold-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
@@ -358,7 +358,7 @@ echo ds_hero([
             </div>
 
             <!-- Mollie / Stripe / Coins -->
-            <div data-reveal data-reveal-delay="0.2" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition-all duration-200 p-6 flex items-start gap-5">
+            <div data-reveal data-reveal-delay="0.2" class="group bg-white rounded-2xl border border-gray-200 hover:border-gold-200 hover:shadow-lg transition duration-200 p-6 flex items-start gap-5">
                 <div class="w-14 h-14 rounded-xl bg-gold-50 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                     <svg class="w-7 h-7 text-gold-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
@@ -518,13 +518,13 @@ echo ds_hero([
 
             <!-- Prev / Next buttons -->
             <button onclick="slideBy(-1)" aria-label="Zurück"
-                    class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 hover:bg-white text-gray-700 rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-110 z-10 mt-3">
+                    class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 hover:bg-white text-gray-700 rounded-full shadow-lg flex items-center justify-center transition hover:scale-110 z-10 mt-3">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
             </button>
             <button onclick="slideBy(1)" aria-label="Weiter"
-                    class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 hover:bg-white text-gray-700 rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-110 z-10 mt-3">
+                    class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 hover:bg-white text-gray-700 rounded-full shadow-lg flex items-center justify-center transition hover:scale-110 z-10 mt-3">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                 </svg>
@@ -535,7 +535,7 @@ echo ds_hero([
         <div class="flex flex-wrap justify-center gap-2 mt-6" id="sliderTabs">
             <?php foreach ($slides as $i => $slide): ?>
             <button onclick="goToSlide(<?= $i ?>)"
-                    class="slide-tab px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 <?= $i === 0 ? 'bg-slate-800 text-white shadow' : 'bg-white text-gray-500 border border-gray-200 hover:border-gray-300' ?>">
+                    class="slide-tab px-4 py-2 rounded-full text-sm font-medium transition duration-200 <?= $i === 0 ? 'bg-slate-800 text-white shadow' : 'bg-white text-gray-500 border border-gray-200 hover:border-gray-300' ?>">
                 <?= htmlspecialchars($slide['label']) ?>
             </button>
             <?php endforeach; ?>
@@ -620,7 +620,7 @@ echo ds_hero([
                 </ul>
 
                 <a href="#lizenz-anfragen"
-                   class="w-full inline-flex items-center justify-center bg-sky-500 hover:bg-sky-400 text-white px-6 py-4 rounded-xl font-bold text-lg transition-all duration-200 hover:scale-[1.02] shadow-lg gap-2">
+                   class="w-full inline-flex items-center justify-center bg-sky-500 hover:bg-sky-400 text-white px-6 py-4 rounded-xl font-bold text-lg transition duration-200 hover:scale-[1.02] shadow-lg gap-2">
                     Lizenz anfragen
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
@@ -698,14 +698,14 @@ echo ds_hero([
 
         <div data-reveal data-reveal-delay="0.2" class="flex flex-col sm:flex-row gap-4 justify-center">
             <a href="#lizenz-anfragen"
-               class="inline-flex items-center justify-center bg-sky-500 hover:bg-sky-400 text-white px-8 py-4 rounded-xl font-bold text-lg transition-all hover:scale-105 shadow-xl gap-2">
+               class="inline-flex items-center justify-center bg-sky-500 hover:bg-sky-400 text-white px-8 py-4 rounded-xl font-bold text-lg transition hover:scale-105 shadow-xl gap-2">
                 Jetzt Lizenz anfragen
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
                 </svg>
             </a>
             <a href="#screenshots"
-               class="inline-flex items-center justify-center border border-white/30 text-white/80 hover:text-white hover:border-white/60 px-8 py-4 rounded-xl font-semibold text-lg transition-all hover:scale-105 gap-2">
+               class="inline-flex items-center justify-center border border-white/30 text-white/80 hover:text-white hover:border-white/60 px-8 py-4 rounded-xl font-semibold text-lg transition hover:scale-105 gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                 </svg>
@@ -875,7 +875,7 @@ echo ds_hero([
                             <input type="text" name="name" required
                                    value="<?= htmlspecialchars($_POST['name'] ?? '') ?>"
                                    placeholder="Max Mustermann"
-                                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all text-sm">
+                                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-sm">
                         </div>
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -884,7 +884,7 @@ echo ds_hero([
                             <input type="email" name="email" required
                                    value="<?= htmlspecialchars($_POST['email'] ?? '') ?>"
                                    placeholder="max@meinhosting.de"
-                                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all text-sm">
+                                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-sm">
                         </div>
                     </div>
 
@@ -896,7 +896,7 @@ echo ds_hero([
                         <input type="text" name="company"
                                value="<?= htmlspecialchars($_POST['company'] ?? '') ?>"
                                placeholder="Meine Hosting GmbH"
-                               class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all text-sm">
+                               class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-sm">
                     </div>
 
                     <!-- Adresse -->
@@ -907,7 +907,7 @@ echo ds_hero([
                         <input type="text" name="street" required
                                value="<?= htmlspecialchars($_POST['street'] ?? '') ?>"
                                placeholder="Musterstraße 1"
-                               class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all text-sm">
+                               class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-sm">
                     </div>
 
                     <div class="grid grid-cols-2 gap-4">
@@ -918,7 +918,7 @@ echo ds_hero([
                             <input type="text" name="zip" required
                                    value="<?= htmlspecialchars($_POST['zip'] ?? '') ?>"
                                    placeholder="12345"
-                                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all text-sm">
+                                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-sm">
                         </div>
                         <div>
                             <label class="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -927,14 +927,14 @@ echo ds_hero([
                             <input type="text" name="city" required
                                    value="<?= htmlspecialchars($_POST['city'] ?? '') ?>"
                                    placeholder="Musterstadt"
-                                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all text-sm">
+                                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-sm">
                         </div>
                     </div>
 
                     <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1.5">Land</label>
                         <select name="country"
-                                class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none transition-all text-sm">
+                                class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 outline-none transition text-sm">
                             <option value="DE" <?= ($_POST['country']??'DE')==='DE'?'selected':'' ?>>🇩🇪 Deutschland</option>
                             <option value="AT" <?= ($_POST['country']??'')==='AT'?'selected':'' ?>>🇦🇹 Österreich</option>
                             <option value="CH" <?= ($_POST['country']??'')==='CH'?'selected':'' ?>>🇨🇭 Schweiz</option>
@@ -951,7 +951,7 @@ echo ds_hero([
                             <input type="text" name="domain" required
                                    value="<?= htmlspecialchars($_POST['domain'] ?? '') ?>"
                                    placeholder="panel.meinhosting.de"
-                                   class="w-full pl-16 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all text-sm">
+                                   class="w-full pl-16 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-sm">
                         </div>
                         <p class="text-xs text-gray-400 mt-1.5">Die Domain, auf der HostDesk installiert werden soll – deine Lizenz wird daran gebunden.</p>
                     </div>
@@ -963,7 +963,7 @@ echo ds_hero([
                         </label>
                         <textarea name="message" rows="4"
                                   placeholder="Welche Integrationen brauchst du? Hast du spezielle Anforderungen oder Fragen?"
-                                  class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all text-sm resize-none"><?= htmlspecialchars($_POST['message'] ?? '') ?></textarea>
+                                  class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition text-sm resize-none"><?= htmlspecialchars($_POST['message'] ?? '') ?></textarea>
                     </div>
 
                     <div class="flex items-start gap-3 pt-1">
@@ -995,7 +995,7 @@ echo ds_hero([
                     <?php endif; ?>
 
                     <button type="submit"
-                            class="w-full bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white px-8 py-4 rounded-xl font-bold text-lg transition-all duration-200 hover:scale-[1.01] shadow-lg flex items-center justify-center gap-2">
+                            class="w-full bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-700 hover:to-sky-600 text-white px-8 py-4 rounded-xl font-bold text-lg transition duration-200 hover:scale-[1.01] shadow-lg flex items-center justify-center gap-2">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
                         </svg>

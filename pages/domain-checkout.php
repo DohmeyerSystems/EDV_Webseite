@@ -389,7 +389,7 @@ ob_start();
 
                         <!-- Submit Button -->
                         <button type="submit"
-                                class="w-full py-4 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl font-bold text-lg hover:from-green-700 hover:to-green-800 transition-all shadow-lg">
+                                class="w-full py-4 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl font-bold text-lg hover:from-green-700 hover:to-green-800 transition shadow-lg">
                             <span class="mr-2">💳</span>
                             Jetzt bezahlen (<?php echo number_format($domainOrder['total_amount'], 2, ',', '.'); ?> €)
                         </button>

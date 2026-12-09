@@ -146,9 +146,10 @@ class CookieBanner {
         const banner = document.getElementById('cookie-banner');
         if (banner) {
             banner.classList.remove('show');
+            // Ausblenden dauert 200 ms (cookieBanner.css)
             setTimeout(() => {
                 banner.remove();
-            }, 300);
+            }, 220);
         }
     }
 
@@ -213,7 +214,7 @@ class CookieBanner {
             modal.classList.remove('show');
             setTimeout(() => {
                 modal.remove();
-            }, 300);
+            }, 170);
         }
     }
 

@@ -397,11 +397,11 @@ $pageTitle = 'Lizenzen – Admin';
     <!-- Tab Navigation -->
     <div class="flex gap-1 mb-6 bg-gray-100 p-1 rounded-xl w-fit">
         <a href="?tab=licenses"
-           class="px-5 py-2 rounded-lg text-sm font-medium transition-all <?= $activeTab !== 'hostdesk' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700' ?>">
+           class="px-5 py-2 rounded-lg text-sm font-medium transition <?= $activeTab !== 'hostdesk' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700' ?>">
             Lizenzen
         </a>
         <a href="?tab=hostdesk"
-           class="px-5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 <?= $activeTab === 'hostdesk' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700' ?>">
+           class="px-5 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 <?= $activeTab === 'hostdesk' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700' ?>">
             HostDesk Anfragen
             <?php if ($hdNew > 0): ?>
             <span class="bg-sky-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full"><?= $hdNew ?></span>
@@ -415,7 +415,7 @@ $pageTitle = 'Lizenzen – Admin';
     <!-- HostDesk Stats -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         <?php foreach (['new'=>['Neu','sky'],'contacted'=>['Kontaktiert','yellow'],'approved'=>['Zugewiesen','green'],'rejected'=>['Abgelehnt','red']] as $s=>[$lbl,$c]): ?>
-        <a href="?tab=hostdesk&hd_status=<?= $s ?>" class="bg-<?= $c ?>-50 border border-<?= $c ?>-100 rounded-xl p-4 hover:border-<?= $c ?>-300 transition-all">
+        <a href="?tab=hostdesk&hd_status=<?= $s ?>" class="bg-<?= $c ?>-50 border border-<?= $c ?>-100 rounded-xl p-4 hover:border-<?= $c ?>-300 transition">
             <p class="text-xs text-<?= $c ?>-600 font-medium"><?= $lbl ?></p>
             <p class="text-2xl font-bold text-<?= $c ?>-800"><?= $hdStats[$s] ?? 0 ?></p>
         </a>
@@ -700,12 +700,12 @@ $pageTitle = 'Lizenzen – Admin';
                 <div class="flex rounded-lg border border-gray-200 overflow-hidden text-sm">
                     <button type="button" id="hdTabForm"
                             onclick="hdSwitchTab('form')"
-                            class="flex-1 py-2 font-medium transition-all bg-sky-500 text-white">
+                            class="flex-1 py-2 font-medium transition bg-sky-500 text-white">
                         Aus Antrag
                     </button>
                     <button type="button" id="hdTabUser"
                             onclick="hdSwitchTab('user')"
-                            class="flex-1 py-2 font-medium transition-all bg-white text-gray-500 hover:bg-gray-50">
+                            class="flex-1 py-2 font-medium transition bg-white text-gray-500 hover:bg-gray-50">
                         Bestehender Kunde
                     </button>
                 </div>
@@ -825,9 +825,9 @@ function openHdAssign(r) {
 
 function hdSwitchTab(tab) {
     const isUser = tab === 'user';
-    document.getElementById('hdTabForm').className = 'flex-1 py-2 font-medium transition-all ' +
+    document.getElementById('hdTabForm').className = 'flex-1 py-2 font-medium transition ' +
         (isUser ? 'bg-white text-gray-500 hover:bg-gray-50' : 'bg-sky-500 text-white');
-    document.getElementById('hdTabUser').className = 'flex-1 py-2 font-medium transition-all ' +
+    document.getElementById('hdTabUser').className = 'flex-1 py-2 font-medium transition ' +
         (isUser ? 'bg-sky-500 text-white' : 'bg-white text-gray-500 hover:bg-gray-50');
     document.getElementById('hdAddrForm').classList.toggle('hidden', isUser);
     document.getElementById('hdAddrUser').classList.toggle('hidden', !isUser);
