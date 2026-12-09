@@ -1,6 +1,6 @@
 -- Projekte/Referenzen aktualisieren (Redesign "Navy & Gold")
 -- 1) Spalten für Fallstudien-Inhalte anlegen
--- 2) EldoriaCraft entfernen
+-- 2) (entfällt, siehe unten)
 -- 3) SpectraHost und RAVEX Studio anlegen
 -- 4) Fallstudien-Inhalte setzen (später im Admin unter "Portfolio" änderbar)
 -- Mehrfach ausführbar. Bilder liegen unter /assets/img/projects/.
@@ -17,9 +17,8 @@ ALTER TABLE projects
   ADD COLUMN IF NOT EXISTS services   TEXT NULL,
   ADD COLUMN IF NOT EXISTS gallery    TEXT NULL;
 
--- 2) EldoriaCraft entfernen
-DELETE FROM projects
- WHERE slug LIKE '%eldoria%' OR client LIKE '%Eldoria%' OR title LIKE '%Eldoria%';
+-- 2) (entfällt seit 07.12.2026: EldoriaCraft ist wieder Referenz, siehe 2026-12-07_projekt_eldoriacraft.sql –
+--    das frühere DELETE würde den Eintrag beim erneuten Ausführen wieder löschen)
 
 -- 3) Neue Projekte (nur anlegen, wenn der Slug noch fehlt)
 INSERT INTO projects (title, slug, description, category, status, client, year, duration,
