@@ -102,11 +102,11 @@ ob_start();
             <dl class="grid gap-x-6 gap-y-4" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));">
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:#556274">Domain</dt>
-                    <dd class="font-semibold text-[15px] mt-1 break-all" id="domain-display-<?= (int) $lic['id'] ?>"><?= $lic['domain'] ? htmlspecialchars($lic['domain']) : '<span style="color:#6B7A93">nicht gesetzt</span>' ?></dd>
+                    <dd class="font-semibold text-[15px] mt-1 break-all" id="domain-display-<?= (int) $lic['id'] ?>"><?= $lic['domain'] ? htmlspecialchars($lic['domain']) : '<span style="color:#556274">nicht gesetzt</span>' ?></dd>
                 </div>
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:#556274">Erlaubte IPs</dt>
-                    <dd class="font-mono text-sm mt-1 break-all" id="ips-display-<?= (int) $lic['id'] ?>"><?= !empty($allowedIps) ? htmlspecialchars(implode(', ', $allowedIps)) : '<span class="font-sans" style="color:#6B7A93">keine Einschränkung</span>' ?></dd>
+                    <dd class="font-mono text-sm mt-1 break-all" id="ips-display-<?= (int) $lic['id'] ?>"><?= !empty($allowedIps) ? htmlspecialchars(implode(', ', $allowedIps)) : '<span class="font-sans" style="color:#556274">keine Einschränkung</span>' ?></dd>
                 </div>
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:#556274">Gültig bis</dt>
@@ -127,7 +127,7 @@ ob_start();
                 </div>
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:#556274">Zuletzt geprüft</dt>
-                    <dd class="font-semibold text-[15px] mt-1"><?= $lic['last_verified_at'] ? date('d.m.Y, H:i', strtotime($lic['last_verified_at'])) . ' Uhr' : '<span style="color:#6B7A93">noch nie</span>' ?></dd>
+                    <dd class="font-semibold text-[15px] mt-1"><?= $lic['last_verified_at'] ? date('d.m.Y, H:i', strtotime($lic['last_verified_at'])) . ' Uhr' : '<span style="color:#556274">noch nie</span>' ?></dd>
                 </div>
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:#556274">Produkt-Kennung</dt>
@@ -168,7 +168,7 @@ ob_start();
                     </button>
                 <?php endif; ?>
                 <?php if ($isHostdesk): ?>
-                    <span class="text-xs self-center ml-auto" style="color:#6B7A93"><i class="fas fa-circle-info mr-1" aria-hidden="true"></i>Domain/IP-Änderungen bei HostDesk erfolgen aus Sicherheitsgründen per Antrag.</span>
+                    <span class="text-xs self-center ml-auto" style="color:#556274"><i class="fas fa-circle-info mr-1" aria-hidden="true"></i>Domain/IP-Änderungen bei HostDesk erfolgen aus Sicherheitsgründen per Antrag.</span>
                 <?php endif; ?>
             </div>
         </div>

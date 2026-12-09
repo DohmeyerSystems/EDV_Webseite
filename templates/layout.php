@@ -51,7 +51,7 @@
 
                     <!-- Services Dropdown -->
                     <div class="relative" id="servicesDropdown">
-                        <button type="button" onclick="toggleServicesDropdown()" aria-haspopup="true" aria-controls="servicesMenu"
+                        <button type="button" onclick="toggleServicesDropdown()" aria-haspopup="true" aria-expanded="false" aria-controls="servicesMenu"
                                 class="ds-nav-link"<?php echo $dsCurrent(['services', 'discord-bots', 'webspace', 'order']); ?>>
                             <?php echo t('nav.services'); ?>
                             <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" id="servicesChevron" aria-hidden="true"></i>
@@ -76,7 +76,7 @@
 
                     <!-- Reselling Dropdown -->
                     <div class="relative" id="resellingDropdown">
-                        <button type="button" onclick="toggleResellingDropdown()" aria-haspopup="true" aria-controls="resellingMenu"
+                        <button type="button" onclick="toggleResellingDropdown()" aria-haspopup="true" aria-expanded="false" aria-controls="resellingMenu"
                                 class="ds-nav-link"<?php echo $dsCurrent(['reselling']); ?>>
                             Reselling
                             <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" id="resellingChevron" aria-hidden="true"></i>
@@ -96,7 +96,7 @@
                 <div class="hidden lg:flex items-center gap-2">
                     <!-- Language Switcher -->
                     <div class="relative" id="languageDropdown">
-                        <button type="button" onclick="toggleLanguageMenu()" aria-haspopup="true" aria-controls="languageMenu" aria-label="Sprache wählen"
+                        <button type="button" onclick="toggleLanguageMenu()" aria-haspopup="true" aria-expanded="false" aria-controls="languageMenu" aria-label="Sprache wählen"
                                 class="flex items-center gap-1.5 px-2.5 py-2 rounded-md text-sm font-medium transition-colors" style="color:#C9D2E0;min-height:40px;">
                             <i class="fas fa-globe text-xs" aria-hidden="true"></i>
                             <span><?php echo strtoupper(getCurrentLanguage()); ?></span>
@@ -118,7 +118,7 @@
                                 $firstName = explode(' ', $userName)[0];
                                 $initial   = strtoupper(mb_substr($firstName, 0, 1));
                             ?>
-                            <button type="button" onclick="toggleUserMenu()" aria-haspopup="true" aria-controls="userMenu"
+                            <button type="button" onclick="toggleUserMenu()" aria-haspopup="true" aria-expanded="false" aria-controls="userMenu"
                                     class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-lg text-sm font-medium text-white transition-colors" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);">
                                 <span class="w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs flex-shrink-0" style="background:#D6B370;color:#0E1A2B;">
                                     <?php echo htmlspecialchars($initial); ?>
@@ -153,7 +153,7 @@
                 </div>
 
                 <!-- Mobile menu button -->
-                <button type="button" onclick="toggleMobileMenu()" aria-controls="mobileMenu" aria-label="Menü öffnen"
+                <button type="button" onclick="toggleMobileMenu()" aria-controls="mobileMenu" aria-expanded="false" aria-label="Menü öffnen"
                         class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-md text-white" style="border:1px solid rgba(255,255,255,.15)">
                     <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
@@ -275,12 +275,12 @@
 
             <div class="mt-14 pt-6 flex flex-col md:flex-row justify-between gap-4 text-[13px]" style="border-top:1px solid rgba(255,255,255,.08)">
                 <span><?php echo t('footer.copyright', ['year' => date('Y')]); ?> · <?php echo t('footer.made_with'); ?> ♥ <?php echo t('footer.in_location'); ?></span>
-                <div class="flex flex-wrap gap-x-5 gap-y-2">
-                    <a href="/impressum" class="hover:text-white transition-colors"><?php echo t('footer.legal_imprint'); ?></a>
-                    <a href="/datenschutz" class="hover:text-white transition-colors"><?php echo t('footer.legal_privacy'); ?></a>
-                    <a href="/agb" class="hover:text-white transition-colors"><?php echo t('footer.legal_terms'); ?></a>
-                    <a href="/widerruf" class="hover:text-white transition-colors"><?php echo t('footer.legal_withdrawal'); ?></a>
-                    <button type="button" onclick="CookieBanner.openSettings()" class="hover:text-white transition-colors"><?php echo t('footer.legal_cookies'); ?></button>
+                <div class="flex flex-wrap gap-x-5">
+                    <a href="/impressum" class="inline-flex items-center min-h-[44px] hover:text-white transition-colors"><?php echo t('footer.legal_imprint'); ?></a>
+                    <a href="/datenschutz" class="inline-flex items-center min-h-[44px] hover:text-white transition-colors"><?php echo t('footer.legal_privacy'); ?></a>
+                    <a href="/agb" class="inline-flex items-center min-h-[44px] hover:text-white transition-colors"><?php echo t('footer.legal_terms'); ?></a>
+                    <a href="/widerruf" class="inline-flex items-center min-h-[44px] hover:text-white transition-colors"><?php echo t('footer.legal_withdrawal'); ?></a>
+                    <button type="button" onclick="CookieBanner.openSettings()" class="inline-flex items-center min-h-[44px] hover:text-white transition-colors"><?php echo t('footer.legal_cookies'); ?></button>
                 </div>
             </div>
         </div>
@@ -296,10 +296,14 @@
             { menu: 'languageMenu',  chevron: null,               wrapper: 'languageDropdown' },
         ];
 
+        /** Knopf, der ein Menü öffnet (für aria-expanded und den Fokus nach Escape) */
+        function dropdownTrigger(menuId) { return document.querySelector('[aria-controls="' + menuId + '"]'); }
+
         function closeAllDropdowns(except) {
             NAV_DROPDOWNS.forEach(function(d) {
                 if (d.menu === except) return;
                 document.getElementById(d.menu)?.classList.add('hidden');
+                dropdownTrigger(d.menu)?.setAttribute('aria-expanded', 'false');
                 if (d.chevron) document.getElementById(d.chevron)?.classList.remove('rotate-180');
             });
         }
@@ -310,6 +314,7 @@
             const isHidden = menu.classList.contains('hidden');
             closeAllDropdowns(menuId);
             menu.classList.toggle('hidden', !isHidden);
+            dropdownTrigger(menuId)?.setAttribute('aria-expanded', String(isHidden));
             chevron?.classList.toggle('rotate-180', isHidden);
         }
 
@@ -319,8 +324,25 @@
         function toggleResellingDropdown()   { toggleDropdown('resellingMenu',  'resellingChevron'); }
 
         function toggleMobileMenu() {
-            document.getElementById('mobileMenu').classList.toggle('hidden');
+            const menu   = document.getElementById('mobileMenu');
+            const button = dropdownTrigger('mobileMenu');
+            const open   = menu.classList.toggle('hidden') === false;
+            button?.setAttribute('aria-expanded', String(open));
+            button?.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
         }
+
+        // Escape schließt offene Menüs und gibt den Fokus an den Auslöser zurück
+        document.addEventListener('keydown', function(event) {
+            if (event.key !== 'Escape') return;
+            const open = NAV_DROPDOWNS.find(function(d) { return !document.getElementById(d.menu)?.classList.contains('hidden'); });
+            if (open) {
+                closeAllDropdowns(null);
+                dropdownTrigger(open.menu)?.focus();
+            } else if (!document.getElementById('mobileMenu')?.classList.contains('hidden')) {
+                toggleMobileMenu();
+                dropdownTrigger('mobileMenu')?.focus();
+            }
+        });
 
         // Close all dropdowns when clicking outside any of them
         document.addEventListener('click', function(event) {

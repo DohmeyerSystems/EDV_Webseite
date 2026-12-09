@@ -91,7 +91,8 @@ ob_start();
                         <li class="flex flex-wrap justify-between gap-2 py-2">
                             <span><?= $date($p['paid_at']) ?> · <?= $euro($p['amount']) ?><?= $p['haben_invoice_number'] ? ' · Rechnung ' . htmlspecialchars($p['haben_invoice_number']) : '' ?></span>
                             <?php if ($link = usableReceiptLink($p['receipt_link'] ?? null)): ?>
-                                <a href="<?= htmlspecialchars($link) ?>" class="font-semibold" style="color:#1F3A66"><i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>PDF</a>
+                                <a href="<?= htmlspecialchars($link) ?>" class="font-semibold inline-flex items-center min-h-[44px]" style="color:#1F3A66"
+                                   aria-label="<?= htmlspecialchars('Rechnung ' . ($p['haben_invoice_number'] ?: '') . ' als PDF') ?>"><i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>PDF</a>
                             <?php endif; ?>
                         </li>
                     <?php endforeach; ?>

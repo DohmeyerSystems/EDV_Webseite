@@ -73,7 +73,7 @@ ob_start();
     <div class="ds-container" style="max-width:960px">
         <a href="/services" class="inline-flex items-center gap-2 text-sm font-semibold mb-6" style="color:#1F3A66"><i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> Alle Services</a>
 
-        <div class="grid gap-6 md:grid-cols-[1fr_1.1fr]">
+        <div class="grid gap-6 md:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
             <article class="ds-card p-7 flex flex-col gap-4" aria-labelledby="svc-title">
                 <span class="text-xs font-bold tracking-[.1em] uppercase" style="color:#8A6A2C"><?= htmlspecialchars(serviceCategoryLabel($service['category'])) ?></span>
                 <h1 id="svc-title" class="font-display text-3xl font-extrabold"><?= htmlspecialchars($service['name']) ?></h1>
@@ -107,10 +107,10 @@ ob_start();
                             Für die Rechnung brauchen wir deine Anschrift. <a href="/dashboard/profile" class="font-semibold underline">Im Profil hinterlegen</a>
                         </div>
                     <?php endif; ?>
-                    <form method="POST" class="flex flex-col gap-4">
+                    <form method="POST" class="ds-form flex flex-col gap-4">
                         <div>
                             <label for="note" class="block text-sm font-semibold mb-1.5">Hinweis für uns <span class="font-normal" style="color:#556274">(optional)</span></label>
-                            <textarea id="note" name="note" rows="4" maxlength="1000" class="w-full rounded-lg border px-3 py-2 text-[15px]" style="border-color:#C9D2E0"
+                            <textarea id="note" name="note" rows="4" maxlength="1000"
                                       placeholder="z. B. Adresse der Website oder des Servers, Ansprechpartner, besondere Wünsche"><?= htmlspecialchars($_POST['note'] ?? '') ?></textarea>
                         </div>
                         <label class="flex gap-2.5 items-start text-sm">

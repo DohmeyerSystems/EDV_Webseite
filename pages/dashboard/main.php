@@ -261,7 +261,7 @@ $badgeStyle = function (string $st): string {
         <div class="flex flex-col items-center justify-center py-10 text-center px-5">
             <span class="w-12 h-12 rounded-full grid place-items-center mb-3" style="background:#E7F8EE;color:#15803D"><i class="fas fa-circle-check" aria-hidden="true"></i></span>
             <p class="text-sm" style="color:#556274">Keine offenen Rechnungen</p>
-            <p class="text-xs mt-0.5" style="color:#6B7A93">Alles bezahlt.</p>
+            <p class="text-xs mt-0.5" style="color:#556274">Alles bezahlt.</p>
         </div>
         <?php else: ?>
         <ul>

@@ -25,7 +25,7 @@
         .nav-item .icon { width: 1.1rem; text-align: center; flex-shrink: 0; opacity: .9; }
         .sidebar-section-label {
             padding: 0 .8rem; margin: 1.35rem 0 .35rem;
-            font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #6B7A93;
+            font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8A97AD;
         }
         /* Seiten-Wrapper der einzelnen Dashboard-Seiten an das Layout angleichen */
         #page-content > .min-h-screen { min-height: 0; background: transparent; padding-top: 0; }
@@ -178,7 +178,7 @@
     <div class="ds-topbar sticky top-0 z-30">
         <div class="flex items-center justify-between gap-4 px-4 sm:px-7 lg:px-8 h-[68px] max-w-7xl mx-auto w-full">
             <div class="flex items-center gap-3">
-                <button type="button" id="mobile-menu-button" onclick="toggleSidebar()" aria-controls="sidebar" aria-label="Menü öffnen"
+                <button type="button" id="mobile-menu-button" onclick="toggleSidebar()" aria-controls="sidebar" aria-expanded="false" aria-label="Menü öffnen"
                         class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg" style="border:1px solid #C9D2E0;color:#0E1A2B">
                     <svg id="hamburger-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     <svg id="close-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -209,6 +209,9 @@ function toggleSidebar() {
     overlay.classList.toggle('hidden', isOpen);
     ham?.classList.toggle('hidden', !isOpen);
     close?.classList.toggle('hidden', isOpen);
+    const button = document.getElementById('mobile-menu-button');
+    button?.setAttribute('aria-expanded', String(!isOpen));
+    button?.setAttribute('aria-label', isOpen ? 'Menü öffnen' : 'Menü schließen');
 }
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !document.getElementById('sidebar').classList.contains('-translate-x-full') && window.innerWidth < 1024) toggleSidebar();

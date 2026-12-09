@@ -114,6 +114,8 @@ h1, h2, h3, h4, .font-display {
     cursor: pointer; white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
 }
+/* Lange Beschriftungen auf schmalen Bildschirmen umbrechen statt die Seite zu verbreitern */
+@media (max-width: 640px) { .ds-btn { white-space: normal; text-align: center; text-wrap: balance; } }
 /* Druck-Feedback: leicht kleiner, sofort sichtbar */
 .ds-btn:active:not(:disabled) { transform: scale(0.97); }
 .ds-btn:disabled { opacity: .55; cursor: not-allowed; }
@@ -234,7 +236,7 @@ a.ds-card:active { transform: scale(0.99); }
     transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .ds-form textarea { min-height: 120px; line-height: 1.55; resize: vertical; }
-.ds-auth ::placeholder, .ds-form ::placeholder { color: #6B7A93; opacity: 1; }   /* 4,6:1 */
+.ds-auth ::placeholder, .ds-form ::placeholder { color: #63728A; opacity: 1; }   /* 4,8:1 auf Weiß */
 .ds-form select { appearance: none; padding-right: 40px; cursor: pointer;
     background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23556274'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E") no-repeat right 12px center / 18px; }
 .ds-form [aria-invalid="true"] { border-color: var(--ds-danger) !important; }
