@@ -1243,11 +1243,6 @@ echo ds_hero([
 }
 
 /* ── Scroll indicator ─────────────────────────────────────── */
-.hd-scroll-indicator { animation: hdScrollBounce 2.2s ease-in-out infinite; }
-@keyframes hdScrollBounce {
-    0%,100% { transform: translateX(-50%) translateY(0);   opacity:.4; }
-    50%      { transform: translateX(-50%) translateY(7px); opacity:.85; }
-}
 
 /* ── Typewriter cursor ────────────────────────────────────── */
 @keyframes hdBlink { 0%,100%{opacity:1} 50%{opacity:0} }

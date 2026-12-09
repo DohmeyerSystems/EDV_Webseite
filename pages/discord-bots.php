@@ -137,11 +137,6 @@ echo ds_hero([
 @keyframes dbBlink{0%,100%{opacity:1;}50%{opacity:0;}}
 .db-blob{position:absolute;border-radius:50%;filter:blur(80px);animation:dbBlobFloat 13s ease-in-out infinite alternate;pointer-events:none;}
 @keyframes dbBlobFloat{from{transform:translateY(0) scale(1);}to{transform:translateY(-30px) scale(1.08);}}
-.db-scroll-indicator{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2;}
-.db-scroll-indicator span{display:block;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.6);animation:dbScrollBounce 1.4s ease-in-out infinite;}
-.db-scroll-indicator span:nth-child(2){animation-delay:.2s;}
-.db-scroll-indicator span:nth-child(3){animation-delay:.4s;}
-@keyframes dbScrollBounce{0%,100%{opacity:.3;transform:translateY(0);}50%{opacity:1;transform:translateY(6px);}}
 .db-shine{position:relative;overflow:hidden;}
 .db-shine::after{content:'';position:absolute;top:-50%;left:-75%;width:50%;height:200%;background:linear-gradient(120deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.18) 50%,rgba(255,255,255,0) 100%);transform:skewX(-20deg);transition:left .55s ease;pointer-events:none;}
 .db-shine:hover::after{left:125%;}

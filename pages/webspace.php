@@ -130,11 +130,6 @@ echo ds_hero([
 @keyframes wsBlink{0%,100%{opacity:1;}50%{opacity:0;}}
 .ws-blob{position:absolute;border-radius:50%;filter:blur(80px);animation:wsBlobFloat 12s ease-in-out infinite alternate;pointer-events:none;}
 @keyframes wsBlobFloat{from{transform:translateY(0) scale(1);}to{transform:translateY(-28px) scale(1.07);}}
-.ws-scroll-indicator{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2;}
-.ws-scroll-indicator span{display:block;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.6);animation:wsScrollBounce 1.4s ease-in-out infinite;}
-.ws-scroll-indicator span:nth-child(2){animation-delay:.2s;}
-.ws-scroll-indicator span:nth-child(3){animation-delay:.4s;}
-@keyframes wsScrollBounce{0%,100%{opacity:.3;transform:translateY(0);}50%{opacity:1;transform:translateY(6px);}}
 .ws-shine{position:relative;overflow:hidden;}
 .ws-shine::after{content:'';position:absolute;top:-50%;left:-75%;width:50%;height:200%;background:linear-gradient(120deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.18) 50%,rgba(255,255,255,0) 100%);transform:skewX(-20deg);transition:left .55s ease;pointer-events:none;}
 .ws-shine:hover::after{left:125%;}
