@@ -2,47 +2,8 @@
 $pageTitle = 'Webspace Hosting – ' . SITE_NAME;
 $pageDescription = 'Zuverlässiges Webspace Hosting mit Plesk – Starter, Medium oder Business. Jetzt bestellen und sofort loslegen.';
 
-$packages = [
-    [
-        'slug'           => 'starter',
-        'name'           => 'Starter',
-        'price'          => 2.49,
-        'storage_gb'     => 10,
-        'domains'        => 2,
-        'subdomains'     => 25,
-        'databases'      => 1,
-        'email_accounts' => 1,
-        'ftp_users'      => 5,
-        'color'          => 'blue',
-        'popular'        => false,
-    ],
-    [
-        'slug'           => 'medium',
-        'name'           => 'Medium',
-        'price'          => 4.49,
-        'storage_gb'     => 20,
-        'domains'        => 4,
-        'subdomains'     => 50,
-        'databases'      => 5,
-        'email_accounts' => 3,
-        'ftp_users'      => 10,
-        'color'          => 'purple',
-        'popular'        => true,
-    ],
-    [
-        'slug'           => 'business',
-        'name'           => 'Business',
-        'price'          => 8.49,
-        'storage_gb'     => 30,
-        'domains'        => 10,
-        'subdomains'     => -1,
-        'databases'      => 10,
-        'email_accounts' => 10,
-        'ftp_users'      => 25,
-        'color'          => 'orange',
-        'popular'        => false,
-    ],
-];
+require_once __DIR__ . '/../includes/products.php';
+$packages = array_values(WEBSPACE_PACKAGES);
 
 $colorMap = [
     'blue'   => ['gradient' => 'from-blue-600 to-blue-700',   'badge' => 'bg-blue-100 text-blue-700',   'price' => 'text-blue-600',   'border' => 'border-blue-500',   'btn' => 'from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800'],

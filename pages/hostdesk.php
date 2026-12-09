@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../includes/products.php';
+$hostdeskPrice = rtrim(rtrim(number_format(HOSTDESK_MONTHLY_PRICE, 2, ',', '.'), '0'), ',') . ' €';
 $pageTitle = 'HostDesk – Lizenz anfragen';
 $pageDescription = 'HostDesk ist ein modernes Hosting-Panel von Dohmeyer Systems. Jetzt Lizenz anfragen und einen ersten Blick auf das Panel werfen.';
 
@@ -131,7 +133,7 @@ $hdAside = '<div class="relative pt-6 pb-10">'
     . '<span class="ml-3 font-mono text-xs" style="color:#A8B3C5">hostdesk / dashboard</span></div>'
     . '<img src="/assets/img/hostdesk/screenshot-dashboard.png" alt="" loading="eager" class="block w-full h-auto"></div>'
     . '<div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:#0E1A2B;box-shadow:0 16px 40px rgba(0,0,0,.35);">'
-    . '<strong class="font-display text-xl">30 €</strong><span class="text-xs leading-tight" style="color:#556274">pro Monat<br>alles inklusive</span></div>'
+    . '<strong class="font-display text-xl">' . $hostdeskPrice . '</strong><span class="text-xs leading-tight" style="color:#556274">pro Monat<br>alles inklusive</span></div>'
     . '<div class="absolute left-0 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:#16284A;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
     . '<span class="ds-live">BETA</span><span class="text-sm text-white">6+ Integrationen</span></div></div>';
 
@@ -140,7 +142,7 @@ echo ds_hero([
     'title'   => 'Ein Hosting-Panel, <span class="text-gold-300">das Sie wirklich verwenden.</span>',
     'text'    => 'Kein Bloat, kein 8-Tab-Management. Pterodactyl, Proxmox, Plesk, Mollie, Stripe und Kundenportal – alles in einer Oberfläche.',
     'buttons' => [
-        ['label' => 'Lizenz anfragen – 30 €/Monat', 'href' => '#lizenz-anfragen', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
+        ['label' => 'Lizenz anfragen – ' . $hostdeskPrice . '/Monat', 'href' => '#lizenz-anfragen', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],
         ['label' => 'Features entdecken', 'href' => '#features', 'variant' => 'ghost-dark'],
     ],
     'chips' => [
@@ -586,7 +588,7 @@ echo ds_hero([
 
                 <!-- Price -->
                 <div class="flex items-end gap-2 mb-8">
-                    <span class="text-6xl font-extrabold text-white">30€</span>
+                    <span class="text-6xl font-extrabold text-white"><?php echo $hostdeskPrice; ?></span>
                     <div class="mb-2 text-white/60">
                         <div class="text-sm font-medium">/ Monat</div>
                         <div class="text-xs"><?php echo htmlspecialchars(priceTaxNote()); ?></div>
@@ -798,7 +800,7 @@ echo ds_hero([
                 <div class="bg-gradient-to-br from-slate-900 to-blue-950 text-white rounded-2xl p-6">
                     <p class="text-white/50 text-xs uppercase tracking-widest font-semibold mb-2">Ihre Lizenz</p>
                     <div class="flex items-end gap-1 mb-4">
-                        <span class="text-4xl font-extrabold">30€</span>
+                        <span class="text-4xl font-extrabold"><?php echo $hostdeskPrice; ?></span>
                         <span class="text-white/50 mb-1">/Monat</span>
                     </div>
                     <ul class="space-y-2">

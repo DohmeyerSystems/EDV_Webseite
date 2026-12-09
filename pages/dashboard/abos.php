@@ -37,7 +37,6 @@ ob_start();
 
 <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
     <div>
-        <p class="ds-eyebrow mb-1.5">Meine Services</p>
         <h1 class="font-display font-extrabold text-3xl">Service-Abos</h1>
         <p class="text-[15px] mt-1" style="color:#556274">Wartung, Betreuung und Entwicklung im Monatspaket. Monatlich kündbar.</p>
     </div>

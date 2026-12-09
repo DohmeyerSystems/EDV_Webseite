@@ -43,7 +43,7 @@ ob_start();
             <div class="flex flex-col gap-5 min-w-0">
                 <div class="flex flex-wrap items-center gap-3">
                     <?php if ($project['status'] === 'live'): ?><span class="ds-live">LIVE</span><?php endif; ?>
-                    <span class="ds-eyebrow ds-eyebrow--dark"><?php echo htmlspecialchars($project['category']); ?></span>
+                    <span class="text-sm" style="color:#A8B3C5"><?php echo htmlspecialchars($project['category']); ?></span>
                 </div>
                 <h1 class="font-display font-extrabold leading-[1.06] tracking-tight" style="font-size:clamp(34px,4.4vw,56px);">
                     <?php echo htmlspecialchars(ds_project_name($project)); ?>

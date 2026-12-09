@@ -42,7 +42,7 @@ function ds_hero(array $o): string
     }
 
     $text = '<div class="flex flex-col gap-5 min-w-0' . ($center ? ' items-center text-center mx-auto max-w-3xl' : '') . '">'
-        . (!empty($o['eyebrow']) ? '<p class="ds-eyebrow ds-eyebrow--dark">' . $o['eyebrow'] . '</p>' : '')
+        // Kein Label über der Überschrift (eyebrow): Die Überschrift trägt selbst; der Parameter bleibt für ältere Aufrufe
         . '<h1 class="font-display font-extrabold leading-[1.06] tracking-tight" style="font-size:clamp(34px,4.6vw,58px);">' . $o['title'] . '</h1>'
         . (!empty($o['text']) ? '<p class="text-lg leading-relaxed max-w-2xl" style="color:#C9D2E0;">' . $o['text'] . '</p>' : '')
         . ds_buttons($o['buttons'] ?? [], 'mt-1' . ($center ? ' justify-center' : ''))
@@ -56,12 +56,11 @@ function ds_hero(array $o): string
     return '<section class="ds-waves text-white" style="background:#0F1D33;"><div class="ds-container py-16 md:py-20">' . $inner . '</div></section>';
 }
 
-/** Abschnitts-Überschrift */
+/** Abschnitts-Überschrift; $eyebrow wird nicht mehr ausgegeben (kein Label über Überschriften), bleibt für ältere Aufrufe */
 function ds_section_head(string $eyebrow, string $title, string $text = '', bool $center = false, bool $dark = false): string
 {
     $cls = $center ? 'items-center text-center mx-auto' : '';
     return '<div class="flex flex-col gap-2.5 mb-10 max-w-2xl ' . $cls . '">'
-        . ($eyebrow ? '<p class="ds-eyebrow' . ($dark ? ' ds-eyebrow--dark' : '') . '">' . $eyebrow . '</p>' : '')
         . '<h2 class="font-display font-extrabold text-3xl md:text-[40px] leading-tight' . ($dark ? ' text-white' : '') . '">' . $title . '</h2>'
         . ($text ? '<p class="text-base leading-relaxed" style="color:' . ($dark ? '#C9D2E0' : '#556274') . '">' . $text . '</p>' : '')
         . '</div>';

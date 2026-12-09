@@ -8,7 +8,7 @@ return [
     // Navigation
     'nav' => [
         'home' => 'Home',
-        'services' => 'Services',
+        'services' => 'Leistungen',
         'projects' => 'Projekte',
         'dashboard' => 'Dashboard',
         'admin' => 'Admin',
@@ -148,8 +148,8 @@ return [
         'cta_start_project' => 'Projekt anfragen',
         'cta_contact' => 'Direkt schreiben',
 
-        'quick_links' => 'Quick Links',
-        'services' => 'Services',
+        'quick_links' => 'Weiteres',
+        'services' => 'Leistungen',
         'legal' => 'Rechtliches',
 
         'service_web' => 'Webentwicklung',
@@ -167,6 +167,7 @@ return [
         'company_desc' => 'Wir sind ein kleines, spezialisiertes Team aus Deutschland. Kein Konzern, kein Wirrwarr – direkter Draht zum Entwickler und Lösungen, die auch nach dem Launch noch funktionieren.',
         'made_with' => 'Made with',
         'in_location' => 'in Deutschland',
+        'made_in' => 'Entwickelt in Deutschland',
     ],
 
     // Login Page
@@ -290,6 +291,11 @@ return [
         'features_title' => 'Leistungsumfang',
         'price_from' => 'ab',
         'order_now' => 'Projekt anfragen',
+        'block_projects_title' => 'Projekte & Festpreise',
+        'block_projects_text' => 'Unverbindlich anfragen – Sie bekommen ein schriftliches Angebot mit Festpreis oder Stundenaufwand.',
+        'block_packages_title' => 'Monatspakete',
+        'block_packages_text' => 'Direkt buchen, monatlich kündbar. Betreuung, Wartung und Entwicklung zum festen Monatspreis.',
+        'book_package' => 'Paket buchen',
 
         // Process section
         'process_badge' => 'So arbeiten wir',

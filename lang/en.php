@@ -148,7 +148,7 @@ return [
         'cta_start_project' => 'Request a project',
         'cta_contact' => 'Contact Us',
 
-        'quick_links' => 'Quick Links',
+        'quick_links' => 'More',
         'services' => 'Services',
         'legal' => 'Legal',
 
@@ -167,6 +167,7 @@ return [
         'company_desc' => 'Your partner for professional web development, Minecraft Java plugin development and custom IT solutions. Quality, innovation and reliability since :year.',
         'made_with' => 'Made with',
         'in_location' => 'in Germany',
+        'made_in' => 'Built in Germany',
     ],
 
     // Login Page
@@ -290,6 +291,11 @@ return [
         'features_title' => 'Scope of services',
         'price_from' => 'from',
         'order_now' => 'Order now',
+        'block_projects_title' => 'Projects & fixed prices',
+        'block_projects_text' => 'Request without obligation – you get a written quote with a fixed price or hourly estimate.',
+        'block_packages_title' => 'Monthly packages',
+        'block_packages_text' => 'Book directly, cancel monthly. Support, maintenance and development at a fixed monthly price.',
+        'book_package' => 'Book package',
 
         // Process section
         'process_badge' => 'Our Process',

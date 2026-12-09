@@ -2,62 +2,8 @@
 $pageTitle = 'Webspace Reselling – ' . SITE_NAME;
 $pageDescription = 'Werden Sie Webspace-Reseller bei Dohmeyer Systems und bieten Sie Ihren Kunden professionelles Webspace-Hosting unter Ihrer eigenen Marke an.';
 
-$plans = [
-    [
-        'name'      => 'Starter Reseller',
-        'price'     => 19.99,
-        'storage'   => 50,
-        'slots'     => 10,
-        'domains'   => 25,
-        'color'     => 'blue',
-        'popular'   => false,
-        'features'  => [
-            '50 GB SSD Speicher gesamt',
-            'Bis zu 10 Hosting-Accounts',
-            '25 Domains verwaltbar',
-            'Plesk Reseller-Zugang',
-            'Weiterverkauf mit eigenem Branding',
-            'Technischer Support inklusive',
-        ],
-    ],
-    [
-        'name'      => 'Business Reseller',
-        'price'     => 39.99,
-        'storage'   => 150,
-        'slots'     => 30,
-        'domains'   => 100,
-        'color'     => 'purple',
-        'popular'   => true,
-        'features'  => [
-            '150 GB SSD Speicher gesamt',
-            'Bis zu 30 Hosting-Accounts',
-            '100 Domains verwaltbar',
-            'Plesk Reseller-Zugang',
-            'White-Label Branding',
-            'Prioritäts-Support',
-            'Eigene Nameserver möglich',
-        ],
-    ],
-    [
-        'name'      => 'Pro Reseller',
-        'price'     => 69.99,
-        'storage'   => 400,
-        'slots'     => -1,
-        'domains'   => -1,
-        'color'     => 'orange',
-        'popular'   => false,
-        'features'  => [
-            '400 GB SSD Speicher gesamt',
-            'Unbegrenzte Hosting-Accounts',
-            'Unbegrenzte Domains',
-            'Plesk Reseller-Zugang (voll)',
-            'Vollständiges White-Label',
-            'Dedizierter Ansprechpartner',
-            'Eigene Nameserver inklusive',
-            'WHMCS-Integration möglich',
-        ],
-    ],
-];
+require_once __DIR__ . '/../../includes/products.php';
+$plans = RESELLING_PLANS;
 
 $colorMap = [
     'blue'   => ['gradient' => 'from-blue-600 to-blue-700',   'price' => 'text-blue-600',   'border' => 'border-blue-500',   'btn' => 'from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800',   'badge' => 'bg-blue-100 text-blue-700'],

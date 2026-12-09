@@ -47,50 +47,29 @@
                 </a>
 
                 <div class="hidden lg:flex items-center gap-0.5">
-                    <a href="/" class="ds-nav-link"<?php echo $dsCurrent(['', 'home']); ?>><?php echo t('nav.home'); ?></a>
-
-                    <!-- Services Dropdown -->
+                    <!-- Leistungen -->
                     <div class="relative" id="servicesDropdown">
                         <button type="button" onclick="toggleServicesDropdown()" aria-haspopup="true" aria-expanded="false" aria-controls="servicesMenu"
-                                class="ds-nav-link"<?php echo $dsCurrent(['services', 'discord-bots', 'webspace', 'order']); ?>>
+                                class="ds-nav-link"<?php echo $dsCurrent(['services', 'discord-bots', 'webspace', 'reselling', 'order', 'service-abo']); ?>>
                             <?php echo t('nav.services'); ?>
                             <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" id="servicesChevron" aria-hidden="true"></i>
                         </button>
-                        <div id="servicesMenu" class="ds-menu hidden absolute left-0 mt-2 w-64 py-2 z-50">
-                            <a href="/services" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">
-                                <i class="fas fa-th-large w-4 text-gold-400" aria-hidden="true"></i>Alle Services
+                        <div id="servicesMenu" class="ds-menu hidden absolute left-0 mt-2 w-72 py-2 z-50">
+                            <a href="/services#projekte" class="flex flex-col px-4 py-2.5 text-sm transition-colors">
+                                <span class="font-semibold text-white">Entwicklung &amp; Beratung</span><span class="text-xs" style="color:#A8B3C5">Websites, Software, Plugins, Audits</span>
+                            </a>
+                            <a href="/services#monatspakete" class="flex flex-col px-4 py-2.5 text-sm transition-colors">
+                                <span class="font-semibold text-white">Monatspakete</span><span class="text-xs" style="color:#A8B3C5">Wartung, Betreuung, Entwicklung im Abo</span>
                             </a>
                             <div class="border-t my-1" style="border-color:rgba(255,255,255,.08)"></div>
-                            <a href="/discord-bots" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">
-                                <i class="fab fa-discord w-4 text-gold-400" aria-hidden="true"></i>Discord Bot Hosting
-                            </a>
-                            <a href="/webspace" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">
-                                <i class="fas fa-server w-4 text-gold-400" aria-hidden="true"></i>Webspace Hosting
-                            </a>
-                            <div class="border-t my-1" style="border-color:rgba(255,255,255,.08)"></div>
-                            <a href="/order" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">
-                                <i class="fas fa-code w-4 text-gold-400" aria-hidden="true"></i>Individualprojekt
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- Reselling Dropdown -->
-                    <div class="relative" id="resellingDropdown">
-                        <button type="button" onclick="toggleResellingDropdown()" aria-haspopup="true" aria-expanded="false" aria-controls="resellingMenu"
-                                class="ds-nav-link"<?php echo $dsCurrent(['reselling']); ?>>
-                            Reselling
-                            <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" id="resellingChevron" aria-hidden="true"></i>
-                        </button>
-                        <div id="resellingMenu" class="ds-menu hidden absolute left-0 mt-2 w-60 py-2 z-50">
-                            <a href="/reselling/webspace" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">
-                                <i class="fas fa-server w-4 text-gold-400" aria-hidden="true"></i>Webspace Reselling
-                            </a>
+                            <a href="/discord-bots" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">Discord-Bot-Hosting</a>
+                            <a href="/webspace" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">Webspace</a>
+                            <a href="/reselling/webspace" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">Webspace-Reselling</a>
                         </div>
                     </div>
 
                     <a href="/hostdesk" class="ds-nav-link"<?php echo $dsCurrent(['hostdesk']); ?>>HostDesk</a>
                     <a href="/projekte" class="ds-nav-link"<?php echo $dsCurrent(['projekte']); ?>><?php echo t('nav.projects'); ?></a>
-                    <a href="/jobs" class="ds-nav-link"<?php echo $dsCurrent(['jobs']); ?>>Karriere</a>
                 </div>
 
                 <div class="hidden lg:flex items-center gap-2">
@@ -103,9 +82,7 @@
                         </button>
                         <div id="languageMenu" class="ds-menu hidden absolute right-0 mt-2 w-40 py-1 z-50">
                             <?php foreach (getAvailableLanguages() as $lang): ?>
-                                <a href="?lang=<?php echo $lang['code']; ?>" class="block px-4 py-2 text-sm transition-colors">
-                                    <span class="mr-2"><?php echo $lang['flag']; ?></span><?php echo $lang['name']; ?>
-                                </a>
+                                <a href="?lang=<?php echo $lang['code']; ?>" class="block px-4 py-2.5 text-sm transition-colors"<?php echo $lang['code'] === getCurrentLanguage() ? ' aria-current="true"' : ''; ?>><?php echo $lang['name']; ?></a>
                             <?php endforeach; ?>
                         </div>
                     </div>
@@ -147,7 +124,6 @@
                         </div>
                     <?php else: ?>
                         <a href="/login" class="ds-nav-link"><?php echo t('nav.login'); ?></a>
-                        <a href="/register" class="ds-nav-link"><?php echo t('nav.register'); ?></a>
                     <?php endif; ?>
                     <a href="/order" class="ds-btn ds-btn--gold ds-btn--sm ml-1">Projekt anfragen</a>
                 </div>
@@ -165,19 +141,18 @@
         <!-- Mobile menu -->
         <div id="mobileMenu" class="hidden lg:hidden" style="background:#0F1D33;border-top:1px solid rgba(255,255,255,.08);max-height:calc(100vh - 72px);overflow-y:auto;">
             <div class="ds-container py-3 flex flex-col gap-1 text-[15px]" style="color:#DCE3EE">
-                <a href="/" class="block px-3 py-3 rounded-md hover:bg-white/5">Home</a>
-                <a href="/services" class="block px-3 py-3 rounded-md hover:bg-white/5 font-semibold text-white">Services</a>
-                <a href="/discord-bots" class="block pl-7 pr-3 py-2.5 rounded-md hover:bg-white/5 text-sm"><i class="fab fa-discord mr-2 text-gold-400" aria-hidden="true"></i>Discord Bot Hosting</a>
-                <a href="/webspace" class="block pl-7 pr-3 py-2.5 rounded-md hover:bg-white/5 text-sm"><i class="fas fa-server mr-2 text-gold-400" aria-hidden="true"></i>Webspace Hosting</a>
-                <a href="/order" class="block pl-7 pr-3 py-2.5 rounded-md hover:bg-white/5 text-sm"><i class="fas fa-code mr-2 text-gold-400" aria-hidden="true"></i>Individualprojekt</a>
-                <span class="block px-3 py-3 font-semibold text-white">Reselling</span>
-                <a href="/reselling/webspace" class="block pl-7 pr-3 py-2.5 rounded-md hover:bg-white/5 text-sm"><i class="fas fa-server mr-2 text-gold-400" aria-hidden="true"></i>Webspace Reselling</a>
+                <span class="block px-3 pt-3 pb-1 text-sm font-semibold text-white"><?php echo t('nav.services'); ?></span>
+                <a href="/services#projekte" class="block px-3 py-3 rounded-md hover:bg-white/5">Entwicklung &amp; Beratung</a>
+                <a href="/services#monatspakete" class="block px-3 py-3 rounded-md hover:bg-white/5">Monatspakete</a>
+                <a href="/discord-bots" class="block px-3 py-3 rounded-md hover:bg-white/5">Discord-Bot-Hosting</a>
+                <a href="/webspace" class="block px-3 py-3 rounded-md hover:bg-white/5">Webspace</a>
+                <a href="/reselling/webspace" class="block px-3 py-3 rounded-md hover:bg-white/5">Webspace-Reselling</a>
+                <div class="my-1" style="border-top:1px solid rgba(255,255,255,.08)"></div>
                 <a href="/hostdesk" class="block px-3 py-3 rounded-md hover:bg-white/5">HostDesk</a>
-                <a href="/projekte" class="block px-3 py-3 rounded-md hover:bg-white/5">Projekte</a>
-                <a href="/jobs" class="block px-3 py-3 rounded-md hover:bg-white/5">Karriere</a>
+                <a href="/projekte" class="block px-3 py-3 rounded-md hover:bg-white/5"><?php echo t('nav.projects'); ?></a>
                 <div class="flex gap-2 px-3 py-2">
                     <?php foreach (getAvailableLanguages() as $lang): ?>
-                        <a href="?lang=<?php echo $lang['code']; ?>" class="px-3 py-2 rounded-md text-sm" style="border:1px solid rgba(255,255,255,.15)"><?php echo $lang['flag']; ?> <?php echo strtoupper($lang['code']); ?></a>
+                        <a href="?lang=<?php echo $lang['code']; ?>" class="inline-flex items-center min-h-[44px] px-3 rounded-md text-sm" style="border:1px solid rgba(255,255,255,.15)"<?php echo $lang['code'] === getCurrentLanguage() ? ' aria-current="true"' : ''; ?>><?php echo $lang['name']; ?></a>
                     <?php endforeach; ?>
                 </div>
 
@@ -190,10 +165,7 @@
                     <?php endif; ?>
                     <a href="/logout" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5" style="color:#FCA5A5"><i class="fas fa-sign-out-alt w-4" aria-hidden="true"></i> Abmelden</a>
                 <?php else: ?>
-                    <div class="grid grid-cols-2 gap-2">
-                        <a href="/login" class="ds-btn ds-btn--ghost-dark ds-btn--sm">Login</a>
-                        <a href="/register" class="ds-btn ds-btn--ghost-dark ds-btn--sm">Registrieren</a>
-                    </div>
+                    <a href="/login" class="ds-btn ds-btn--ghost-dark ds-btn--sm"><?php echo t('nav.login'); ?></a>
                 <?php endif; ?>
                     <a href="/order" class="ds-btn ds-btn--gold">Projekt anfragen</a>
                 </div>
@@ -235,8 +207,12 @@
         <div class="ds-container pt-16 pb-8">
             <div class="grid gap-10" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));">
                 <div class="flex flex-col gap-4">
-                    <a href="/" class="inline-block" aria-label="Dohmeyer Systems – Startseite">
-                        <img src="/assets/images/brand/ds-logo-full-640.webp" width="150" height="131" alt="Dohmeyer Systems" loading="lazy" style="height:auto">
+                    <a href="/" class="flex items-center gap-3 text-white self-start" aria-label="Dohmeyer Systems – Startseite">
+                        <img src="/assets/images/brand/ds-logo-mark-128.webp" srcset="/assets/images/brand/ds-logo-mark-128.webp 1x, /assets/images/brand/ds-logo-mark-256.webp 2x" width="46" height="46" alt="" loading="lazy">
+                        <span class="flex flex-col leading-none">
+                            <span class="font-display font-extrabold text-[19px] tracking-tight">Dohmeyer</span>
+                            <span class="font-display font-medium text-[15px] mt-[3px]" style="color:#C9D2E0;">Systems</span>
+                        </span>
                     </a>
                     <p class="leading-relaxed max-w-xs"><?php echo t('footer.company_desc', ['year' => date('Y')]); ?></p>
                     <a href="mailto:<?php echo SITE_EMAIL; ?>" class="font-medium" style="color:#E2C487"><?php echo SITE_EMAIL; ?></a>
@@ -244,18 +220,18 @@
 
                 <div class="flex flex-col gap-3">
                     <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1"><?php echo t('footer.services'); ?></h2>
-                    <a href="/services" class="hover:text-white transition-colors"><?php echo t('footer.service_web'); ?></a>
-                    <a href="/services" class="hover:text-white transition-colors"><?php echo t('footer.service_minecraft'); ?></a>
-                    <a href="/services" class="hover:text-white transition-colors"><?php echo t('footer.service_api'); ?></a>
-                    <a href="/services" class="hover:text-white transition-colors"><?php echo t('footer.service_consulting'); ?></a>
-                    <a href="/order" class="hover:text-white transition-colors">Individualprojekt</a>
+                    <a href="/services#projekte" class="hover:text-white transition-colors"><?php echo t('footer.service_web'); ?></a>
+                    <a href="/services#projekte" class="hover:text-white transition-colors"><?php echo t('footer.service_minecraft'); ?></a>
+                    <a href="/services#projekte" class="hover:text-white transition-colors"><?php echo t('footer.service_consulting'); ?></a>
+                    <a href="/services#monatspakete" class="hover:text-white transition-colors">Monatspakete</a>
+                    <a href="/order" class="hover:text-white transition-colors">Projekt anfragen</a>
                 </div>
 
                 <div class="flex flex-col gap-3">
-                    <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1">Produkte</h2>
-                    <a href="/discord-bots" class="hover:text-white transition-colors">Discord Bot Hosting</a>
-                    <a href="/webspace" class="hover:text-white transition-colors">Webspace Hosting</a>
-                    <a href="/reselling/webspace" class="hover:text-white transition-colors">Webspace Reselling</a>
+                    <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1">Hosting &amp; Produkte</h2>
+                    <a href="/discord-bots" class="hover:text-white transition-colors">Discord-Bot-Hosting</a>
+                    <a href="/webspace" class="hover:text-white transition-colors">Webspace</a>
+                    <a href="/reselling/webspace" class="hover:text-white transition-colors">Webspace-Reselling</a>
                     <a href="/hostdesk" class="hover:text-white transition-colors">HostDesk</a>
                     <a href="/status" class="hover:text-white transition-colors">Status</a>
                 </div>
@@ -274,7 +250,7 @@
             </div>
 
             <div class="mt-14 pt-6 flex flex-col md:flex-row justify-between gap-4 text-[13px]" style="border-top:1px solid rgba(255,255,255,.08)">
-                <span><?php echo t('footer.copyright', ['year' => date('Y')]); ?> · <?php echo t('footer.made_with'); ?> ♥ <?php echo t('footer.in_location'); ?></span>
+                <span><?php echo t('footer.copyright', ['year' => date('Y')]); ?> · <?php echo t('footer.made_in'); ?></span>
                 <div class="flex flex-wrap gap-x-5">
                     <a href="/impressum" class="inline-flex items-center min-h-[44px] hover:text-white transition-colors"><?php echo t('footer.legal_imprint'); ?></a>
                     <a href="/datenschutz" class="inline-flex items-center min-h-[44px] hover:text-white transition-colors"><?php echo t('footer.legal_privacy'); ?></a>
@@ -291,7 +267,6 @@
         // Central registry: all nav dropdowns with their menu-id and optional chevron-id
         const NAV_DROPDOWNS = [
             { menu: 'servicesMenu',  chevron: 'servicesChevron',  wrapper: 'servicesDropdown' },
-            { menu: 'resellingMenu', chevron: 'resellingChevron', wrapper: 'resellingDropdown' },
             { menu: 'userMenu',      chevron: null,               wrapper: 'userDropdown' },
             { menu: 'languageMenu',  chevron: null,               wrapper: 'languageDropdown' },
         ];
@@ -321,7 +296,6 @@
         function toggleUserMenu()           { toggleDropdown('userMenu',      null); }
         function toggleLanguageMenu()        { toggleDropdown('languageMenu',   null); }
         function toggleServicesDropdown()    { toggleDropdown('servicesMenu',   'servicesChevron'); }
-        function toggleResellingDropdown()   { toggleDropdown('resellingMenu',  'resellingChevron'); }
 
         function toggleMobileMenu() {
             const menu   = document.getElementById('mobileMenu');

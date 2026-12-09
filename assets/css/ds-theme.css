@@ -44,6 +44,9 @@ h1, h2, h3, h4, .font-display {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     letter-spacing: -0.015em;
 }
+/* Keine einzelnen Wörter in der letzten Zeile; Überschriften gleichmäßig umbrechen */
+h1, h2, h3, h4 { text-wrap: balance; }
+p, li, dd { text-wrap: pretty; }
 
 .font-mono, code, pre { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
@@ -142,7 +145,7 @@ a.ds-card:active { transform: scale(0.99); }
 
 .ds-chip {
     display: inline-flex; align-items: center; gap: .4rem;
-    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    font-size: 13px;
     padding: 6px 10px; border-radius: 6px;
     color: var(--ds-muted-dark); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
 }
@@ -154,6 +157,16 @@ a.ds-card:active { transform: scale(0.99); }
     padding: 4px 8px; border-radius: 999px;
 }
 .ds-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #4ADE80; }
+
+/* Filter-Knopf (an/aus über aria-pressed) */
+.ds-filter {
+    min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    background: #EEF1F6; color: var(--ds-ink); border: 1px solid transparent; cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) { .ds-filter:hover { background: #E3E9F2; } }
+.ds-filter[aria-pressed="true"] { background: var(--ds-navy-800); color: #fff; }
+.ds-filter:active { transform: scale(0.97); }
 
 /* Navigation */
 .ds-nav-link {

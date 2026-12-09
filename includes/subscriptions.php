@@ -17,6 +17,7 @@
  */
 require_once __DIR__ . '/payments.php';
 require_once __DIR__ . '/haben.php';
+require_once __DIR__ . '/products.php';
 
 const SUBSCRIPTION_TYPES = ['discord_bot', 'webspace', 'hostdesk', 'service'];
 
@@ -87,7 +88,7 @@ function subscriptionDescriptor(string $type, int $localId): ?array
     return [
         'row'         => $row,
         'user_id'     => $row['user_id'] ?: null,
-        'amount'      => (float) ($row['amount'] ?: 30.00),
+        'amount'      => (float) ($row['amount'] ?: HOSTDESK_MONTHLY_PRICE),
         'name'        => 'HostDesk Lizenz (monatlich) – ' . $row['domain'],
         'description' => 'HostDesk Hosting-Panel Lizenz – Dohmeyer Systems',
         'success_url' => stripeReturnUrl('/hostdesk', ['payment' => 'success', 'sub' => $localId]),

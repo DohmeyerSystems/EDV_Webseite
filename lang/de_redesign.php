@@ -8,8 +8,7 @@ return [
         'eyebrow'          => 'Webentwicklung · Minecraft · Hosting · IT-Service',
         'hero_title'       => 'Wir bauen Software, <span class="text-gold-300">die funktioniert.</span>',
         'hero_subtitle'    => 'Kleines Team, direkter Kontakt zum Entwickler – vom ersten Code bis zum Go-Live. Für Unternehmen, Communitys und Privatkunden. Ohne Agenturstrukturen, ohne Outsourcing.',
-        'hero_card_response' => 'Antwort in &lt; 24 h',
-        'hero_card_response_sub' => 'garantiert',
+        'hero_note'        => 'Kostenlos und unverbindlich – Sie bekommen ein schriftliches Angebot.',
         'hero_code_comment' => '// sauber, dokumentiert, getestet',
 
         'trust_1_title' => 'Direkt zum Entwickler',
@@ -47,9 +46,9 @@ return [
         'priv_text'  => 'Unkompliziert, verständlich und fair bepreist – mit festen Paketen.',
         'priv_1' => 'Minecraft-Plugins &amp; Discord-Bots',
         'priv_2' => 'Discord-Bot- &amp; Webspace-Hosting',
-        'priv_3' => 'PC-Zusammenbau &amp; Reparatur',
-        'priv_4' => 'Datensicherung &amp; Backup-Beratung',
-        'priv_cta' => 'Privat-Services ansehen',
+        'priv_3' => 'Server-Setup &amp; Managed Minecraft',
+        'priv_4' => 'Website-Wartung im Monatspaket',
+        'priv_cta' => 'Monatspakete ansehen',
 
         'products_eyebrow' => 'Hosting &amp; Produkte',
         'products_title'   => 'Läuft auf unserer Infrastruktur.',

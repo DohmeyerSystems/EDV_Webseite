@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/products.php';
 requireAuth();
 requireRole('admin');
 
@@ -147,7 +148,7 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         // ── Create subscription record ────────────────────────────────────────
         $pdo->prepare("INSERT INTO hostdesk_subscriptions
             (request_id, user_id, email, name, company, domain, street, zip, city, country, amount, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 30.00, 'pending_payment')")
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, " . HOSTDESK_MONTHLY_PRICE . ", 'pending_payment')")
             ->execute([$id, $useCustomer ? $userId : null,
                        $invEmail, $invName, $invCompany ?: null, $hdReq['domain'],
                        $invStreet ?: null, $invZip ?: null, $invCity ?: null, $invCountry ?: 'DE']);

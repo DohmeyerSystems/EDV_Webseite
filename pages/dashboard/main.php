@@ -169,7 +169,7 @@ $badgeStyle = function (string $st): string {
 <section class="ds-waves rounded-2xl text-white p-6 md:p-8 mb-6" style="background:#0F1D33">
     <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-5">
         <div>
-            <p class="ds-eyebrow ds-eyebrow--dark mb-2"><?= $dateDe ?></p>
+            <p class="text-sm mb-2" style="color:#A8B3C5"><?= $dateDe ?></p>
             <h1 class="font-display font-extrabold text-3xl md:text-4xl leading-tight"><?= $greeting ?>, <span style="color:#E2C487"><?= $firstName ?></span>.</h1>
             <p class="mt-2 text-[15px]" style="color:#C9D2E0">Hier sehen Sie Ihre Leistungen, Aufträge und Rechnungen auf einen Blick.</p>
         </div>

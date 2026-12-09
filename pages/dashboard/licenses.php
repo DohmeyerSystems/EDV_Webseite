@@ -33,7 +33,6 @@ ob_start();
 <!-- Kopf -->
 <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
     <div>
-        <p class="ds-eyebrow mb-1.5">Meine Services</p>
         <h1 class="font-display font-extrabold text-3xl">Lizenzen</h1>
         <p class="text-[15px] mt-1" style="color:#556274">Ihre Lizenzschlüssel, deren Bindung an Domain und IP und die Laufzeit.</p>
     </div>
