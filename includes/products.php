@@ -4,6 +4,9 @@
  * Vorher standen die Webspace-Pakete doppelt (Produktseite und Bestellung) und die Startseite hatte eigene Zahlen.
  */
 
+/** Webspace-Reselling läuft auf einer eigenen Seite; alle Links (Menü, Footer, Startseite) zeigen dorthin */
+const RESELLER_SITE_URL = 'https://dohmeyer-reseller.de';
+
 /** Webspace-Pakete, Schlüssel = slug; plesk_plan ist der Serviceplan in Plesk */
 const WEBSPACE_PACKAGES = [
     'starter' => [

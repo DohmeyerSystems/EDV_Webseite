@@ -184,7 +184,7 @@ ob_start();
             $products = [
                 ['/discord-bots', 'Discord Bot Hosting', 'home.prod_discord_text', $discordFrom, true, ''],
                 ['/webspace', 'Webspace', 'home.prod_webspace_text', productCheapest(WEBSPACE_PACKAGES), true, ''],
-                ['/reselling/webspace', 'Webspace Reselling', 'home.prod_reselling_text', productCheapest(RESELLING_PLANS), true, ''],
+                [RESELLER_SITE_URL, 'Webspace Reselling', 'home.prod_reselling_text', productCheapest(RESELLING_PLANS), true, ''],
                 ['/hostdesk', 'HostDesk', 'home.prod_hostdesk_text', HOSTDESK_MONTHLY_PRICE, false, 'Beta'],
             ];
             foreach ($products as [$href, $name, $text, $price, $from, $badge]): ?>

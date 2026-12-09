@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/../includes/products.php'; // RESELLER_SITE_URL für Menü und Footer ?>
 <!DOCTYPE html>
 <html lang="<?php echo htmlspecialchars(getCurrentLanguage()); ?>">
 <head>
@@ -64,7 +65,7 @@
                             <div class="border-t my-1" style="border-color:rgba(255,255,255,.08)"></div>
                             <a href="/discord-bots" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">Discord-Bot-Hosting</a>
                             <a href="/webspace" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">Webspace</a>
-                            <a href="/reselling/webspace" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">Webspace-Reselling</a>
+                            <a href="<?php echo RESELLER_SITE_URL; ?>" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">Webspace-Reselling</a>
                         </div>
                     </div>
 
@@ -146,7 +147,7 @@
                 <a href="/services#monatspakete" class="block px-3 py-3 rounded-md hover:bg-white/5">Monatspakete</a>
                 <a href="/discord-bots" class="block px-3 py-3 rounded-md hover:bg-white/5">Discord-Bot-Hosting</a>
                 <a href="/webspace" class="block px-3 py-3 rounded-md hover:bg-white/5">Webspace</a>
-                <a href="/reselling/webspace" class="block px-3 py-3 rounded-md hover:bg-white/5">Webspace-Reselling</a>
+                <a href="<?php echo RESELLER_SITE_URL; ?>" class="block px-3 py-3 rounded-md hover:bg-white/5">Webspace-Reselling</a>
                 <div class="my-1" style="border-top:1px solid rgba(255,255,255,.08)"></div>
                 <a href="/hostdesk" class="block px-3 py-3 rounded-md hover:bg-white/5">HostDesk</a>
                 <a href="/projekte" class="block px-3 py-3 rounded-md hover:bg-white/5"><?php echo t('nav.projects'); ?></a>
@@ -231,7 +232,7 @@
                     <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1">Hosting &amp; Produkte</h2>
                     <a href="/discord-bots" class="hover:text-white transition-colors">Discord-Bot-Hosting</a>
                     <a href="/webspace" class="hover:text-white transition-colors">Webspace</a>
-                    <a href="/reselling/webspace" class="hover:text-white transition-colors">Webspace-Reselling</a>
+                    <a href="<?php echo RESELLER_SITE_URL; ?>" class="hover:text-white transition-colors">Webspace-Reselling</a>
                     <a href="/hostdesk" class="hover:text-white transition-colors">HostDesk</a>
                     <a href="/status" class="hover:text-white transition-colors">Status</a>
                 </div>
