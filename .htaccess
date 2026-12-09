@@ -1,5 +1,30 @@
-
 RewriteEngine On
+
+# ── Nicht für das Web ─────────────────────────────────────────────────────────
+# Apache liefert vorhandene Dateien sonst direkt aus (siehe "Handle all other routes" unten),
+# also auch Zugangsdaten, Datenbank-Dumps, Uploads ohne Berechtigungsprüfung und Skripte.
+# Diese Regeln stehen vor allen anderen und antworten mit 403.
+
+# Versteckte Dateien und Verzeichnisse (.env, .env.php, .git, .impeccable …), außer .well-known (Let's Encrypt)
+RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
+# Verzeichnisse, die nur PHP selbst liest oder die nur auf der Kommandozeile laufen.
+# uploads/: Dateien gehen über api/download-file.php und api/download-attachment.php (mit Prüfung).
+# pages/, includes/, templates/, lang/: werden nur über index.php eingebunden.
+RewriteRule ^(config|database|scripts|tests|tools|node_modules|uploads|cache|includes|templates|lang|pages|client|attached_assets)(/|$) - [F,L]
+
+# Cron-Jobs ohne Secret-Prüfung: nur per "php cron/…" auf dem Server.
+# Die übrigen Cron-Skripte prüfen CRON_SECRET und bleiben per URL erreichbar.
+RewriteRule ^cron/(license-subscription-billing|process-plan-downgrades)\.php$ - [F,L]
+
+# Debug- und Testskripte im Wurzelverzeichnis, Build-Dateien
+RewriteRule ^(debug|test)[-_][^/]*\.php$ - [F,L]
+RewriteRule ^(package(-lock)?\.json|README\.md)$ - [F,L]
+
+# Dateitypen, die nie ausgeliefert werden sollen, egal wo sie liegen
+RewriteRule \.(sql|log|pem|key|bak|old|orig|swp|sh|zip|rar|lock)$ - [F,L]
+
+# ── Routing ───────────────────────────────────────────────────────────────────
 
 # Allow direct access to PHP files in api/ directory
 RewriteCond %{REQUEST_URI} ^/api/.*\.php$
