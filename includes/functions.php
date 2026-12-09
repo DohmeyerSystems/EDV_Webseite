@@ -529,11 +529,25 @@ function includeTemplate($template, $variables = []) {
 }
 
 function getPageTitle($page = '') {
-    $title = SITE_NAME;
-    if ($page) {
-        $title = $page . ' - ' . $title;
+    return formatPageTitle($page);
+}
+
+/**
+ * Seitentitel nach einem Muster: „Seite – Bereich – Dohmeyer Systems“.
+ * Seiten geben ihren Titel mit Bindestrich oder Halbgeviertstrich, mit oder ohne
+ * Firmennamen an; hier wird das vereinheitlicht und für <title> maskiert.
+ */
+function formatPageTitle(?string $title): string
+{
+    $title = trim((string) $title);
+    if (str_starts_with($title, SITE_NAME)) {
+        $full = $title;
+    } else {
+        $title = preg_replace('/\s*[-–|]\s*' . preg_quote(SITE_NAME, '/') . '\s*$/u', '', $title);
+        $title = preg_replace('/\s+[-|]\s+/u', ' – ', $title);
+        $full = $title === '' ? SITE_NAME : $title . ' – ' . SITE_NAME;
     }
-    return $title;
+    return htmlspecialchars($full, ENT_QUOTES, 'UTF-8', false);
 }
 
 // Service functions
@@ -771,6 +785,35 @@ function profileReturnPath($path): ?string
 {
     $path = (string) $path;
     return preg_match('~^/(dashboard/orders(\?angebot=\d+)?|service-abo\?service=\d+)$~', $path) ? $path : null;
+}
+
+/**
+ * Ziel nach dem Login aus ?redirect=…: nur ein Pfad auf dieser Website, sonst null (kein offener Redirect).
+ */
+function loginRedirectPath($path): ?string
+{
+    $path = (string) $path;
+    if (!preg_match('#^/(?!/)[A-Za-z0-9._/?=&%-]*$#', $path)) return null;   // kein //host, kein Backslash
+    return preg_match('~^/(login|logout|register)\b~', $path) ? null : $path;
+}
+
+/**
+ * Ein Satz über dem Login-Formular, warum die Anmeldung gerade nötig ist.
+ */
+function loginContextText(?string $path): ?string
+{
+    if ($path === null) return null;
+    $map = [
+        '~^/service-abo~'                               => 'Melden Sie sich an, um das Monatspaket zu buchen.',
+        '~^/(accept-quote|dashboard/orders)~'           => 'Melden Sie sich an, um Ihr Angebot anzusehen und anzunehmen.',
+        '~^/(checkout|payment/invoice|dashboard/invoices)~' => 'Melden Sie sich an, um Ihre Rechnung zu bezahlen.',
+        '~^/(domains|domain-checkout)~'                 => 'Melden Sie sich an, um die Domain zu bestellen.',
+        '~^/dashboard/(webspaces|discord-bots)/order~'  => 'Melden Sie sich an, um die Bestellung fortzusetzen.',
+    ];
+    foreach ($map as $re => $text) {
+        if (preg_match($re, $path)) return $text;
+    }
+    return 'Nach der Anmeldung geht es dort weiter, wo Sie waren.';
 }
 
 /**

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $pageTitle ?? 'Projekt Manager – Dohmeyer Systems'; ?></title>
+    <title><?php echo formatPageTitle($pageTitle ?? 'Projekt-Manager'); ?></title>
     <meta name="description" content="<?php echo $pageDescription ?? 'Projekt Manager Dashboard.'; ?>">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>

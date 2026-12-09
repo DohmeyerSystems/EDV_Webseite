@@ -42,17 +42,17 @@ ob_start();
 ?>
 
 <!-- Hero -->
-<section class="ds-waves text-white" style="background:#0F1D33;">
+<section class="ds-waves text-white" style="background:var(--ds-navy-800);">
     <div class="ds-container py-16 md:py-24">
         <div class="grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-16 items-center">
             <div class="flex flex-col gap-6 min-w-0" data-reveal>
                 <h1 class="font-display font-extrabold leading-[1.04] tracking-tight" style="font-size:clamp(34px,5.4vw,68px);">
                     <?php echo t('home.hero_title'); ?>
                 </h1>
-                <p class="text-lg md:text-xl leading-relaxed max-w-xl" style="color:#C9D2E0;"><?php echo t('home.hero_subtitle'); ?></p>
+                <p class="text-lg md:text-xl leading-relaxed max-w-xl" style="color:var(--ds-line-light);"><?php echo t('home.hero_subtitle'); ?></p>
                 <div class="flex flex-wrap gap-3 mt-1">
                     <?php if (isLoggedIn()): ?>
-                        <a href="/dashboard" class="ds-btn ds-btn--gold"><?php echo t('landing.hero_cta_dashboard'); ?> <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a>
+                        <a href="/dashboard" class="ds-btn ds-btn--light"><?php echo t('landing.hero_cta_dashboard'); ?> <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a>
                         <a href="/services" class="ds-btn ds-btn--ghost-dark"><?php echo t('landing.hero_cta_services'); ?></a>
                     <?php else: ?>
                         <a href="/order" class="ds-btn ds-btn--gold"><?php echo t('landing.hero_cta_start_project'); ?> <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a>
@@ -60,42 +60,42 @@ ob_start();
                     <?php endif; ?>
                 </div>
                 <?php if (!isLoggedIn()): ?>
-                    <p class="text-sm" style="color:#A8B3C5"><i class="fas fa-check mr-1.5" style="color:#E2C487" aria-hidden="true"></i><?php echo t('home.hero_note'); ?></p>
+                    <p class="text-sm" style="color:var(--ds-muted-dark)"><i class="fas fa-check mr-1.5" style="color:var(--ds-gold-light)" aria-hidden="true"></i><?php echo t('home.hero_note'); ?></p>
                 <?php endif; ?>
             </div>
 
             <!-- Hero-Visual: echtes Projekt im Browserrahmen, sonst das Code-Fenster -->
             <?php if ($heroProject && $heroImage): ?>
             <a href="/projekt/<?php echo htmlspecialchars($heroProject['slug']); ?>" class="ds-hero-shot relative hidden sm:block pb-10 min-w-0" data-reveal data-reveal-delay="0.1">
-                <span class="block rounded-[14px] overflow-hidden" style="background:#0A1424;border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">
+                <span class="block rounded-[14px] overflow-hidden" style="background:var(--ds-navy-900);border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">
                     <span class="flex items-center gap-2 px-4 py-2.5" style="border-bottom:1px solid rgba(255,255,255,.08);">
-                        <span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>
-                        <span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>
-                        <span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>
-                        <?php if ($heroHost): ?><span class="ml-3 text-xs px-3 py-1 rounded-md" style="background:rgba(255,255,255,.06);color:#A8B3C5"><?php echo htmlspecialchars($heroHost); ?></span><?php endif; ?>
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>
+                        <?php if ($heroHost): ?><span class="ml-3 text-xs px-3 py-1 rounded-md" style="background:rgba(255,255,255,.06);color:var(--ds-muted-dark)"><?php echo htmlspecialchars($heroHost); ?></span><?php endif; ?>
                     </span>
                     <img src="<?php echo htmlspecialchars($heroImage); ?>" alt="<?php echo htmlspecialchars(sprintf(t('home.hero_shot_alt'), $heroProject['client'] ?: $heroProject['title'])); ?>"
                          width="1568" height="772" class="block w-full h-auto" fetchpriority="high">
                 </span>
-                <span class="absolute left-0 sm:-left-4 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:#16284A;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">
+                <span class="absolute left-0 sm:-left-4 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:var(--ds-navy-700);border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">
                     <?php if (($heroProject['status'] ?? '') === 'live'): ?><span class="ds-live">LIVE</span><?php endif; ?>
                     <span class="flex flex-col leading-tight">
                         <strong class="text-sm text-white"><?php echo htmlspecialchars($heroProject['client'] ?: $heroProject['title']); ?></strong>
-                        <span class="text-xs" style="color:#A8B3C5"><?php echo t('home.hero_shot_caption'); ?></span>
+                        <span class="text-xs" style="color:var(--ds-muted-dark)"><?php echo t('home.hero_shot_caption'); ?></span>
                     </span>
-                    <i class="fas fa-arrow-right text-xs ml-1" style="color:#E2C487" aria-hidden="true"></i>
+                    <i class="fas fa-arrow-right text-xs ml-1" style="color:var(--ds-gold-light)" aria-hidden="true"></i>
                 </span>
             </a>
             <?php else: ?>
             <div class="relative hidden sm:block pb-10 min-w-0" data-reveal data-reveal-delay="0.1" aria-hidden="true">
-                <div class="rounded-[14px] overflow-hidden" style="background:#0A1424;border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">
+                <div class="rounded-[14px] overflow-hidden" style="background:var(--ds-navy-900);border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">
                     <div class="flex items-center gap-2 px-4 py-3" style="border-bottom:1px solid rgba(255,255,255,.08);">
-                        <span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>
-                        <span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>
-                        <span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>
-                        <span class="ml-3 font-mono text-xs" style="color:#A8B3C5">ProfileListener.java</span>
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>
+                        <span class="ml-3 font-mono text-xs" style="color:var(--ds-muted-dark)">ProfileListener.java</span>
                     </div>
-<pre class="m-0 px-6 pt-5 pb-7 font-mono text-[13px] md:text-sm leading-7 overflow-hidden" style="color:#DCE3EE"><span style="color:#E2C487">@EventHandler</span>
+<pre class="m-0 px-6 pt-5 pb-7 font-mono text-[13px] md:text-sm leading-7 overflow-hidden" style="color:var(--ds-nav-text)"><span style="color:var(--ds-gold-light)">@EventHandler</span>
 <span style="color:#8FB4F0">public void</span> onJoin(PlayerJoinEvent event) {
     profiles.load(event.getPlayer())
         .thenAccept(<span style="color:#8FB4F0">this</span>::greet)
@@ -111,7 +111,7 @@ ob_start();
 </section>
 
 <!-- Versprechen -->
-<section aria-label="Versprechen" class="text-white" style="background:#0A1424;border-top:1px solid rgba(255,255,255,.06);">
+<section aria-label="Versprechen" class="text-white" style="background:var(--ds-navy-900);border-top:1px solid rgba(255,255,255,.06);">
     <div class="ds-container py-7 grid gap-6" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));">
         <?php
         $trust = [
@@ -122,10 +122,10 @@ ob_start();
         ];
         foreach ($trust as [$icon, $title, $text]): ?>
             <div class="flex gap-4 items-start">
-                <i class="fas <?php echo $icon; ?> text-xl mt-1" style="color:#E2C487" aria-hidden="true"></i>
+                <i class="fas <?php echo $icon; ?> text-xl mt-1" style="color:var(--ds-gold-light)" aria-hidden="true"></i>
                 <div>
                     <strong class="block text-[15px]"><?php echo t($title); ?></strong>
-                    <span class="text-[13px]" style="color:#A8B3C5"><?php echo t($text); ?></span>
+                    <span class="text-[13px]" style="color:var(--ds-muted-dark)"><?php echo t($text); ?></span>
                 </div>
             </div>
         <?php endforeach; ?>
@@ -139,7 +139,7 @@ ob_start();
             <div class="flex flex-col gap-2.5">
                 <h2 class="font-display font-extrabold text-3xl md:text-[42px] leading-tight"><?php echo t('home.services_title'); ?></h2>
             </div>
-            <a href="/services" class="inline-flex items-center gap-2 font-semibold py-3" style="color:#0E1A2B"><?php echo t('home.services_all'); ?> <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a>
+            <a href="/services" class="inline-flex items-center gap-2 font-semibold py-3" style="color:var(--ds-ink)"><?php echo t('home.services_all'); ?> <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a>
         </div>
 
         <div class="grid gap-5" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));">
@@ -147,13 +147,13 @@ ob_start();
                 $features = !empty($service['features']) ? (json_decode($service['features'], true) ?: []) : [];
             ?>
                 <a href="<?php echo serviceOrderUrl($service); ?>" class="ds-card flex flex-col gap-3 p-7" data-reveal data-reveal-delay="<?php echo min($i, 5) * 0.05; ?>">
-                    <span class="text-sm" style="color:#556274"><?php echo htmlspecialchars(serviceCategoryLabel($service['category'])); ?></span>
+                    <span class="text-sm" style="color:var(--ds-muted)"><?php echo htmlspecialchars(serviceCategoryLabel($service['category'])); ?></span>
                     <strong class="font-display text-xl"><?php echo htmlspecialchars($service['name']); ?></strong>
-                    <span class="text-[15px] leading-relaxed" style="color:#556274"><?php echo htmlspecialchars($service['description']); ?></span>
+                    <span class="text-[15px] leading-relaxed" style="color:var(--ds-muted)"><?php echo htmlspecialchars($service['description']); ?></span>
                     <?php if ($features): ?>
                         <ul class="flex flex-wrap gap-1.5 mt-1">
                             <?php foreach (array_slice($features, 0, 3) as $f): ?>
-                                <li class="text-xs px-2 py-1 rounded-md" style="background:#F2F5FA;color:#3A4A63;"><?php echo htmlspecialchars($f); ?></li>
+                                <li class="text-xs px-2 py-1 rounded-md" style="background:var(--ds-info-bg);color:var(--ds-ink-soft);"><?php echo htmlspecialchars($f); ?></li>
                             <?php endforeach; ?>
                         </ul>
                     <?php endif; ?>
@@ -173,7 +173,7 @@ ob_start();
     <div class="ds-container grid lg:grid-cols-[1fr_2fr] gap-7 items-stretch">
         <div class="flex flex-col justify-center gap-4 min-w-0">
             <h2 class="font-display font-extrabold text-3xl md:text-[40px] leading-tight"><?php echo t('home.audience_title'); ?></h2>
-            <p class="text-base leading-relaxed" style="color:#556274"><?php echo t('home.audience_text'); ?></p>
+            <p class="text-base leading-relaxed" style="color:var(--ds-muted)"><?php echo t('home.audience_text'); ?></p>
         </div>
         <div class="grid gap-5 min-w-0" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));">
             <?php
@@ -185,10 +185,10 @@ ob_start();
                 <div class="ds-card overflow-hidden flex flex-col" data-reveal>
                     <div class="p-7 flex flex-col gap-3 flex-1">
                         <strong class="font-display text-[21px]"><?php echo t("home.{$key}_title"); ?></strong>
-                        <span class="text-[15px] leading-relaxed" style="color:#556274"><?php echo t("home.{$key}_text"); ?></span>
+                        <span class="text-[15px] leading-relaxed" style="color:var(--ds-muted)"><?php echo t("home.{$key}_text"); ?></span>
                         <ul class="flex flex-col gap-2 text-sm my-1">
                             <?php for ($n = 1; $n <= 4; $n++): ?>
-                                <li class="flex gap-2.5 items-center"><i class="fas fa-check text-xs" aria-hidden="true"></i><?php echo t("home.{$key}_{$n}"); ?></li>
+                                <li class="flex gap-2.5 items-center"><i class="fas fa-check text-xs ds-check" aria-hidden="true"></i><?php echo t("home.{$key}_{$n}"); ?></li>
                             <?php endfor; ?>
                         </ul>
                         <a href="<?php echo $href; ?>" class="ds-btn ds-btn--sm <?php echo $btn; ?> self-start mt-auto"><?php echo t("home.{$key}_cta"); ?> <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
@@ -200,11 +200,11 @@ ob_start();
 </section>
 
 <!-- Hosting & Produkte -->
-<section class="bg-white py-16 md:py-24" style="border-top:1px solid #E1E6EE;border-bottom:1px solid #E1E6EE;">
+<section class="bg-white py-16 md:py-24" style="border-top:1px solid var(--ds-border);border-bottom:1px solid var(--ds-border);">
     <div class="ds-container">
         <div class="flex flex-col gap-2.5 mb-9 max-w-2xl">
             <h2 class="font-display font-extrabold text-3xl md:text-[42px] leading-tight"><?php echo t('home.products_title'); ?></h2>
-            <p class="text-base leading-relaxed" style="color:#556274"><?php echo t('home.products_text'); ?></p>
+            <p class="text-base leading-relaxed" style="color:var(--ds-muted)"><?php echo t('home.products_text'); ?></p>
         </div>
         <div class="grid gap-5" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));">
             <?php
@@ -215,19 +215,20 @@ ob_start();
                 ['/hostdesk', 'HostDesk', 'home.prod_hostdesk_text', HOSTDESK_MONTHLY_PRICE, false, 'Beta'],
             ];
             foreach ($products as [$href, $name, $text, $price, $from, $badge]): ?>
-                <a href="<?php echo $href; ?>" class="ds-card flex flex-col gap-2.5 p-6" style="background:#F8FAFC;">
+                <a href="<?php echo $href; ?>" class="ds-card flex flex-col gap-2.5 p-6" style="background:var(--ds-surface-alt);">
                     <strong class="font-display text-xl flex items-center gap-2"><?php echo $name; ?>
-                        <?php if ($badge): ?><span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background:#F4ECDC;color:#6B5222"><?php echo $badge; ?></span><?php endif; ?></strong>
-                    <span class="text-sm leading-relaxed" style="color:#556274"><?php echo t($text); ?></span>
+                        <?php if ($badge): ?><span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background:var(--ds-gold-tint);color:var(--ds-gold-ink)"><?php echo $badge; ?></span><?php endif; ?>
+                        <?php if (str_starts_with($href, 'http')): ?><i class="fas fa-arrow-up-right-from-square text-xs" style="color:var(--ds-muted)" aria-hidden="true"></i><span class="sr-only">(eigene Website: <?php echo htmlspecialchars(parse_url($href, PHP_URL_HOST)); ?>)</span><?php endif; ?></strong>
+                    <span class="text-sm leading-relaxed" style="color:var(--ds-muted)"><?php echo t($text); ?></span>
                     <span class="mt-auto pt-3">
-                        <?php if ($from): ?><span class="text-[13px]" style="color:#556274"><?php echo t('landing.price_from'); ?> </span><?php endif; ?>
+                        <?php if ($from): ?><span class="text-[13px]" style="color:var(--ds-muted)"><?php echo t('landing.price_from'); ?> </span><?php endif; ?>
                         <strong class="font-display text-2xl"><?php echo $fmt($price); ?></strong>
-                        <span class="text-[13px]" style="color:#556274"> <?php echo t('home.per_month'); ?></span>
+                        <span class="text-[13px]" style="color:var(--ds-muted)"> <?php echo t('home.per_month'); ?></span>
                     </span>
                 </a>
             <?php endforeach; ?>
         </div>
-        <p class="text-sm mt-5" style="color:#556274"><?php echo htmlspecialchars(priceTaxNote(false)); ?> Monatlich kündbar.</p>
+        <p class="text-sm mt-5" style="color:var(--ds-muted)"><?php echo htmlspecialchars(priceTaxNote(false)); ?> Monatlich kündbar.</p>
     </div>
 </section>
 
@@ -244,14 +245,14 @@ ob_start();
             <div class="flex flex-col gap-5 min-w-0">
                 <div class="flex flex-col gap-2">
                     <h2 id="person-title" class="font-display font-extrabold text-3xl md:text-[42px] leading-tight"><?php echo t('home.person_title'); ?></h2>
-                    <p class="text-[15px] font-semibold" style="color:#3A4A63"><?php echo t('home.person_role'); ?></p>
+                    <p class="text-[15px] font-semibold" style="color:var(--ds-ink-soft)"><?php echo t('home.person_role'); ?></p>
                 </div>
-                <p class="text-lg leading-relaxed max-w-2xl" style="color:#3A4A63"><?php echo t('home.why_text'); ?></p>
+                <p class="text-lg leading-relaxed max-w-2xl" style="color:var(--ds-ink-soft)"><?php echo t('home.why_text'); ?></p>
                 <ul class="grid gap-x-10 gap-y-6 md:grid-cols-3 mt-2">
                     <?php foreach ([3, 4, 6] as $n): // die drei, die nicht schon in der Leiste unter dem Hero stehen ?>
-                        <li class="flex flex-col gap-1.5 pt-4" style="border-top:2px solid #D6B370">
+                        <li class="flex flex-col gap-1.5 pt-4" style="border-top:2px solid var(--ds-gold)">
                             <strong class="text-[17px]"><?php echo t("landing.why_feature_{$n}_title"); ?></strong>
-                            <span class="text-[15px] leading-relaxed" style="color:#556274"><?php echo t("landing.why_feature_{$n}_desc"); ?></span>
+                            <span class="text-[15px] leading-relaxed" style="color:var(--ds-muted)"><?php echo t("landing.why_feature_{$n}_desc"); ?></span>
                         </li>
                     <?php endforeach; ?>
                 </ul>
@@ -263,14 +264,14 @@ ob_start();
 
 <?php if ($featuredProjects): ?>
 <!-- Referenzen -->
-<section class="bg-white py-16 md:py-24" style="border-top:1px solid #E1E6EE;" aria-labelledby="refs-title">
+<section class="bg-white py-16 md:py-24" style="border-top:1px solid var(--ds-border);" aria-labelledby="refs-title">
     <div class="ds-container">
         <div class="flex flex-wrap justify-between items-end gap-4 mb-9">
             <div class="flex flex-col gap-2.5 max-w-2xl">
                 <h2 id="refs-title" class="font-display font-extrabold text-3xl md:text-[42px] leading-tight"><?php echo t('home.refs_title'); ?></h2>
-                <p class="text-base leading-relaxed" style="color:#556274"><?php echo t('home.refs_text'); ?></p>
+                <p class="text-base leading-relaxed" style="color:var(--ds-muted)"><?php echo t('home.refs_text'); ?></p>
             </div>
-            <a href="/projekte" class="inline-flex items-center gap-2 font-semibold py-3" style="color:#0E1A2B"><?php echo t('landing.projects_view_all'); ?> <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a>
+            <a href="/projekte" class="inline-flex items-center gap-2 font-semibold py-3" style="color:var(--ds-ink)"><?php echo t('landing.projects_view_all'); ?> <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a>
         </div>
         <div class="grid gap-5" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));">
             <?php foreach ($featuredProjects as $i => $project):
@@ -278,15 +279,15 @@ ob_start();
                 $badge = $projectStatus($project); ?>
                 <a href="/projekt/<?php echo htmlspecialchars($project['slug']); ?>" class="ds-card overflow-hidden flex flex-col" data-reveal data-reveal-delay="<?php echo $i * 0.05; ?>">
                     <?php if ($img): ?>
-                        <img src="<?php echo htmlspecialchars($img); ?>" alt="" width="1600" height="1000" loading="lazy" class="block w-full aspect-[16/10] object-cover object-top" style="border-bottom:1px solid #E1E6EE">
+                        <img src="<?php echo htmlspecialchars($img); ?>" alt="" width="1600" height="1000" loading="lazy" class="block w-full aspect-[16/10] object-cover object-top" style="border-bottom:1px solid var(--ds-border)">
                     <?php endif; ?>
                     <span class="p-6 flex flex-col gap-2 flex-1">
                         <span class="flex items-center gap-2.5">
                             <strong class="font-display text-xl"><?php echo htmlspecialchars($project['client'] ?: $project['title']); ?></strong>
-                            <?php if ($badge === 'LIVE'): ?><span class="ds-live">LIVE</span><?php elseif ($badge): ?><span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background:#F4ECDC;color:#6B5222"><?php echo $badge; ?></span><?php endif; ?>
+                            <?php if ($badge === 'LIVE'): ?><span class="ds-live">LIVE</span><?php elseif ($badge): ?><span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background:var(--ds-gold-tint);color:var(--ds-gold-ink)"><?php echo $badge; ?></span><?php endif; ?>
                         </span>
-                        <span class="text-[15px] leading-relaxed" style="color:#556274"><?php echo htmlspecialchars($project['title']); ?></span>
-                        <span class="text-sm mt-auto pt-3" style="color:#556274"><?php echo htmlspecialchars(implode(' · ', array_slice(array_map('trim', explode(',', $project['technologies'] ?? '')), 0, 3))); ?></span>
+                        <span class="text-[15px] leading-relaxed" style="color:var(--ds-muted)"><?php echo htmlspecialchars($project['title']); ?></span>
+                        <span class="text-sm mt-auto pt-3" style="color:var(--ds-muted)"><?php echo htmlspecialchars(implode(' · ', array_slice(array_map('trim', explode(',', $project['technologies'] ?? '')), 0, 3))); ?></span>
                     </span>
                 </a>
             <?php endforeach; ?>

@@ -18,8 +18,8 @@ if ($category === 'alle') {
 
 $statusLabel = fn($s) => match ($s) {
     'live'        => '<span class="ds-live">LIVE</span>',
-    'in_progress' => '<span class="text-[11px] font-bold tracking-[.08em] px-2 py-1 rounded-full" style="background:#F4ECDC;color:#6B5222">IN ARBEIT</span>',
-    default       => '<span class="text-[11px] font-bold tracking-[.08em] px-2 py-1 rounded-full" style="background:#E3E9F2;color:#16284A">ABGESCHLOSSEN</span>',
+    'in_progress' => '<span class="text-[11px] font-bold tracking-[.08em] px-2 py-1 rounded-full" style="background:var(--ds-gold-tint);color:var(--ds-gold-ink)">IN ARBEIT</span>',
+    default       => '<span class="text-[11px] font-bold tracking-[.08em] px-2 py-1 rounded-full" style="background:#E3E9F2;color:var(--ds-navy-700)">ABGESCHLOSSEN</span>',
 };
 
 ob_start();
@@ -55,7 +55,7 @@ echo ds_hero([
         <?php if (empty($projects)): ?>
             <div class="ds-card p-12 text-center">
                 <h2 class="font-display text-2xl font-bold mb-2"><?php echo t('projects.no_projects_title'); ?></h2>
-                <p style="color:#556274"><?php echo t('projects.no_projects_text'); ?></p>
+                <p style="color:var(--ds-muted)"><?php echo t('projects.no_projects_text'); ?></p>
                 <a href="/projekte" class="ds-btn ds-btn--navy mt-6"><?php echo t('projects.show_all_projects'); ?></a>
             </div>
         <?php else: ?>
@@ -66,7 +66,7 @@ echo ds_hero([
                     $reverse = $i % 2 === 1;
                 ?>
                     <article class="ds-card overflow-hidden grid lg:grid-cols-2" data-reveal>
-                        <a href="/projekt/<?php echo htmlspecialchars($project['slug']); ?>" class="flex items-center justify-center relative self-stretch <?php echo $reverse ? 'lg:order-2' : ''; ?>" style="background:#0F1D33" tabindex="-1" aria-hidden="true">
+                        <a href="/projekt/<?php echo htmlspecialchars($project['slug']); ?>" class="flex items-center justify-center relative self-stretch <?php echo $reverse ? 'lg:order-2' : ''; ?>" style="background:var(--ds-navy-800)" tabindex="-1" aria-hidden="true">
                             <?php $img = ds_project_image($project, $sc); if ($img): ?>
                                 <img src="<?php echo htmlspecialchars($img); ?>" alt="" loading="lazy" class="w-full h-auto object-contain" style="aspect-ratio:16/10">
                             <?php else: ?>
@@ -78,28 +78,28 @@ echo ds_hero([
                         <div class="p-7 md:p-10 flex flex-col gap-4">
                             <div class="flex flex-wrap items-center gap-3">
                                 <?php echo $statusLabel($project['status']); ?>
-                                <span class="text-xs font-bold tracking-[.1em] uppercase" style="color:#8A6A2C"><?php echo htmlspecialchars($project['category']); ?></span>
+                                <span class="text-xs font-bold tracking-[.1em] uppercase" style="color:var(--ds-gold-dark)"><?php echo htmlspecialchars($project['category']); ?></span>
                             </div>
                             <div>
-                                <p class="font-display font-bold text-lg" style="color:#556274"><?php echo htmlspecialchars($project['client']); ?></p>
+                                <p class="font-display font-bold text-lg" style="color:var(--ds-muted)"><?php echo htmlspecialchars($project['client']); ?></p>
                                 <h2 class="font-display font-extrabold text-2xl md:text-[30px] leading-tight mt-1">
                                     <a href="/projekt/<?php echo htmlspecialchars($project['slug']); ?>" class="hover:underline underline-offset-4"><?php echo htmlspecialchars($project['title']); ?></a>
                                 </h2>
                             </div>
-                            <p class="text-[15px] leading-relaxed" style="color:#556274"><?php echo htmlspecialchars(ds_plain_excerpt($project['description'], 280)); ?></p>
+                            <p class="text-[15px] leading-relaxed" style="color:var(--ds-muted)"><?php echo htmlspecialchars(ds_plain_excerpt($project['description'], 280)); ?></p>
                             <?php if ($sc && $sc['services']): ?>
                                 <ul class="grid gap-2 text-sm" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));">
                                     <?php foreach ($sc['services'] as $sv): ?>
-                                        <li class="flex items-center gap-2"><i class="fas <?php echo htmlspecialchars(preg_replace('/[^a-z0-9-]/', '', $sv['icon'] ?? '') ?: 'fa-check'); ?> text-xs" style="color:#8A6A2C" aria-hidden="true"></i><?php echo htmlspecialchars($sv['title'] ?? ''); ?></li>
+                                        <li class="flex items-center gap-2"><i class="fas <?php echo htmlspecialchars(preg_replace('/[^a-z0-9-]/', '', $sv['icon'] ?? '') ?: 'fa-check'); ?> text-xs" style="color:var(--ds-gold-dark)" aria-hidden="true"></i><?php echo htmlspecialchars($sv['title'] ?? ''); ?></li>
                                     <?php endforeach; ?>
                                 </ul>
                             <?php endif; ?>
                             <?php if ($tech): ?>
                                 <ul class="flex flex-wrap gap-1.5">
                                     <?php foreach (array_slice($tech, 0, 6) as $tt): ?>
-                                        <li class="font-mono text-xs px-2 py-1 rounded-md" style="background:#F2F5FA;color:#3A4A63"><?php echo htmlspecialchars($tt); ?></li>
+                                        <li class="font-mono text-xs px-2 py-1 rounded-md" style="background:var(--ds-info-bg);color:var(--ds-ink-soft)"><?php echo htmlspecialchars($tt); ?></li>
                                     <?php endforeach; ?>
-                                    <?php if (count($tech) > 6): ?><li class="font-mono text-xs px-2 py-1" style="color:#556274">+<?php echo count($tech) - 6; ?></li><?php endif; ?>
+                                    <?php if (count($tech) > 6): ?><li class="font-mono text-xs px-2 py-1" style="color:var(--ds-muted)">+<?php echo count($tech) - 6; ?></li><?php endif; ?>
                                 </ul>
                             <?php endif; ?>
                             <div class="flex flex-wrap gap-3 mt-auto pt-2">

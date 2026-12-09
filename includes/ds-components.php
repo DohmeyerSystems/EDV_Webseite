@@ -35,8 +35,8 @@ function ds_hero(array $o): string
     if (!empty($o['chips'])) {
         $chips = '<ul class="flex flex-wrap gap-2 mt-2' . ($center ? ' justify-center' : '') . '">';
         foreach ($o['chips'] as $c) {
-            $icon = !empty($c['icon']) ? '<i class="' . $c['icon'] . '" aria-hidden="true" style="color:#E2C487"></i>' : '';
-            $chips .= '<li class="ds-chip" style="font-family:Inter,sans-serif;font-size:13px;color:#DCE3EE">' . $icon . $c['label'] . '</li>';
+            $icon = !empty($c['icon']) ? '<i class="' . $c['icon'] . '" aria-hidden="true" style="color:var(--ds-gold-light)"></i>' : '';
+            $chips .= '<li class="ds-chip" style="font-family:Inter,sans-serif;font-size:13px;color:var(--ds-nav-text)">' . $icon . $c['label'] . '</li>';
         }
         $chips .= '</ul>';
     }
@@ -44,7 +44,7 @@ function ds_hero(array $o): string
     $text = '<div class="flex flex-col gap-5 min-w-0' . ($center ? ' items-center text-center mx-auto max-w-3xl' : '') . '">'
         // Kein Label über der Überschrift (eyebrow): Die Überschrift trägt selbst; der Parameter bleibt für ältere Aufrufe
         . '<h1 class="font-display font-extrabold leading-[1.06] tracking-tight" style="font-size:clamp(34px,4.6vw,58px);">' . $o['title'] . '</h1>'
-        . (!empty($o['text']) ? '<p class="text-lg leading-relaxed max-w-2xl" style="color:#C9D2E0;">' . $o['text'] . '</p>' : '')
+        . (!empty($o['text']) ? '<p class="text-lg leading-relaxed max-w-2xl" style="color:var(--ds-line-light);">' . $o['text'] . '</p>' : '')
         . ds_buttons($o['buttons'] ?? [], 'mt-1' . ($center ? ' justify-center' : ''))
         . $chips
         . '</div>';
@@ -53,7 +53,7 @@ function ds_hero(array $o): string
         ? '<div class="grid lg:grid-cols-[1.1fr_1fr] gap-12 items-center">' . $text . '<div class="min-w-0" aria-hidden="true">' . $o['aside'] . '</div></div>'
         : $text;
 
-    return '<section class="ds-waves text-white" style="background:#0F1D33;"><div class="ds-container py-16 md:py-20">' . $inner . '</div></section>';
+    return '<section class="ds-waves text-white" style="background:var(--ds-navy-800);"><div class="ds-container py-16 md:py-20">' . $inner . '</div></section>';
 }
 
 /** Abschnitts-Überschrift; $eyebrow wird nicht mehr ausgegeben (kein Label über Überschriften), bleibt für ältere Aufrufe */
@@ -62,7 +62,7 @@ function ds_section_head(string $eyebrow, string $title, string $text = '', bool
     $cls = $center ? 'items-center text-center mx-auto' : '';
     return '<div class="flex flex-col gap-2.5 mb-10 max-w-2xl ' . $cls . '">'
         . '<h2 class="font-display font-extrabold text-3xl md:text-[40px] leading-tight' . ($dark ? ' text-white' : '') . '">' . $title . '</h2>'
-        . ($text ? '<p class="text-base leading-relaxed" style="color:' . ($dark ? '#C9D2E0' : '#556274') . '">' . $text . '</p>' : '')
+        . ($text ? '<p class="text-base leading-relaxed" style="color:' . ($dark ? 'var(--ds-line-light)' : 'var(--ds-muted)') . '">' . $text . '</p>' : '')
         . '</div>';
 }
 
@@ -73,10 +73,10 @@ function ds_feature_grid(array $items, int $min = 300): string
     foreach ($items as $i => $it) {
         $iconCls = str_starts_with($it['icon'], 'fa') && !str_contains($it['icon'], ' ') ? 'fas ' . $it['icon'] : $it['icon'];
         $html .= '<div class="ds-card p-7 flex flex-col gap-3" data-reveal data-reveal-delay="' . (min($i, 5) * 0.05) . '">'
-            . '<span class="w-11 h-11 rounded-lg grid place-items-center" style="background:#F4ECDC;color:#8A6A2C"><i class="' . $iconCls . ' text-lg" aria-hidden="true"></i></span>'
+            . '<span class="w-11 h-11 rounded-lg grid place-items-center" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="' . $iconCls . ' text-lg" aria-hidden="true"></i></span>'
             . '<h3 class="font-display text-lg font-bold mt-1">' . $it['title'] . '</h3>'
-            . '<p class="text-[15px] leading-relaxed" style="color:#556274">' . $it['text'] . '</p>'
-            . (!empty($it['tag']) ? '<span class="self-start text-xs font-semibold px-2 py-1 rounded-md" style="background:#F2F5FA;color:#3A4A63">' . $it['tag'] . '</span>' : '')
+            . '<p class="text-[15px] leading-relaxed" style="color:var(--ds-muted)">' . $it['text'] . '</p>'
+            . (!empty($it['tag']) ? '<span class="self-start text-xs font-semibold px-2 py-1 rounded-md" style="background:var(--ds-info-bg);color:var(--ds-ink-soft)">' . $it['tag'] . '</span>' : '')
             . '</div>';
     }
     return $html . '</div>';
@@ -85,10 +85,10 @@ function ds_feature_grid(array $items, int $min = 300): string
 /** Kennzahlen-Band: [['value' => '50+', 'label' => ...]] – Werte stehen serverseitig im HTML */
 function ds_stats(array $items): string
 {
-    $html = '<section aria-label="Kennzahlen" class="ds-waves text-white" style="background:#0F1D33;"><div class="ds-container py-10 grid gap-7" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">';
+    $html = '<section aria-label="Kennzahlen" class="ds-waves text-white" style="background:var(--ds-navy-800);"><div class="ds-container py-10 grid gap-7" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">';
     foreach ($items as $it) {
-        $html .= '<div class="flex items-center gap-4"><strong class="font-display font-extrabold text-3xl xl:text-4xl whitespace-nowrap" style="color:#E2C487">' . $it['value'] . '</strong>'
-            . '<span class="text-sm leading-snug" style="color:#C9D2E0">' . $it['label'] . '</span></div>';
+        $html .= '<div class="flex items-center gap-4"><strong class="font-display font-extrabold text-3xl xl:text-4xl whitespace-nowrap" style="color:var(--ds-gold-light)">' . $it['value'] . '</strong>'
+            . '<span class="text-sm leading-snug" style="color:var(--ds-line-light)">' . $it['label'] . '</span></div>';
     }
     return $html . '</div></section>';
 }
@@ -96,9 +96,9 @@ function ds_stats(array $items): string
 /** Schluss-Band einer Produktseite */
 function ds_cta_band(string $title, string $text, array $buttons): string
 {
-    return '<section class="py-14 md:py-16"><div class="ds-container"><div class="rounded-[20px] p-8 md:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-6" style="background:#FFFFFF;border:1px solid #E1E6EE;">'
+    return '<section class="py-14 md:py-16"><div class="ds-container"><div class="rounded-[20px] p-8 md:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-6" style="background:#FFFFFF;border:1px solid var(--ds-border);">'
         . '<div class="flex flex-col gap-2 max-w-2xl"><h2 class="font-display font-extrabold text-2xl md:text-3xl">' . $title . '</h2>'
-        . '<p class="text-base leading-relaxed" style="color:#556274">' . $text . '</p></div>'
+        . '<p class="text-base leading-relaxed" style="color:var(--ds-muted)">' . $text . '</p></div>'
         . ds_buttons($buttons)
         . '</div></div></section>';
 }
@@ -109,11 +109,11 @@ function ds_steps(array $steps): string
     $html = '<ol class="grid gap-5" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));">';
     $n = count($steps);
     foreach ($steps as $i => $s) {
-        $border = $i === $n - 1 ? '#D6B370' : '#0F1D33';
+        $border = $i === $n - 1 ? 'var(--ds-gold)' : 'var(--ds-navy-800)';
         $html .= '<li class="flex flex-col gap-2.5 pt-5" style="border-top:2px solid ' . $border . '">'
-            . '<span class="font-mono text-sm" style="color:#8A6A2C">' . sprintf('%02d', $i + 1) . '</span>'
+            . '<span class="font-mono text-sm" style="color:var(--ds-gold-dark)">' . sprintf('%02d', $i + 1) . '</span>'
             . '<strong class="font-display text-lg">' . $s['title'] . '</strong>'
-            . '<span class="text-[15px] leading-relaxed" style="color:#556274">' . $s['text'] . '</span></li>';
+            . '<span class="text-[15px] leading-relaxed" style="color:var(--ds-muted)">' . $s['text'] . '</span></li>';
     }
     return $html . '</ol>';
 }
@@ -121,11 +121,11 @@ function ds_steps(array $steps): string
 /** Code-/Terminal-Fenster als Hero-Visual */
 function ds_code_window(string $filename, string $codeHtml): string
 {
-    return '<div class="rounded-[14px] overflow-hidden" style="background:#0A1424;border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">'
+    return '<div class="rounded-[14px] overflow-hidden" style="background:var(--ds-navy-900);border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">'
         . '<div class="flex items-center gap-2 px-4 py-3" style="border-bottom:1px solid rgba(255,255,255,.08);">'
-        . str_repeat('<span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>', 3)
-        . '<span class="ml-3 font-mono text-xs" style="color:#A8B3C5">' . htmlspecialchars($filename) . '</span></div>'
-        . '<pre class="m-0 px-6 pt-5 pb-7 font-mono text-[13px] md:text-sm leading-7 overflow-x-auto" style="color:#DCE3EE">' . $codeHtml . '</pre></div>';
+        . str_repeat('<span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>', 3)
+        . '<span class="ml-3 font-mono text-xs" style="color:var(--ds-muted-dark)">' . htmlspecialchars($filename) . '</span></div>'
+        . '<pre class="m-0 px-6 pt-5 pb-7 font-mono text-[13px] md:text-sm leading-7 overflow-x-auto" style="color:var(--ds-nav-text)">' . $codeHtml . '</pre></div>';
 }
 
 }
@@ -137,8 +137,8 @@ function ds_faq(array $items): string
     foreach ($items as $it) {
         $html .= '<details class="ds-faq ds-card group">'
             . '<summary class="flex justify-between items-center gap-4 cursor-pointer list-none px-6 py-5 font-semibold text-[16px]">'
-            . '<span>' . $it['q'] . '</span><i class="fas fa-chevron-down text-xs transition-transform group-open:rotate-180" aria-hidden="true" style="color:#8A6A2C"></i></summary>'
-            . '<div class="px-6 pb-5 -mt-1 text-[15px] leading-relaxed" style="color:#556274">' . $it['a'] . '</div></details>';
+            . '<span>' . $it['q'] . '</span><i class="fas fa-chevron-down text-xs transition-transform group-open:rotate-180" aria-hidden="true" style="color:var(--ds-gold-dark)"></i></summary>'
+            . '<div class="px-6 pb-5 -mt-1 text-[15px] leading-relaxed" style="color:var(--ds-muted)">' . $it['a'] . '</div></details>';
     }
     return $html . '</div>';
 }
@@ -150,18 +150,18 @@ function ds_faq(array $items): string
 function ds_price_card(array $o): string
 {
     $f = !empty($o['featured']);
-    $style = $f ? 'background:#0F1D33;border-color:#0F1D33;color:#fff;' : '';
-    $muted = $f ? '#C9D2E0' : '#556274';
+    $style = $f ? 'background:var(--ds-navy-800);border-color:var(--ds-navy-800);color:#fff;' : '';
+    $muted = $f ? 'var(--ds-line-light)' : 'var(--ds-muted)';
     $html = '<div class="ds-card relative flex flex-col gap-5 p-7" style="' . $style . '" data-reveal>';
     if (!empty($o['badge'])) {
-        $html .= '<span class="absolute -top-3 left-7 text-[11px] font-bold tracking-[.1em] uppercase px-2.5 py-1 rounded-md" style="background:#D6B370;color:#0E1A2B">' . $o['badge'] . '</span>';
+        $html .= '<span class="absolute -top-3 left-7 text-[11px] font-bold tracking-[.1em] uppercase px-2.5 py-1 rounded-md" style="background:var(--ds-gold);color:var(--ds-ink)">' . $o['badge'] . '</span>';
     }
     $html .= '<div><h3 class="font-display text-xl font-bold">' . htmlspecialchars($o['name']) . '</h3>'
         . (!empty($o['desc']) ? '<p class="text-sm mt-1" style="color:' . $muted . '">' . htmlspecialchars($o['desc']) . '</p>' : '') . '</div>';
     $html .= '<div><strong class="font-display font-extrabold text-[40px] leading-none">' . number_format((float) $o['price'], 2, ',', '.') . ' €</strong>'
         . '<span class="text-sm ml-1" style="color:' . $muted . '">' . ($o['unit'] ?? '') . '</span></div>';
     if (!empty($o['specs'])) {
-        $html .= '<div class="grid gap-2 rounded-lg p-3" style="grid-template-columns:repeat(' . count($o['specs']) . ',minmax(0,1fr));background:' . ($f ? 'rgba(255,255,255,.06)' : '#F4F6F9') . '">';
+        $html .= '<div class="grid gap-2 rounded-lg p-3" style="grid-template-columns:repeat(' . count($o['specs']) . ',minmax(0,1fr));background:' . ($f ? 'rgba(255,255,255,.06)' : 'var(--ds-bg)') . '">';
         foreach ($o['specs'] as [$v, $l]) {
             $html .= '<div class="text-center"><div class="font-display font-bold text-lg">' . $v . '</div><div class="text-[11px] uppercase tracking-wide" style="color:' . $muted . '">' . $l . '</div></div>';
         }
@@ -171,7 +171,7 @@ function ds_price_card(array $o): string
     if (!empty($o['features'])) {
         $html .= '<ul class="flex flex-col gap-2.5 text-[15px]">';
         foreach ($o['features'] as $feat) {
-            $html .= '<li class="flex gap-3 items-start"><i class="fas fa-check text-xs mt-1.5" style="color:' . ($f ? '#E2C487' : '#0E1A2B') . '" aria-hidden="true"></i><span>' . $feat . '</span></li>';
+            $html .= '<li class="flex gap-3 items-start"><i class="fas fa-check text-xs mt-1.5" style="color:' . ($f ? 'var(--ds-gold-light)' : 'var(--ds-ink)') . '" aria-hidden="true"></i><span>' . $feat . '</span></li>';
         }
         $html .= '</ul>';
     }
@@ -195,11 +195,11 @@ function ds_auth_open(string $eyebrow = 'Kundenkonto', string $title = 'Alles an
     ];
     $list = '';
     foreach ($points as [$i, $t, $d]) {
-        $list .= '<li class="flex gap-4"><span class="w-10 h-10 rounded-lg grid place-items-center flex-shrink-0" style="background:rgba(214,179,112,.14);color:#E2C487"><i class="fas ' . $i . '" aria-hidden="true"></i></span>'
-            . '<span><strong class="block text-white text-[15px]">' . $t . '</strong><span class="text-sm" style="color:#A8B3C5">' . $d . '</span></span></li>';
+        $list .= '<li class="flex gap-4"><span class="w-10 h-10 rounded-lg grid place-items-center flex-shrink-0" style="background:rgba(214,179,112,.14);color:var(--ds-gold-light)"><i class="fas ' . $i . '" aria-hidden="true"></i></span>'
+            . '<span><strong class="block text-white text-[15px]">' . $t . '</strong><span class="text-sm" style="color:var(--ds-muted-dark)">' . $d . '</span></span></li>';
     }
     return '<section class="ds-auth grid lg:grid-cols-2" style="min-height:calc(100vh - 72px)">'
-        . '<aside class="ds-waves hidden lg:flex flex-col justify-center" style="background:#0F1D33"><div class="px-12 xl:px-20 py-16 max-w-xl">'
+        . '<aside class="ds-waves hidden lg:flex flex-col justify-center" style="background:var(--ds-navy-800)"><div class="px-12 xl:px-20 py-16 max-w-xl">'
         . '<p class="ds-eyebrow ds-eyebrow--dark mb-4">' . $eyebrow . '</p>'
         . '<h1 class="font-display font-extrabold text-white text-4xl xl:text-5xl leading-tight mb-10">' . $title . '</h1>'
         . '<ul class="flex flex-col gap-6">' . $list . '</ul></div></aside>'

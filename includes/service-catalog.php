@@ -31,19 +31,19 @@ function serviceCatalog(): array
             'slug' => 'website', 'category' => 'Web Development', 'price_model' => 'project', 'base_price' => 490,
             'name' => 'Website & Landingpage',
             'description' => 'Moderne, schnelle Website für Ihr Unternehmen oder Projekt – vom Onepager bis zur mehrseitigen Präsenz, auf Wunsch mit einfacher Pflege der Inhalte.',
-            'features' => ['Responsives Design für alle Geräte', 'SEO-Grundlagen & schnelle Ladezeiten', 'Kontaktformular mit Spam-Schutz', 'Impressum & Datenschutz eingebunden', '30 Tage Fehlerbehebung nach Abnahme'],
+            'features' => ['Passt sich Handy, Tablet und PC an', 'Gut bei Google auffindbar, schnell geladen', 'Kontaktformular mit Spam-Schutz', 'Impressum & Datenschutz eingebunden', '30 Tage Fehlerbehebung nach Abnahme'],
         ],
         [
             'slug' => 'software', 'category' => 'Web Development', 'price_model' => 'hourly', 'base_price' => 60,
             'name' => 'Web-App & individuelle Software',
             'description' => 'Individuelle Anwendungen, Kundenportale und interne Tools – geplant mit Ihnen, umgesetzt in kurzen Schritten mit regelmäßigen Zwischenständen.',
-            'features' => ['Frontend, Backend & Datenbank', 'Regelmäßige Demos & Abstimmung', 'Dokumentation & saubere Übergabe', 'Der Quellcode gehört Ihnen', 'Abrechnung nach Aufwand oder Festpreis'],
+            'features' => ['Oberfläche, Server und Datenbank aus einer Hand', 'Regelmäßige Demos & Abstimmung', 'Dokumentation & saubere Übergabe', 'Der Quellcode gehört Ihnen', 'Abrechnung nach Aufwand oder Festpreis'],
         ],
         [
             'slug' => 'schnittstellen', 'category' => 'Web Development', 'price_model' => 'project', 'base_price' => 290,
             'name' => 'Schnittstellen & Automatisierung',
             'description' => 'Ihre Systeme sprechen miteinander: Anbindung von Zahlungsanbietern, Buchhaltung, Shop oder CRM und Automatisierung wiederkehrender Abläufe.',
-            'features' => ['REST-APIs & Webhooks', 'Zahlungsanbieter (z. B. Stripe)', 'Datenabgleich zwischen Systemen', 'Fehlerbehandlung & Protokoll', 'Dokumentierte Übergabe'],
+            'features' => ['Anbindung über Schnittstellen (REST-API, Webhooks)', 'Zahlungsanbieter (z. B. Stripe)', 'Datenabgleich zwischen Systemen', 'Fehlerbehandlung & Protokoll', 'Dokumentierte Übergabe'],
         ],
         [
             'slug' => 'stundenpaket-10', 'category' => 'Web Development', 'price_model' => 'fixed', 'base_price' => 550,
@@ -55,7 +55,7 @@ function serviceCatalog(): array
             'slug' => 'wartung-basis', 'category' => 'Web Development', 'price_model' => 'monthly', 'base_price' => 29,
             'name' => 'Website-Wartung Basis',
             'description' => 'Ihre Website bleibt aktuell und erreichbar: Updates, Überwachung und ein kurzer Monatsbericht. Änderungen nach Aufwand.',
-            'features' => ['Updates von System & Erweiterungen', 'Erreichbarkeits-Überwachung', 'Prüfung der Backups', 'Monatlicher Kurzbericht', 'E-Mail-Support (48 h)'],
+            'features' => ['Updates von System & Erweiterungen', 'Überwachung, ob die Seite erreichbar ist', 'Prüfung der Backups', 'Monatlicher Kurzbericht', 'E-Mail-Support (48 h)'],
         ],
         [
             'slug' => 'wartung-plus', 'category' => 'Web Development', 'price_model' => 'monthly', 'base_price' => 79,
@@ -101,13 +101,13 @@ function serviceCatalog(): array
             'slug' => 'audit-quick-check', 'category' => 'Consulting & Support', 'price_model' => 'fixed', 'base_price' => 149,
             'name' => 'Quick-Check',
             'description' => 'Schneller, fokussierter Blick auf ein Modul oder eine konkrete Frage – mit klaren Empfehlungen, was als Nächstes zu tun ist.',
-            'features' => ['1 Repository oder Modul', 'Bis zu 5 priorisierte Befunde', 'Kurzbericht als PDF', '30 Min. Nachbesprechung', 'Ergebnis in wenigen Tagen'],
+            'features' => ['1 Projekt oder Programmteil', 'Bis zu 5 priorisierte Befunde', 'Kurzbericht als PDF', '30 Min. Nachbesprechung', 'Ergebnis in wenigen Tagen'],
         ],
         [
             'slug' => 'audit-full', 'category' => 'Consulting & Support', 'price_model' => 'project', 'base_price' => 449,
             'name' => 'Code- & Sicherheits-Audit',
             'description' => 'Gründliche Prüfung Ihrer Anwendung: Code-Qualität, Performance und Sicherheit, mit einem Maßnahmenplan nach Priorität.',
-            'features' => ['Gesamte Codebasis', 'Sicherheit nach OWASP Top 10', 'Prüfung der Abhängigkeiten', 'Bericht mit Maßnahmenplan', '60 Min. Nachbesprechung'],
+            'features' => ['Gesamte Codebasis', 'Typische Sicherheitslücken (nach OWASP Top 10)', 'Veraltete oder unsichere Bibliotheken finden', 'Bericht mit Maßnahmenplan', '60 Min. Nachbesprechung'],
         ],
         [
             'slug' => 'beratung', 'category' => 'Consulting & Support', 'price_model' => 'hourly', 'base_price' => 60,
@@ -119,7 +119,7 @@ function serviceCatalog(): array
             'slug' => 'beratung-abo', 'category' => 'Consulting & Support', 'price_model' => 'monthly', 'base_price' => 99,
             'name' => 'Technik-Sparring',
             'description' => 'Fester Ansprechpartner für technische Fragen: regelmäßiger Austausch und Code-Reviews für kleine Teams und Selbstständige.',
-            'features' => ['2 Beratungsstunden pro Monat', 'Code-Reviews auf Anfrage', 'Sparring per Call', 'E-Mail-Support (48 h)', 'Nicht genutzte Zeit verfällt zum Monatsende'],
+            'features' => ['2 Beratungsstunden pro Monat', 'Ich lese Ihren Code gegen (Code-Review)', 'Austausch per Videocall', 'E-Mail-Support (48 h)', 'Nicht genutzte Zeit verfällt zum Monatsende'],
         ],
     ];
 }
@@ -154,6 +154,15 @@ function servicePriceParts(array $service): array
 function serviceIsMonthly(array $service): bool
 {
     return ($service['price_model'] ?? '') === 'monthly';
+}
+
+/** Beschriftung des Knopfs auf der Leistungskarte, passend zum Preismodell */
+function serviceActionLabel(array $service): string
+{
+    if (serviceIsMonthly($service)) return t('services.book_package');
+    if (($service['price_model'] ?? '') === 'fixed') return t('services.request_fixed');
+    if (($service['category'] ?? '') === 'Consulting & Support' && ($service['price_model'] ?? '') === 'hourly') return t('services.request_consulting');
+    return t('services.order_now');
 }
 
 function serviceOrderUrl(array $service): string

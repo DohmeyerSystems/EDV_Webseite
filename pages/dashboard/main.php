@@ -122,15 +122,15 @@ $badgeStyle = function (string $st): string {
 
 <!-- Hinweise -->
 <?php if (!empty($overdueDiscordBots)): ?>
-<div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="alert" style="background:#FEF2F2;border:1px solid #FECACA">
+<div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="alert" style="background:var(--ds-danger-bg);border:1px solid var(--ds-danger-border)">
     <div class="flex items-start gap-3 flex-1 min-w-0">
-        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#FEE2E2;color:#B91C1C"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></span>
+        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#FEE2E2;color:var(--ds-danger)"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></span>
         <div class="flex-1 min-w-0">
-            <p class="font-semibold text-sm" style="color:#991B1B">Discord-Bot<?= count($overdueDiscordBots) > 1 ? 's' : '' ?> mit offener Zahlung</p>
-            <p class="text-xs mt-0.5" style="color:#B91C1C"><?= implode(', ', array_map(fn($bt) => htmlspecialchars($bt['name']) . ' (' . (int) $bt['days_overdue'] . ' Tage)', $overdueDiscordBots)) ?></p>
+            <p class="font-semibold text-sm" style="color:var(--ds-danger-ink)">Discord-Bot<?= count($overdueDiscordBots) > 1 ? 's' : '' ?> mit offener Zahlung</p>
+            <p class="text-xs mt-0.5" style="color:var(--ds-danger)"><?= implode(', ', array_map(fn($bt) => htmlspecialchars($bt['name']) . ' (' . (int) $bt['days_overdue'] . ' Tage)', $overdueDiscordBots)) ?></p>
         </div>
     </div>
-    <a href="/dashboard/discord-bots" class="self-start sm:self-center ds-btn ds-btn--sm" style="background:#B91C1C;color:#fff;border-color:#B91C1C">Verwalten</a>
+    <a href="/dashboard/discord-bots" class="self-start sm:self-center ds-btn ds-btn--sm" style="background:var(--ds-danger);color:#fff;border-color:var(--ds-danger)">Verwalten</a>
 </div>
 <?php endif; ?>
 
@@ -138,9 +138,9 @@ $badgeStyle = function (string $st): string {
 <?php if (!empty($openQuotes)): ?>
 <div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="status" style="background:#EEF2F9;border:1px solid #C9D4E6">
     <div class="flex items-start gap-3 flex-1 min-w-0">
-        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#E3E9F2;color:#1F3A66"><i class="fas fa-file-signature" aria-hidden="true"></i></span>
+        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#E3E9F2;color:var(--ds-navy-600)"><i class="fas fa-file-signature" aria-hidden="true"></i></span>
         <div class="flex-1 min-w-0">
-            <p class="font-semibold text-sm" style="color:#16284A"><?= count($openQuotes) === 1 ? 'Ein Angebot wartet' : count($openQuotes) . ' Angebote warten' ?> auf Ihre Antwort</p>
+            <p class="font-semibold text-sm" style="color:var(--ds-navy-700)"><?= count($openQuotes) === 1 ? 'Ein Angebot wartet' : count($openQuotes) . ' Angebote warten' ?> auf Ihre Antwort</p>
             <p class="text-xs mt-0.5" style="color:#3B4E6B"><?= implode(', ', array_map(fn($q) => htmlspecialchars($q['project_title'] ?: ($q['service_name'] ?? 'Projekt')) . ' (' . formatPrice($q['quoted_amount']) . ')', $openQuotes)) ?>. Mit der Annahme erhalten Sie die Rechnung per E-Mail.</p>
         </div>
     </div>
@@ -149,12 +149,12 @@ $badgeStyle = function (string $st): string {
 <?php endif; ?>
 
 <?php if (!empty($pendingInvoices)): ?>
-<div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="status" style="background:#FBF7EE;border:1px solid #EBDDBF">
+<div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="status" style="background:var(--ds-note-bg);border:1px solid var(--ds-note-border)">
     <div class="flex items-start gap-3 flex-1 min-w-0">
-        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-file-invoice" aria-hidden="true"></i></span>
+        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas fa-file-invoice" aria-hidden="true"></i></span>
         <div class="flex-1 min-w-0">
-            <p class="font-semibold text-sm" style="color:#4D3B18"><?= count($pendingInvoices) ?> offene <?= count($pendingInvoices) === 1 ? 'Rechnung' : 'Rechnungen' ?></p>
-            <p class="text-xs mt-0.5" style="color:#6B5222">Bitte prüfen Sie Ihre Rechnungen und begleichen Sie offene Beträge.</p>
+            <p class="font-semibold text-sm" style="color:var(--ds-note-ink)"><?= count($pendingInvoices) ?> offene <?= count($pendingInvoices) === 1 ? 'Rechnung' : 'Rechnungen' ?></p>
+            <p class="text-xs mt-0.5" style="color:var(--ds-gold-ink)">Bitte prüfen Sie Ihre Rechnungen und begleichen Sie offene Beträge.</p>
         </div>
     </div>
     <a href="/dashboard/invoices" class="self-start sm:self-center ds-btn ds-btn--navy ds-btn--sm">Anzeigen</a>
@@ -162,11 +162,11 @@ $badgeStyle = function (string $st): string {
 <?php endif; ?>
 
 <!-- Begrüßung -->
-<section class="ds-waves rounded-2xl text-white p-6 md:p-8 mb-6" style="background:#0F1D33">
+<section class="ds-waves rounded-2xl text-white p-6 md:p-8 mb-6" style="background:var(--ds-navy-800)">
     <div>
-        <p class="text-sm mb-2" style="color:#A8B3C5"><?= $dateDe ?></p>
-        <h1 class="font-display font-extrabold text-3xl md:text-4xl leading-tight"><?= $greeting ?>, <span style="color:#E2C487"><?= $firstName ?></span>.</h1>
-        <p class="mt-2 text-[15px]" style="color:#C9D2E0">Hier sehen Sie Ihre Leistungen, Aufträge und Rechnungen auf einen Blick.</p>
+        <p class="text-sm mb-2" style="color:var(--ds-muted-dark)"><?= $dateDe ?></p>
+        <h1 class="font-display font-extrabold text-3xl md:text-4xl leading-tight"><?= $greeting ?>, <span style="color:var(--ds-gold-light)"><?= $firstName ?></span>.</h1>
+        <p class="mt-2 text-[15px]" style="color:var(--ds-line-light)">Hier sehen Sie Ihre Leistungen, Aufträge und Rechnungen auf einen Blick.</p>
     </div>
 </section>
 
@@ -179,10 +179,10 @@ $badgeStyle = function (string $st): string {
         ['Ausgaben gesamt',   formatPrice($totalSpent),  'fa-euro-sign',    '/dashboard/invoices'],
     ] as [$label, $val, $icon, $link]): ?>
     <a href="<?= $link ?>" class="ds-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-        <span class="w-11 h-11 rounded-lg grid place-items-center flex-shrink-0" style="background:#F4ECDC;color:#8A6A2C"><i class="fas <?= $icon ?>" aria-hidden="true"></i></span>
+        <span class="w-11 h-11 rounded-lg grid place-items-center flex-shrink-0" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas <?= $icon ?>" aria-hidden="true"></i></span>
         <span class="min-w-0">
             <span class="block font-display font-extrabold text-2xl leading-none"><?= $val ?></span>
-            <span class="block text-sm mt-1 truncate" style="color:#556274"><?= $label ?></span>
+            <span class="block text-sm mt-1 truncate" style="color:var(--ds-muted)"><?= $label ?></span>
         </span>
     </a>
     <?php endforeach; ?>
@@ -200,19 +200,19 @@ $usedProducts = array_values(array_filter([
 ], fn($p) => ($usage[basename($p[3])] ?? 0) > 0));
 ?>
 <section class="mb-6" aria-labelledby="h-services">
-    <h2 id="h-services" class="text-xs font-bold uppercase tracking-[.1em] mb-3" style="color:#556274">Meine Leistungen</h2>
+    <h2 id="h-services" class="text-xs font-bold uppercase tracking-[.1em] mb-3" style="color:var(--ds-muted)">Meine Leistungen</h2>
     <?php if (!$usedProducts): ?>
-    <p class="ds-card px-5 py-4 text-sm" style="color:#556274">Sie nutzen noch kein Hosting und keine Monatspakete. <a href="/services#monatspakete" class="font-semibold underline underline-offset-2" style="color:#1F3A66">Monatspakete ansehen</a> oder <a href="/webspace" class="font-semibold underline underline-offset-2" style="color:#1F3A66">Webspace</a>.</p>
+    <p class="ds-card px-5 py-4 text-sm" style="color:var(--ds-muted)">Sie nutzen noch kein Hosting und keine Monatspakete. <a href="/services#monatspakete" class="font-semibold underline underline-offset-2" style="color:var(--ds-navy-600)">Monatspakete ansehen</a> oder <a href="/webspace" class="font-semibold underline underline-offset-2" style="color:var(--ds-navy-600)">Webspace</a>.</p>
     <?php else: ?>
     <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));">
         <?php foreach ($usedProducts as [$icon, $name, $sub, $href]): ?>
         <a href="<?= $href ?>" class="ds-card p-4 flex items-center gap-3 group">
-            <span class="w-10 h-10 rounded-lg grid place-items-center flex-shrink-0 text-white" style="background:#0F1D33"><i class="<?= $icon ?>" aria-hidden="true"></i></span>
+            <span class="w-10 h-10 rounded-lg grid place-items-center flex-shrink-0 text-white" style="background:var(--ds-navy-800)"><i class="<?= $icon ?>" aria-hidden="true"></i></span>
             <span class="min-w-0 flex-1">
                 <span class="block font-semibold text-[15px]"><?= $name ?></span>
-                <span class="block text-xs" style="color:#556274"><?= $sub ?></span>
+                <span class="block text-xs" style="color:var(--ds-muted)"><?= $sub ?></span>
             </span>
-            <i class="fas fa-arrow-right text-xs transition-transform group-hover:translate-x-0.5" style="color:#8A6A2C" aria-hidden="true"></i>
+            <i class="fas fa-arrow-right text-xs transition-transform group-hover:translate-x-0.5" style="color:var(--ds-gold-dark)" aria-hidden="true"></i>
         </a>
         <?php endforeach; ?>
     </div>
@@ -223,27 +223,27 @@ $usedProducts = array_values(array_filter([
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
     <section class="ds-card overflow-hidden" aria-labelledby="h-orders">
-        <div class="flex items-center justify-between px-5 py-4" style="border-bottom:1px solid #E1E6EE">
+        <div class="flex items-center justify-between px-5 py-4" style="border-bottom:1px solid var(--ds-border)">
             <h2 id="h-orders" class="font-display font-bold text-[16px]">Aktuelle Anfragen & Aufträge</h2>
-            <a href="/dashboard/orders" class="text-sm font-semibold whitespace-nowrap" style="color:#1F3A66">Alle anzeigen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
+            <a href="/dashboard/orders" class="text-sm font-semibold whitespace-nowrap" style="color:var(--ds-navy-600)">Alle anzeigen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
         </div>
         <?php if (empty($activeOrders)): ?>
         <div class="flex flex-col items-center justify-center py-10 text-center px-5">
-            <span class="w-12 h-12 rounded-full grid place-items-center mb-3" style="background:#EEF1F6;color:#556274"><i class="fas fa-inbox" aria-hidden="true"></i></span>
-            <p class="text-sm" style="color:#556274">Keine aktiven Aufträge</p>
-            <a href="/order" class="mt-3 text-sm font-semibold" style="color:#1F3A66">Projekt anfragen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
+            <span class="w-12 h-12 rounded-full grid place-items-center mb-3" style="background:var(--ds-surface-muted);color:var(--ds-muted)"><i class="fas fa-inbox" aria-hidden="true"></i></span>
+            <p class="text-sm" style="color:var(--ds-muted)">Keine aktiven Aufträge</p>
+            <a href="/order" class="mt-3 text-sm font-semibold" style="color:var(--ds-navy-600)">Projekt anfragen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
         </div>
         <?php else: ?>
         <ul>
             <?php foreach (array_slice($activeOrders, 0, 5) as $order): $st = $order['status']; ?>
-            <li class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 px-5 py-3.5" style="border-top:1px solid #EEF1F6">
+            <li class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 px-5 py-3.5" style="border-top:1px solid var(--ds-surface-muted)">
                 <div class="min-w-0">
                     <p class="text-sm font-semibold sm:truncate"><?= htmlspecialchars($order['project_title'] ?: ($order['service_name'] ?? 'Anfrage')) ?></p>
-                    <p class="text-xs mt-0.5" style="color:#556274"><?= $order['service_name'] ? htmlspecialchars($order['service_name']) . ' · ' : '' ?><?= date('d.m.Y', strtotime($order['created_at'])) ?></p>
+                    <p class="text-xs mt-0.5" style="color:var(--ds-muted)"><?= $order['service_name'] ? htmlspecialchars($order['service_name']) . ' · ' : '' ?><?= date('d.m.Y', strtotime($order['created_at'])) ?></p>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
                     <?php if ($st === 'quote_requested'): // Budget aus der Anfrage, kein Preis ?>
-                    <span class="text-sm tabular-nums" style="color:#556274">Budget <?= htmlspecialchars(orderBudgetLabel($order['total_amount'])) ?></span>
+                    <span class="text-sm tabular-nums" style="color:var(--ds-muted)">Budget <?= htmlspecialchars(orderBudgetLabel($order['total_amount'])) ?></span>
                     <?php else: ?>
                     <span class="text-sm font-semibold tabular-nums"><?= htmlspecialchars(formatPrice(!empty($order['quoted_amount']) ? $order['quoted_amount'] : $order['total_amount'])) ?></span>
                     <?php endif; ?>
@@ -256,15 +256,15 @@ $usedProducts = array_values(array_filter([
     </section>
 
     <section class="ds-card overflow-hidden" aria-labelledby="h-invoices">
-        <div class="flex items-center justify-between px-5 py-4" style="border-bottom:1px solid #E1E6EE">
+        <div class="flex items-center justify-between px-5 py-4" style="border-bottom:1px solid var(--ds-border)">
             <h2 id="h-invoices" class="font-display font-bold text-[16px]">Offene Rechnungen</h2>
-            <a href="/dashboard/invoices" class="text-sm font-semibold whitespace-nowrap" style="color:#1F3A66">Alle anzeigen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
+            <a href="/dashboard/invoices" class="text-sm font-semibold whitespace-nowrap" style="color:var(--ds-navy-600)">Alle anzeigen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
         </div>
         <?php if (empty($pendingInvoices)): ?>
         <div class="flex flex-col items-center justify-center py-10 text-center px-5">
-            <span class="w-12 h-12 rounded-full grid place-items-center mb-3" style="background:#E7F8EE;color:#15803D"><i class="fas fa-circle-check" aria-hidden="true"></i></span>
-            <p class="text-sm" style="color:#556274">Keine offenen Rechnungen</p>
-            <p class="text-xs mt-0.5" style="color:#556274">Alles bezahlt.</p>
+            <span class="w-12 h-12 rounded-full grid place-items-center mb-3" style="background:var(--ds-success-bg);color:var(--ds-success)"><i class="fas fa-circle-check" aria-hidden="true"></i></span>
+            <p class="text-sm" style="color:var(--ds-muted)">Keine offenen Rechnungen</p>
+            <p class="text-xs mt-0.5" style="color:var(--ds-muted)">Alles bezahlt.</p>
         </div>
         <?php else: ?>
         <ul>
@@ -272,10 +272,10 @@ $usedProducts = array_values(array_filter([
                 $isOrder = !empty($inv['is_order']);
                 $payUrl  = $isOrder ? '/dashboard/orders?pay=' . $inv['order_id'] : (!empty($inv['id']) ? '/api/invoices/' . $inv['id'] . '/pay' : '/dashboard/invoices');
             ?>
-            <li class="flex items-center justify-between gap-3 px-5 py-3.5" style="border-top:1px solid #EEF1F6">
+            <li class="flex items-center justify-between gap-3 px-5 py-3.5" style="border-top:1px solid var(--ds-surface-muted)">
                 <div class="min-w-0">
                     <p class="text-sm font-semibold truncate"><?= htmlspecialchars($inv['project_title']) ?></p>
-                    <p class="text-xs mt-0.5" style="color:#556274"><?= htmlspecialchars($inv['invoice_number']) ?> · <?= date('d.m.Y', strtotime($inv['created_at'])) ?></p>
+                    <p class="text-xs mt-0.5" style="color:var(--ds-muted)"><?= htmlspecialchars($inv['invoice_number']) ?> · <?= date('d.m.Y', strtotime($inv['created_at'])) ?></p>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
                     <span class="text-sm font-semibold"><?= formatPrice($inv['amount']) ?></span>

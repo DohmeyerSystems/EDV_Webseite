@@ -71,45 +71,44 @@ ob_start();
 
 <section class="py-12 md:py-16">
     <div class="ds-container" style="max-width:960px">
-        <a href="/services" class="inline-flex items-center gap-2 text-sm font-semibold mb-6" style="color:#1F3A66"><i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> Alle Leistungen</a>
+        <a href="/services" class="inline-flex items-center gap-2 text-sm font-semibold mb-6" style="color:var(--ds-navy-600)"><i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> Alle Leistungen</a>
 
         <div class="grid gap-6 md:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
             <article class="ds-card p-7 flex flex-col gap-4" aria-labelledby="svc-title">
-                <span class="text-xs font-bold tracking-[.1em] uppercase" style="color:#8A6A2C"><?= htmlspecialchars(serviceCategoryLabel($service['category'])) ?></span>
                 <h1 id="svc-title" class="font-display text-3xl font-extrabold"><?= htmlspecialchars($service['name']) ?></h1>
-                <p class="text-[15px] leading-relaxed" style="color:#556274"><?= htmlspecialchars($service['description']) ?></p>
+                <p class="text-[15px] leading-relaxed" style="color:var(--ds-muted)"><?= htmlspecialchars($service['description']) ?></p>
                 <?php if ($features): ?>
                     <ul class="grid gap-2 text-sm">
                         <?php foreach ($features as $f): ?>
-                            <li class="flex gap-2.5 items-start"><i class="fas fa-check text-xs mt-1" style="color:#15803D" aria-hidden="true"></i><span><?= htmlspecialchars($f) ?></span></li>
+                            <li class="flex gap-2.5 items-start"><i class="fas fa-check text-xs mt-1 ds-check" aria-hidden="true"></i><span><?= htmlspecialchars($f) ?></span></li>
                         <?php endforeach; ?>
                     </ul>
                 <?php endif; ?>
-                <div class="mt-auto pt-4" style="border-top:1px solid #E1E6EE">
+                <div class="mt-auto pt-4" style="border-top:1px solid var(--ds-border)">
                     <strong class="font-display text-[32px] leading-none"><?= $price['amount'] ?></strong>
-                    <span class="text-sm" style="color:#556274"><?= htmlspecialchars($price['suffix']) ?></span>
-                    <p class="text-xs mt-1" style="color:#556274">Monatlich im Voraus, monatlich kündbar. <?= htmlspecialchars(priceTaxNote(false)) ?></p>
+                    <span class="text-sm" style="color:var(--ds-muted)"><?= htmlspecialchars($price['suffix']) ?></span>
+                    <p class="text-xs mt-1" style="color:var(--ds-muted)">Monatlich im Voraus, monatlich kündbar. <?= htmlspecialchars(priceTaxNote(false)) ?></p>
                 </div>
             </article>
 
             <div class="ds-card p-7">
                 <?php if ($running): ?>
                     <h2 class="font-display text-xl font-bold mb-2">Schon gebucht</h2>
-                    <p class="text-[15px] mb-5" style="color:#556274">Sie haben dieses Paket bereits als Abo. Verwalten und kündigen können Sie es im Kundenbereich.</p>
+                    <p class="text-[15px] mb-5" style="color:var(--ds-muted)">Sie haben dieses Paket bereits als Abo. Verwalten und kündigen können Sie es im Kundenbereich.</p>
                     <a href="/dashboard/abos" class="ds-btn ds-btn--navy">Zu meinen Abos</a>
                 <?php else: ?>
                     <h2 class="font-display text-xl font-bold mb-4">Abo buchen</h2>
                     <?php if ($error): ?>
-                        <div class="mb-4 rounded-lg p-3 text-sm" role="alert" style="background:#FEF2F2;color:#991B1B;border:1px solid #FECACA"><?= htmlspecialchars($error) ?></div>
+                        <div class="ds-alert ds-alert--error mb-4" role="alert"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span><?= htmlspecialchars($error) ?></span></div>
                     <?php endif; ?>
                     <?php if (!$hasAddress): ?>
-                        <div class="mb-4 rounded-lg p-3 text-sm" style="background:#FBF7EE;color:#6B5222;border:1px solid #EBDDBF">
-                            Für die Rechnung brauche ich Ihre Anschrift. <a href="/dashboard/profile?return=<?= rawurlencode($target) ?>#rechnungsanschrift" class="font-semibold underline">Anschrift ergänzen</a>, danach kommen Sie hierher zurück.
+                        <div class="ds-alert ds-alert--info mb-4"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
+                            <span>Für die Rechnung brauche ich Ihre Anschrift. <a href="/dashboard/profile?return=<?= rawurlencode($target) ?>#rechnungsanschrift" class="font-semibold underline">Anschrift ergänzen</a>, danach kommen Sie hierher zurück.</span>
                         </div>
                     <?php endif; ?>
                     <form method="POST" class="ds-form flex flex-col gap-4">
                         <div>
-                            <label for="note" class="block text-sm font-semibold mb-1.5">Hinweis für mich <span class="font-normal" style="color:#556274">(optional)</span></label>
+                            <label for="note" class="block text-sm font-semibold mb-1.5">Hinweis für mich <span class="font-normal" style="color:var(--ds-muted)">(optional)</span></label>
                             <textarea id="note" name="note" rows="4" maxlength="1000"
                                       placeholder="z. B. Adresse der Website oder des Servers, Ansprechpartner, besondere Wünsche"><?= htmlspecialchars($_POST['note'] ?? '') ?></textarea>
                         </div>
@@ -122,10 +121,10 @@ ob_start();
                             <span>Ich verlange ausdrücklich, dass Dohmeyer Systems vor Ende der <a href="/widerruf" target="_blank" class="underline">Widerrufsfrist</a> mit der Leistung beginnt.
                                 Mir ist bekannt, dass ich bei einem Widerruf für die bis dahin erbrachten Leistungen anteilig Wertersatz leiste.</span>
                         </label>
-                        <button type="submit" class="ds-btn ds-btn--navy justify-center" <?= $hasAddress ? '' : 'disabled' ?>>
+                        <button type="submit" class="ds-btn ds-btn--gold justify-center" <?= $hasAddress ? '' : 'disabled' ?>>
                             Zahlungspflichtig buchen – weiter zu Stripe <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
                         </button>
-                        <p class="text-xs" style="color:#556274">Bezahlung über Stripe (Karte, SEPA-Lastschrift u. a.). Die erste Abbuchung erfolgt sofort, danach monatlich.
+                        <p class="text-xs" style="color:var(--ds-muted)">Bezahlung über Stripe (Karte, SEPA-Lastschrift u. a.). Die erste Abbuchung erfolgt sofort, danach monatlich.
                             Kündigen können Sie jederzeit zum Ende des laufenden Monats im Kundenbereich.</p>
                     </form>
                 <?php endif; ?>

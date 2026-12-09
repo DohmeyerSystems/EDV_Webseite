@@ -25,18 +25,18 @@ ob_start();
 ?>
 
 <?php
-$dsCode = '<span style="color:#8FB4F0">const</span> { Client } = require(<span style="color:#E2C487">\'discord.js\'</span>);
-<span style="color:#8FB4F0">const</span> bot = <span style="color:#8FB4F0">new</span> Client({ intents: [<span style="color:#E2C487">\'Guilds\'</span>] });
+$dsCode = '<span style="color:#8FB4F0">const</span> { Client } = require(<span style="color:var(--ds-gold-light)">\'discord.js\'</span>);
+<span style="color:#8FB4F0">const</span> bot = <span style="color:#8FB4F0">new</span> Client({ intents: [<span style="color:var(--ds-gold-light)">\'Guilds\'</span>] });
 
-bot.once(<span style="color:#E2C487">\'ready\'</span>, () =&gt; console.log(<span style="color:#E2C487">\'online\'</span>));
+bot.once(<span style="color:var(--ds-gold-light)">\'ready\'</span>, () =&gt; console.log(<span style="color:var(--ds-gold-light)">\'online\'</span>));
 bot.login(process.env.TOKEN);
 
 <span style="color:#6F7D93">// läuft rund um die Uhr – auch nachts</span>';
 $dsAside = '<div class="relative pt-6 pb-10">' . ds_code_window('bot.js', $dsCode)
-    . '<div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:#0E1A2B;box-shadow:0 16px 40px rgba(0,0,0,.35);">'
-    . '<span class="ds-live" style="background:#E7F8EE;color:#15803D">ONLINE</span><span class="text-sm font-semibold">Uptime-Monitor</span></div>'
-    . '<div class="absolute left-0 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:#16284A;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
-    . '<i class="fas fa-terminal" style="color:#E2C487"></i><span class="text-sm text-white">Live-Konsole · Dateimanager · Backups</span></div></div>';
+    . '<div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:var(--ds-ink);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
+    . '<span class="ds-live" style="background:var(--ds-success-bg);color:var(--ds-success)">ONLINE</span><span class="text-sm font-semibold">Uptime-Monitor</span></div>'
+    . '<div class="absolute left-0 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:var(--ds-navy-700);border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
+    . '<i class="fas fa-terminal" style="color:var(--ds-gold-light)"></i><span class="text-sm text-white">Live-Konsole · Dateimanager · Backups</span></div></div>';
 
 echo ds_hero([
     'eyebrow' => t('discord_bots.hero_badge'),
@@ -78,7 +78,7 @@ echo ds_hero([
 ]); ?>
 
 <!-- Tarife -->
-<section id="plans" class="py-16 md:py-24 bg-white" style="border-bottom:1px solid #E1E6EE;">
+<section id="plans" class="py-16 md:py-24 bg-white" style="border-bottom:1px solid var(--ds-border);">
     <div class="ds-container">
         <?php echo ds_section_head('Tarife', t('discord_bots.plans_h2'), t('discord_bots.plans_sub'), true); ?>
         <div class="grid gap-6 items-stretch max-w-5xl mx-auto" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));">
@@ -88,7 +88,7 @@ echo ds_hero([
                 $langLabels = ['nodejs' => '<i class="fab fa-node-js"></i> Node.js', 'python' => '<i class="fab fa-python"></i> Python', 'java' => '<i class="fab fa-java"></i> Java'];
                 $langHtml = '<div class="flex flex-wrap gap-1.5">';
                 foreach ($languages as $lng) {
-                    if (isset($langLabels[$lng])) $langHtml .= '<span class="text-xs px-2 py-1 rounded-md" style="background:' . ($index === 1 ? 'rgba(255,255,255,.08);color:#DCE3EE' : '#F2F5FA;color:#3A4A63') . '">' . $langLabels[$lng] . '</span>';
+                    if (isset($langLabels[$lng])) $langHtml .= '<span class="text-xs px-2 py-1 rounded-md" style="background:' . ($index === 1 ? 'rgba(255,255,255,.08);color:var(--ds-nav-text)' : 'var(--ds-info-bg);color:var(--ds-ink-soft)') . '">' . $langLabels[$lng] . '</span>';
                 }
                 $langHtml .= '</div>';
                 $orderUrl = isLoggedIn() ? '/dashboard/discord-bots/order?plan=' . $plan['slug'] : '/register?redirect=/dashboard/discord-bots/order?plan=' . $plan['slug'];
@@ -109,9 +109,9 @@ echo ds_hero([
 
         <?php if (empty($plans)): ?>
             <div class="text-center py-16">
-                <i class="fas fa-robot text-4xl mb-4" style="color:#A8B3C5" aria-hidden="true"></i>
+                <i class="fas fa-robot text-4xl mb-4" style="color:var(--ds-muted-dark)" aria-hidden="true"></i>
                 <h3 class="font-display text-2xl font-bold mb-2"><?php echo t('discord_bots.plans_empty_h3'); ?></h3>
-                <p style="color:#556274"><?php echo t('discord_bots.plans_empty_desc'); ?></p>
+                <p style="color:var(--ds-muted)"><?php echo t('discord_bots.plans_empty_desc'); ?></p>
             </div>
         <?php endif; ?>
     </div>

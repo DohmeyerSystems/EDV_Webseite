@@ -23,6 +23,27 @@
     --ds-border: #E1E6EE;
     --ds-border-strong: #8A94A6;   /* Rahmen von Eingabefeldern: 3:1 auf Weiß */
     --ds-danger: #B91C1C;          /* Fehler: 6,5:1 auf Weiß */
+    --ds-ink-soft: #3A4A63;        /* Fließtext neben Tinte, etwas leiser */
+    --ds-line-light: #C9D2E0;      /* Linien und Text auf Marineblau, Rahmen heller Knöpfe */
+    --ds-line-navy: #2B3748;       /* Linien auf dunklem Grund */
+    --ds-nav-text: #DCE3EE;        /* Links in der dunklen Navigation */
+    --ds-surface-alt: #F8FAFC;     /* zweite helle Fläche (Produktkarten) */
+    --ds-surface-muted: #EEF1F6;   /* Fläche heller Knöpfe und Filter */
+    --ds-info-bg: #F2F5FA;
+    --ds-gold-tint: #F4ECDC;       /* Badge-Fläche in Champagner */
+    --ds-gold-ink: #6B5222;        /* Text auf der Badge-Fläche */
+
+    /* Status: Fläche, Rahmen, Text */
+    --ds-success-bg: #E7F8EE;
+    --ds-success: #15803D;
+    --ds-note-bg: #FBF7EE;         /* Hinweis, der eine Aktion braucht */
+    --ds-note-border: #EBDDBF;
+    --ds-note-ink: #4D3B18;
+    --ds-warn: #9A3412;
+    --ds-danger-bg: #FEF2F2;
+    --ds-danger-border: #FECACA;
+    --ds-danger-ink: #991B1B;
+    --ds-danger-on-dark: #FCA5A5;
     --ds-radius: 14px;
 
     /* Bewegung: kräftige Kurven statt der schwachen CSS-Standards */
@@ -57,7 +78,7 @@ p, li, dd { text-wrap: pretty; }
 /* Überschriften, die ein Skript fokussiert (Dialoge, Fehlerlisten), sind kein Bedienelement: kein Rahmen */
 [tabindex="-1"]:focus-visible { outline: none; }
 .ds-waves :focus-visible, header :focus-visible, footer :focus-visible, .ds-side :focus-visible,
-[style*="background:#0F1D33"] :focus-visible, [style*="background:#0A1424"] :focus-visible { outline-color: var(--ds-gold); }
+[style*="background:var(--ds-navy-800)"] :focus-visible, [style*="background:var(--ds-navy-900)"] :focus-visible { outline-color: var(--ds-gold); }
 
 /* --------------------------------------------------------------------------
    Legacy-Klassen aus dem alten Layout -> neuer Look
@@ -157,6 +178,9 @@ a.ds-card:active { transform: scale(0.99); }
 @media (hover: hover) and (pointer: fine) { .ds-hero-shot:hover { transform: translateY(-3px); } }
 .ds-hero-shot:active { transform: translateY(-1px) scale(.995); }
 
+/* Häkchen in Merkmalslisten: überall Champagner Dunkel auf hellem Grund */
+.ds-check { color: #8A6A2C; }
+
 /* Platzhalter für das Foto des Inhabers: Initialen auf Marineblau */
 .ds-monogram { background: #0F1D33; color: #E2C487; font-size: clamp(36px, 5vw, 72px); letter-spacing: .02em; border: 1px solid rgba(15,29,51,.12); }
 
@@ -177,6 +201,25 @@ a.ds-card:active { transform: scale(0.99); }
 @media (hover: hover) and (pointer: fine) { .ds-filter:hover { background: #E3E9F2; } }
 .ds-filter[aria-pressed="true"] { background: var(--ds-navy-800); color: #fff; }
 .ds-filter:active { transform: scale(0.97); }
+
+/* Sprungziele (#monatspakete, #ablauf) nicht unter der festen Navigation; --ds-top setzt layout.php */
+html { scroll-padding-top: calc(var(--ds-top, 72px) + 16px); }
+
+/* Filterleiste auf /services: bleibt unter der festen Navigation stehen */
+.ds-filterbar {
+    position: sticky; top: var(--ds-top, 64px); z-index: 20;
+    background: var(--ds-bg); padding: 10px 0; margin-top: -10px;
+    overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap;
+}
+.ds-filterbar::-webkit-scrollbar { display: none; }
+.ds-filterbar > * { flex-shrink: 0; }
+@media (min-width: 768px) { .ds-filterbar { flex-wrap: wrap; overflow: visible; } }
+.ds-filterbar ~ [id] { scroll-margin-top: 64px; }   /* Sprungziele unter der Filterleiste */
+
+/* Leistungskarten auf dem Handy: drei Punkte, der Rest über „Alle Leistungen zeigen“ */
+@media (max-width: 639px) {
+    .ds-features:not(.is-open) > li:nth-child(n+4) { display: none; }
+}
 
 /* Navigation */
 .ds-nav-link {
@@ -281,9 +324,9 @@ a.ds-card:active { transform: scale(0.99); }
 
 /* Meldungen: ganzer Rahmen und Tönung, kein Seitenstreifen */
 .ds-alert { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 10px; font-size: 15px; line-height: 1.5; border: 1px solid; }
-.ds-alert--error { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
+.ds-alert--error { background: var(--ds-danger-bg); border-color: var(--ds-danger-border); color: var(--ds-danger-ink); }
 .ds-alert--success { background: #F0FDF4; border-color: #BBF7D0; color: #14532D; }
-.ds-alert--info { background: #F2F5FA; border-color: #C9D2E0; color: var(--ds-navy-700); }
+.ds-alert--info { background: var(--ds-info-bg); border-color: var(--ds-line-light); color: var(--ds-navy-700); }
 .ds-alert.hidden { display: none; }
 .ds-alert:focus { outline: none; }
 

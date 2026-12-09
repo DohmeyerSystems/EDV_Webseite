@@ -131,9 +131,9 @@ ob_start();
 
 <?php if ($success): ?>
     <section class="ds-card p-8 md:p-10 text-center" role="status" aria-labelledby="order-success-title">
-        <span class="w-14 h-14 rounded-full grid place-items-center mx-auto mb-5" style="background:#E7F8EE;color:#15803D"><i class="fas fa-check text-xl" aria-hidden="true"></i></span>
+        <span class="w-14 h-14 rounded-full grid place-items-center mx-auto mb-5" style="background:var(--ds-success-bg);color:var(--ds-success)"><i class="fas fa-check text-xl" aria-hidden="true"></i></span>
         <h2 id="order-success-title" class="font-display text-2xl font-bold mb-3"><?php echo t('order.success_title'); ?></h2>
-        <p class="text-[16px] leading-relaxed mx-auto mb-7" style="color:#556274;max-width:52ch"><?php echo t($currentUser ? 'order.success_quote' : 'order.success_quote_guest'); ?></p>
+        <p class="text-[16px] leading-relaxed mx-auto mb-7" style="color:var(--ds-muted);max-width:52ch"><?php echo t($currentUser ? 'order.success_quote' : 'order.success_quote_guest'); ?></p>
         <div class="flex flex-wrap justify-center gap-3">
             <?php if ($currentUser): ?>
                 <a href="/dashboard/orders" class="ds-btn ds-btn--navy"><?php echo t('order.success_dashboard'); ?></a>
@@ -171,24 +171,26 @@ ob_start();
         <!-- Leistung -->
         <section class="ds-card p-6 md:p-8" aria-labelledby="order-service-title">
             <h2 id="order-service-title" class="font-display text-xl font-bold"><?php echo t('order.service_title'); ?></h2>
+            <p class="ds-hint mt-1"><?php echo t('order.service_subtitle'); ?></p>
             <details class="ds-picker mt-4" <?php echo ($selectedServiceRow || $selectedOther) && !isset($fieldErrors['service-' . ($serviceIds[0] ?? 0)]) ? '' : 'open'; ?>>
                 <summary class="ds-picker__summary">
                     <?php if ($selectedServiceRow): $p = servicePriceParts($selectedServiceRow); ?>
                         <span class="min-w-0">
-                            <span class="block text-xs" style="color:#556274"><?php echo t('order.service_selected'); ?></span>
+                            <span class="block text-xs" style="color:var(--ds-muted)"><?php echo t('order.service_selected'); ?></span>
                             <strong class="block text-[16px]" data-picker-name><?php echo htmlspecialchars($selectedServiceRow['name']); ?></strong>
-                            <span class="block text-sm" style="color:#556274" data-picker-price><?php echo htmlspecialchars(trim($p['prefix'] . ' ' . $p['amount'] . ' ' . $p['suffix'])); ?></span>
+                            <span class="block text-sm" style="color:var(--ds-muted)" data-picker-price><?php echo htmlspecialchars(trim($p['prefix'] . ' ' . $p['amount'] . ' ' . $p['suffix'])); ?></span>
                         </span>
                         <span class="ds-picker__change"><?php echo t('order.service_change'); ?> <i class="fas fa-chevron-down text-xs" aria-hidden="true"></i></span>
                     <?php elseif ($selectedOther): ?>
                         <span class="min-w-0">
-                            <span class="block text-xs" style="color:#556274"><?php echo t('order.service_selected'); ?></span>
+                            <span class="block text-xs" style="color:var(--ds-muted)"><?php echo t('order.service_selected'); ?></span>
                             <strong class="block text-[16px]" data-picker-name><?php echo t('order.service_other'); ?></strong>
-                            <span class="block text-sm" style="color:#556274" data-picker-price><?php echo t('order.service_other_price'); ?></span>
+                            <span class="block text-sm" style="color:var(--ds-muted)" data-picker-price><?php echo t('order.service_other_price'); ?></span>
                         </span>
                         <span class="ds-picker__change"><?php echo t('order.service_change'); ?> <i class="fas fa-chevron-down text-xs" aria-hidden="true"></i></span>
                     <?php else: ?>
-                        <span class="text-[15px]" style="color:#556274"><?php echo t('order.service_subtitle'); ?></span>
+                        <span class="text-[15px] font-semibold"><?php echo t('order.service_none'); ?></span>
+                        <span class="ds-picker__change"><?php echo t('order.service_list'); ?> <i class="fas fa-chevron-down text-xs" aria-hidden="true"></i></span>
                     <?php endif; ?>
                 </summary>
                 <div class="flex flex-col gap-5 pt-4">
@@ -204,7 +206,7 @@ ob_start();
                                                <?php echo $selectedId === (int) $service['id'] ? 'checked' : ''; ?><?php echo $invalid($sid); ?>>
                                         <span class="min-w-0">
                                             <span class="block font-semibold text-[15px] leading-snug"><?php echo htmlspecialchars($service['name']); ?></span>
-                                            <span class="block text-sm mt-0.5" style="color:#556274"><?php echo htmlspecialchars(trim($p['prefix'] . ' ' . $p['amount'] . ' ' . $p['suffix'])); ?></span>
+                                            <span class="block text-sm mt-0.5" style="color:var(--ds-muted)"><?php echo htmlspecialchars(trim($p['prefix'] . ' ' . $p['amount'] . ' ' . $p['suffix'])); ?></span>
                                         </span>
                                     </label>
                                 <?php endforeach; ?>
@@ -218,7 +220,7 @@ ob_start();
                                <?php echo $selectedOther ? 'checked' : ''; ?>>
                         <span class="min-w-0">
                             <span class="block font-semibold text-[15px] leading-snug"><?php echo t('order.service_other'); ?></span>
-                            <span class="block text-sm mt-0.5" style="color:#556274"><?php echo t('order.service_other_hint'); ?></span>
+                            <span class="block text-sm mt-0.5" style="color:var(--ds-muted)"><?php echo t('order.service_other_hint'); ?></span>
                         </span>
                     </label>
                     <?php echo $fieldError('service-' . ($serviceIds[0] ?? 0)); ?>
@@ -328,14 +330,17 @@ ob_start();
                 </div>
             <?php endif; ?>
             <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-4">
-                <a href="/services" class="inline-flex items-center gap-2 text-sm font-semibold py-2" style="color:#1F3A66">
+                <a href="/services" class="inline-flex items-center gap-2 text-sm font-semibold py-2" style="color:var(--ds-navy-600)">
                     <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> <?php echo t('order.back_to_services'); ?>
                 </a>
                 <button type="submit" class="ds-btn ds-btn--gold">
                     <?php echo t('order.submit_order'); ?> <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
                 </button>
             </div>
-            <p class="text-sm sm:text-right" style="color:#556274"><?php echo t('order.submit_note'); ?></p>
+            <p class="text-sm sm:text-right" style="color:var(--ds-muted)">
+                <?php echo t('order.submit_note'); ?>
+                <?php echo sprintf(t('order.privacy_note'), '<a href="/datenschutz" class="underline underline-offset-2" style="color:var(--ds-navy-700)">' . t('order.privacy_link') . '</a>'); ?>
+            </p>
         </div>
     </form>
 <?php endif; ?>
@@ -347,8 +352,8 @@ document.querySelectorAll('.ds-picker input[name="serviceId"]').forEach(function
     radio.addEventListener('change', function () {
         var picker = radio.closest('.ds-picker');
         var summary = picker.querySelector('.ds-picker__summary');
-        summary.innerHTML = '<span class="min-w-0"><span class="block text-xs" style="color:#556274"></span>'
-            + '<strong class="block text-[16px]"></strong><span class="block text-sm" style="color:#556274"></span></span>'
+        summary.innerHTML = '<span class="min-w-0"><span class="block text-xs" style="color:var(--ds-muted)"></span>'
+            + '<strong class="block text-[16px]"></strong><span class="block text-sm" style="color:var(--ds-muted)"></span></span>'
             + '<span class="ds-picker__change"></span>';
         var parts = summary.querySelectorAll('span.block, strong');
         parts[0].textContent = <?php echo json_encode(t('order.service_selected')); ?>;

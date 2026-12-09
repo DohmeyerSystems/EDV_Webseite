@@ -83,7 +83,16 @@ return [
         'city_label' => 'Stadt',
         'country_label' => 'Land',
     ],
+    'dashboard' => [
+        'page_title' => 'Übersicht – Kundenbereich',
+    ],
     'login' => [
+        'page_title' => 'Anmelden',
+        'no_account' => 'Noch kein Kundenkonto?',
+        'register_link' => 'Kundenkonto erstellen',
+        '2fa_title' => 'Bestätigungscode',
+        '2fa_code_label' => 'Code aus Ihrer Authenticator-App',
+        '2fa_verify_button' => 'Bestätigen',
         'error_2fa_expired' => 'Die Anmeldung ist abgelaufen oder es gab zu viele Fehlversuche. Bitte melden Sie sich erneut an.',
     ],
 ];

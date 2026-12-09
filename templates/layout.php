@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $pageTitle ?? getPageTitle(); ?></title>
+    <title><?php echo formatPageTitle($pageTitle ?? ''); ?></title>
     <meta name="description" content="<?php echo $pageDescription ?? 'Professionelle Webentwicklung und Minecraft Java Plugin Development von Dohmeyer Systems. Individuelle Lösungen für Ihre digitalen Projekte.'; ?>">
     <?php require __DIR__ . '/partials/ds-head.php'; ?>
 
@@ -36,14 +36,14 @@
     <div id="top-fixed" style="position:fixed;top:0;left:0;right:0;z-index:9999;">
         <?php $bannerContext = 'public'; require_once __DIR__ . '/../pages/components/site-banners.php'; ?>
     <!-- Navigation -->
-    <nav aria-label="Hauptnavigation" class="w-full" style="background:#0A1424;border-bottom:1px solid rgba(255,255,255,.08);">
+    <nav aria-label="Hauptnavigation" class="w-full" style="background:var(--ds-navy-900);border-bottom:1px solid rgba(255,255,255,.08);">
         <div class="ds-container">
             <div class="flex items-center justify-between gap-6" style="height:72px;">
                 <a href="/" class="flex items-center gap-3 flex-shrink-0 text-white" aria-label="Dohmeyer Systems – Startseite">
                     <img src="/assets/images/brand/ds-logo-mark-128.webp" srcset="/assets/images/brand/ds-logo-mark-128.webp 1x, /assets/images/brand/ds-logo-mark-256.webp 2x" width="46" height="46" alt="" class="flex-shrink-0">
                     <span class="flex flex-col leading-none">
                         <span class="font-display font-extrabold text-[19px] tracking-tight">Dohmeyer</span>
-                        <span class="font-display font-medium text-[15px] mt-[3px]" style="color:#C9D2E0;">Systems</span>
+                        <span class="font-display font-medium text-[15px] mt-[3px]" style="color:var(--ds-line-light);">Systems</span>
                     </span>
                 </a>
 
@@ -57,15 +57,15 @@
                         </button>
                         <div id="servicesMenu" class="ds-menu hidden absolute left-0 mt-2 w-72 py-2 z-50">
                             <a href="/services#projekte" class="flex flex-col px-4 py-2.5 text-sm transition-colors">
-                                <span class="font-semibold text-white">Entwicklung &amp; Beratung</span><span class="text-xs" style="color:#A8B3C5">Websites, Software, Plugins, Audits</span>
+                                <span class="font-semibold text-white">Entwicklung &amp; Beratung</span><span class="text-xs" style="color:var(--ds-muted-dark)">Websites, Software, Plugins, Audits</span>
                             </a>
                             <a href="/services#monatspakete" class="flex flex-col px-4 py-2.5 text-sm transition-colors">
-                                <span class="font-semibold text-white">Monatspakete</span><span class="text-xs" style="color:#A8B3C5">Wartung, Betreuung, Entwicklung im Abo</span>
+                                <span class="font-semibold text-white">Monatspakete</span><span class="text-xs" style="color:var(--ds-muted-dark)">Wartung, Betreuung, Entwicklung im Abo</span>
                             </a>
                             <div class="border-t my-1" style="border-color:rgba(255,255,255,.08)"></div>
                             <a href="/discord-bots" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">Discord-Bot-Hosting</a>
                             <a href="/webspace" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">Webspace</a>
-                            <a href="<?php echo RESELLER_SITE_URL; ?>" class="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors">Webspace-Reselling</a>
+                            <a href="<?php echo RESELLER_SITE_URL; ?>" class="flex items-center gap-2 px-4 py-2.5 text-sm transition-colors">Webspace-Reselling <i class="fas fa-arrow-up-right-from-square text-[11px] opacity-70" aria-hidden="true"></i><span class="sr-only"> (eigene Website: dohmeyer-reseller.de)</span></a>
                         </div>
                     </div>
 
@@ -77,7 +77,7 @@
                     <!-- Language Switcher -->
                     <div class="relative" id="languageDropdown">
                         <button type="button" onclick="toggleLanguageMenu()" aria-haspopup="true" aria-expanded="false" aria-controls="languageMenu" aria-label="Sprache wählen"
-                                class="flex items-center gap-1.5 px-2.5 py-2 rounded-md text-sm font-medium transition-colors" style="color:#C9D2E0;min-height:40px;">
+                                class="flex items-center gap-1.5 px-2.5 py-2 rounded-md text-sm font-medium transition-colors" style="color:var(--ds-line-light);min-height:40px;">
                             <i class="fas fa-globe text-xs" aria-hidden="true"></i>
                             <span><?php echo strtoupper(getCurrentLanguage()); ?></span>
                         </button>
@@ -98,15 +98,15 @@
                             ?>
                             <button type="button" onclick="toggleUserMenu()" aria-haspopup="true" aria-expanded="false" aria-controls="userMenu"
                                     class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-lg text-sm font-medium text-white transition-colors" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);">
-                                <span class="w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs flex-shrink-0" style="background:#D6B370;color:#0E1A2B;">
+                                <span class="w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs flex-shrink-0" style="background:var(--ds-gold);color:var(--ds-ink);">
                                     <?php echo htmlspecialchars($initial); ?>
                                 </span>
                                 <span><?php echo htmlspecialchars($firstName); ?></span>
-                                <i class="fas fa-chevron-down text-[10px]" style="color:#A8B3C5" aria-hidden="true"></i>
+                                <i class="fas fa-chevron-down text-[10px]" style="color:var(--ds-muted-dark)" aria-hidden="true"></i>
                             </button>
                             <div id="userMenu" class="ds-menu hidden absolute right-0 mt-2 w-56 py-1.5 z-50">
                                 <div class="px-4 py-2 mb-1" style="border-bottom:1px solid rgba(255,255,255,.08)">
-                                    <div class="text-xs font-medium uppercase tracking-wider" style="color:#A8B3C5">Eingeloggt als</div>
+                                    <div class="text-xs font-medium uppercase tracking-wider" style="color:var(--ds-muted-dark)">Eingeloggt als</div>
                                     <div class="text-sm text-white font-semibold truncate"><?php echo htmlspecialchars($userName); ?></div>
                                 </div>
                                 <a href="/dashboard" class="flex items-center gap-3 px-4 py-2 text-sm transition-colors">
@@ -118,7 +118,7 @@
                                 </a>
                                 <?php endif; ?>
                                 <div class="border-t my-1" style="border-color:rgba(255,255,255,.08)"></div>
-                                <a href="/logout" class="flex items-center gap-3 px-4 py-2 text-sm transition-colors" style="color:#FCA5A5">
+                                <a href="/logout" class="flex items-center gap-3 px-4 py-2 text-sm transition-colors" style="color:var(--ds-danger-on-dark)">
                                     <i class="fas fa-sign-out-alt w-4" aria-hidden="true"></i><?php echo t('nav.logout'); ?>
                                 </a>
                             </div>
@@ -144,14 +144,14 @@
         </div>
 
         <!-- Mobile menu -->
-        <div id="mobileMenu" class="hidden lg:hidden" style="background:#0F1D33;border-top:1px solid rgba(255,255,255,.08);max-height:calc(100vh - 72px);overflow-y:auto;">
-            <div class="ds-container py-3 flex flex-col gap-1 text-[15px]" style="color:#DCE3EE">
+        <div id="mobileMenu" class="hidden lg:hidden" style="background:var(--ds-navy-800);border-top:1px solid rgba(255,255,255,.08);max-height:calc(100vh - 72px);overflow-y:auto;">
+            <div class="ds-container py-3 flex flex-col gap-1 text-[15px]" style="color:var(--ds-nav-text)">
                 <span class="block px-3 pt-3 pb-1 text-sm font-semibold text-white"><?php echo t('nav.services'); ?></span>
                 <a href="/services#projekte" class="block px-3 py-3 rounded-md hover:bg-white/5">Entwicklung &amp; Beratung</a>
                 <a href="/services#monatspakete" class="block px-3 py-3 rounded-md hover:bg-white/5">Monatspakete</a>
                 <a href="/discord-bots" class="block px-3 py-3 rounded-md hover:bg-white/5">Discord-Bot-Hosting</a>
                 <a href="/webspace" class="block px-3 py-3 rounded-md hover:bg-white/5">Webspace</a>
-                <a href="<?php echo RESELLER_SITE_URL; ?>" class="block px-3 py-3 rounded-md hover:bg-white/5">Webspace-Reselling</a>
+                <a href="<?php echo RESELLER_SITE_URL; ?>" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5">Webspace-Reselling <i class="fas fa-arrow-up-right-from-square text-[11px] opacity-70" aria-hidden="true"></i><span class="sr-only"> (eigene Website: dohmeyer-reseller.de)</span></a>
                 <div class="my-1" style="border-top:1px solid rgba(255,255,255,.08)"></div>
                 <a href="/hostdesk" class="block px-3 py-3 rounded-md hover:bg-white/5">HostDesk</a>
                 <a href="/projekte" class="block px-3 py-3 rounded-md hover:bg-white/5"><?php echo t('nav.projects'); ?></a>
@@ -163,12 +163,12 @@
 
                 <div class="mt-2 pt-3 flex flex-col gap-2" style="border-top:1px solid rgba(255,255,255,.08)">
                 <?php if (isLoggedIn()): ?>
-                    <div class="px-3 text-xs font-medium uppercase tracking-wider" style="color:#A8B3C5"><?php echo htmlspecialchars(trim((string) ($_SESSION['user_name'] ?? '')) ?: 'Mein Konto'); ?></div>
+                    <div class="px-3 text-xs font-medium uppercase tracking-wider" style="color:var(--ds-muted-dark)"><?php echo htmlspecialchars(trim((string) ($_SESSION['user_name'] ?? '')) ?: 'Mein Konto'); ?></div>
                     <a href="/dashboard" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5"><i class="fas fa-th-large w-4 text-gold-400" aria-hidden="true"></i> Dashboard</a>
                     <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
                     <a href="/admin" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5"><i class="fas fa-shield-alt w-4 text-gold-400" aria-hidden="true"></i> Admin-Panel</a>
                     <?php endif; ?>
-                    <a href="/logout" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5" style="color:#FCA5A5"><i class="fas fa-sign-out-alt w-4" aria-hidden="true"></i> Abmelden</a>
+                    <a href="/logout" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5" style="color:var(--ds-danger-on-dark)"><i class="fas fa-sign-out-alt w-4" aria-hidden="true"></i> Abmelden</a>
                 <?php else: ?>
                     <a href="/login" class="ds-btn ds-btn--ghost-dark ds-btn--sm"><?php echo t('nav.login'); ?></a>
                 <?php endif; ?>
@@ -186,13 +186,13 @@
 
     <?php if (empty($hideFooterCta)): ?>
     <!-- Kontakt-Band -->
-    <section aria-label="Kontakt" style="background:#F4F6F9;" class="py-16 md:py-20">
+    <section aria-label="Kontakt" style="background:var(--ds-bg);" class="py-16 md:py-20">
         <div class="ds-container">
-            <div class="ds-waves rounded-[20px] p-8 md:p-14 flex flex-col lg:flex-row lg:items-center justify-between gap-8" style="background:#0F1D33;">
+            <div class="ds-waves rounded-[20px] p-8 md:p-14 flex flex-col lg:flex-row lg:items-center justify-between gap-8" style="background:var(--ds-navy-800);">
                 <div class="max-w-2xl flex flex-col gap-3">
                     <h2 class="font-display font-extrabold text-white text-3xl md:text-4xl leading-tight"><?php echo t('footer.cta_title'); ?></h2>
-                    <p class="text-lg leading-relaxed" style="color:#C9D2E0"><?php echo t('footer.cta_subtitle'); ?></p>
-                    <ul class="flex flex-wrap gap-x-6 gap-y-2 mt-2 text-sm" style="color:#DCE3EE">
+                    <p class="text-lg leading-relaxed" style="color:var(--ds-line-light)"><?php echo t('footer.cta_subtitle'); ?></p>
+                    <ul class="flex flex-wrap gap-x-6 gap-y-2 mt-2 text-sm" style="color:var(--ds-nav-text)">
                         <li class="flex items-center gap-2"><i class="fas fa-check text-gold-400" aria-hidden="true"></i>Kostenlose Erstberatung</li>
                         <li class="flex items-center gap-2"><i class="fas fa-check text-gold-400" aria-hidden="true"></i>Angebot in 3 Werktagen</li>
                         <li class="flex items-center gap-2"><i class="fas fa-check text-gold-400" aria-hidden="true"></i>Antwort in unter 24 h</li>
@@ -208,7 +208,7 @@
     <?php endif; ?>
 
     <!-- Footer -->
-    <footer style="background:#0A1424;color:#A8B3C5;" class="text-sm">
+    <footer style="background:var(--ds-navy-900);color:var(--ds-muted-dark);" class="text-sm">
         <div class="ds-container pt-16 pb-8">
             <div class="grid gap-10" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));">
                 <div class="flex flex-col gap-4">
@@ -216,11 +216,11 @@
                         <img src="/assets/images/brand/ds-logo-mark-128.webp" srcset="/assets/images/brand/ds-logo-mark-128.webp 1x, /assets/images/brand/ds-logo-mark-256.webp 2x" width="46" height="46" alt="" loading="lazy">
                         <span class="flex flex-col leading-none">
                             <span class="font-display font-extrabold text-[19px] tracking-tight">Dohmeyer</span>
-                            <span class="font-display font-medium text-[15px] mt-[3px]" style="color:#C9D2E0;">Systems</span>
+                            <span class="font-display font-medium text-[15px] mt-[3px]" style="color:var(--ds-line-light);">Systems</span>
                         </span>
                     </a>
                     <p class="leading-relaxed max-w-xs"><?php echo t('footer.company_desc', ['year' => date('Y')]); ?></p>
-                    <a href="mailto:<?php echo SITE_EMAIL; ?>" class="font-medium" style="color:#E2C487"><?php echo SITE_EMAIL; ?></a>
+                    <a href="mailto:<?php echo SITE_EMAIL; ?>" class="font-medium" style="color:var(--ds-gold-light)"><?php echo SITE_EMAIL; ?></a>
                 </div>
 
                 <div class="flex flex-col gap-3">
@@ -236,7 +236,7 @@
                     <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1">Hosting &amp; Produkte</h2>
                     <a href="/discord-bots" class="hover:text-white transition-colors">Discord-Bot-Hosting</a>
                     <a href="/webspace" class="hover:text-white transition-colors">Webspace</a>
-                    <a href="<?php echo RESELLER_SITE_URL; ?>" class="hover:text-white transition-colors">Webspace-Reselling</a>
+                    <a href="<?php echo RESELLER_SITE_URL; ?>" class="inline-flex items-center gap-2 hover:text-white transition-colors">Webspace-Reselling <i class="fas fa-arrow-up-right-from-square text-[11px] opacity-70" aria-hidden="true"></i><span class="sr-only"> (eigene Website: dohmeyer-reseller.de)</span></a>
                     <a href="/hostdesk" class="hover:text-white transition-colors">HostDesk</a>
                     <a href="/status" class="hover:text-white transition-colors">Status</a>
                 </div>
@@ -459,7 +459,9 @@
     function syncMainPadding() {
         var wrapper = document.getElementById('top-fixed');
         var main    = document.getElementById('main-content');
-        if (wrapper && main) main.style.paddingTop = wrapper.offsetHeight + 'px';
+        if (!wrapper || !main) return;
+        main.style.paddingTop = wrapper.offsetHeight + 'px';
+        document.documentElement.style.setProperty('--ds-top', wrapper.offsetHeight + 'px');
     }
     window.onBannerDismissed = syncMainPadding;
     requestAnimationFrame(function () { requestAnimationFrame(syncMainPadding); });

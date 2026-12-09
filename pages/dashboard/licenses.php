@@ -34,10 +34,10 @@ ob_start();
 <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
     <div>
         <h1 class="font-display font-extrabold text-3xl">Lizenzen</h1>
-        <p class="text-[15px] mt-1" style="color:#556274">Ihre Lizenzschlüssel, deren Bindung an Domain und IP und die Laufzeit.</p>
+        <p class="text-[15px] mt-1" style="color:var(--ds-muted)">Ihre Lizenzschlüssel, deren Bindung an Domain und IP und die Laufzeit.</p>
     </div>
     <?php if (!empty($licenses)): ?>
-        <span class="text-sm font-semibold px-3 py-1.5 rounded-full self-start sm:self-auto" style="background:#E3E9F2;color:#16284A">
+        <span class="text-sm font-semibold px-3 py-1.5 rounded-full self-start sm:self-auto" style="background:#E3E9F2;color:var(--ds-navy-700)">
             <?= count($licenses) ?> <?= count($licenses) === 1 ? 'Lizenz' : 'Lizenzen' ?>
         </span>
     <?php endif; ?>
@@ -45,9 +45,9 @@ ob_start();
 
 <?php if (empty($licenses)): ?>
     <div class="ds-card p-10 md:p-14 text-center">
-        <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-key text-xl" aria-hidden="true"></i></span>
+        <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas fa-key text-xl" aria-hidden="true"></i></span>
         <h2 class="font-display text-xl font-bold mb-2">Noch keine Lizenzen</h2>
-        <p class="text-[15px] mb-6" style="color:#556274">Sobald Sie eine Software oder ein Plugin mit Lizenz erwerben, erscheint der Schlüssel hier.</p>
+        <p class="text-[15px] mb-6" style="color:var(--ds-muted)">Sobald Sie eine Software oder ein Plugin mit Lizenz erwerben, erscheint der Schlüssel hier.</p>
         <a href="/hostdesk" class="ds-btn ds-btn--navy">HostDesk ansehen</a>
     </div>
 <?php else: ?>
@@ -67,14 +67,14 @@ ob_start();
     <article class="ds-card overflow-hidden" aria-labelledby="lic-title-<?= (int) $lic['id'] ?>">
 
         <!-- Kopfzeile -->
-        <div class="flex flex-wrap items-center justify-between gap-3 px-5 md:px-6 py-4" style="background:#0F1D33">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-5 md:px-6 py-4" style="background:var(--ds-navy-800)">
             <div class="flex items-center gap-3 min-w-0">
-                <span class="w-10 h-10 rounded-lg grid place-items-center flex-shrink-0" style="background:rgba(214,179,112,.14);color:#E2C487">
+                <span class="w-10 h-10 rounded-lg grid place-items-center flex-shrink-0" style="background:rgba(214,179,112,.14);color:var(--ds-gold-light)">
                     <i class="fas <?= $prodTypeIcons[$lic['product_type']] ?? 'fa-key' ?>" aria-hidden="true"></i>
                 </span>
                 <div class="min-w-0">
                     <h2 id="lic-title-<?= (int) $lic['id'] ?>" class="font-display font-bold text-lg text-white truncate"><?= htmlspecialchars($lic['product_name']) ?></h2>
-                    <p class="text-xs" style="color:#A8B3C5"><i class="fas <?= $tyIcon ?> mr-1" aria-hidden="true"></i><?= htmlspecialchars($tyLabel) ?></p>
+                    <p class="text-xs" style="color:var(--ds-muted-dark)"><i class="fas <?= $tyIcon ?> mr-1" aria-hidden="true"></i><?= htmlspecialchars($tyLabel) ?></p>
                 </div>
             </div>
             <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full" style="<?= $stStyle ?>">
@@ -86,9 +86,9 @@ ob_start();
 
             <!-- Lizenzschlüssel -->
             <div>
-                <p class="text-xs font-bold uppercase tracking-[.1em] mb-2" style="color:#556274">Lizenzschlüssel</p>
+                <p class="text-xs font-bold uppercase tracking-[.1em] mb-2" style="color:var(--ds-muted)">Lizenzschlüssel</p>
                 <div class="flex flex-col sm:flex-row gap-2">
-                    <code id="key-<?= (int) $lic['id'] ?>" class="flex-1 font-mono text-base md:text-lg tracking-[.12em] px-4 py-3 rounded-lg select-all break-all" style="background:#F4F6F9;border:1px solid #E1E6EE;color:#0E1A2B">
+                    <code id="key-<?= (int) $lic['id'] ?>" class="flex-1 font-mono text-base md:text-lg tracking-[.12em] px-4 py-3 rounded-lg select-all break-all" style="background:var(--ds-bg);border:1px solid var(--ds-border);color:var(--ds-ink)">
                         <?= htmlspecialchars($lic['license_key']) ?>
                     </code>
                     <button type="button" class="ds-btn ds-btn--navy ds-btn--sm js-copy" data-copy="<?= htmlspecialchars($lic['license_key']) ?>">
@@ -100,58 +100,58 @@ ob_start();
             <!-- Details -->
             <dl class="grid gap-x-6 gap-y-4" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));">
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:#556274">Domain</dt>
-                    <dd class="font-semibold text-[15px] mt-1 break-all" id="domain-display-<?= (int) $lic['id'] ?>"><?= $lic['domain'] ? htmlspecialchars($lic['domain']) : '<span style="color:#556274">nicht gesetzt</span>' ?></dd>
+                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:var(--ds-muted)">Domain</dt>
+                    <dd class="font-semibold text-[15px] mt-1 break-all" id="domain-display-<?= (int) $lic['id'] ?>"><?= $lic['domain'] ? htmlspecialchars($lic['domain']) : '<span style="color:var(--ds-muted)">nicht gesetzt</span>' ?></dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:#556274">Erlaubte IPs</dt>
-                    <dd class="font-mono text-sm mt-1 break-all" id="ips-display-<?= (int) $lic['id'] ?>"><?= !empty($allowedIps) ? htmlspecialchars(implode(', ', $allowedIps)) : '<span class="font-sans" style="color:#556274">keine Einschränkung</span>' ?></dd>
+                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:var(--ds-muted)">Erlaubte IPs</dt>
+                    <dd class="font-mono text-sm mt-1 break-all" id="ips-display-<?= (int) $lic['id'] ?>"><?= !empty($allowedIps) ? htmlspecialchars(implode(', ', $allowedIps)) : '<span class="font-sans" style="color:var(--ds-muted)">keine Einschränkung</span>' ?></dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:#556274">Gültig bis</dt>
-                    <dd class="font-semibold text-[15px] mt-1" style="<?= $expired ? 'color:#B91C1C' : '' ?>">
+                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:var(--ds-muted)">Gültig bis</dt>
+                    <dd class="font-semibold text-[15px] mt-1" style="<?= $expired ? 'color:var(--ds-danger)' : '' ?>">
                         <?php if ($lic['expires_at']): ?>
                             <?= date('d.m.Y', strtotime($lic['expires_at'])) ?>
                             <?php if (!$expired && $daysLeft !== null && $daysLeft <= 30): ?>
-                                <span class="block text-xs font-semibold" style="color:#8A6A2C">noch <?= $daysLeft ?> <?= $daysLeft === 1 ? 'Tag' : 'Tage' ?></span>
+                                <span class="block text-xs font-semibold" style="color:var(--ds-gold-dark)">noch <?= $daysLeft ?> <?= $daysLeft === 1 ? 'Tag' : 'Tage' ?></span>
                             <?php endif; ?>
                         <?php else: ?>
-                            <span style="color:#15803D">unbegrenzt</span>
+                            <span style="color:var(--ds-success)">unbegrenzt</span>
                         <?php endif; ?>
                     </dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:#556274">Erstellt am</dt>
+                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:var(--ds-muted)">Erstellt am</dt>
                     <dd class="font-semibold text-[15px] mt-1"><?= date('d.m.Y', strtotime($lic['created_at'])) ?></dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:#556274">Zuletzt geprüft</dt>
-                    <dd class="font-semibold text-[15px] mt-1"><?= $lic['last_verified_at'] ? date('d.m.Y, H:i', strtotime($lic['last_verified_at'])) . ' Uhr' : '<span style="color:#556274">noch nie</span>' ?></dd>
+                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:var(--ds-muted)">Zuletzt geprüft</dt>
+                    <dd class="font-semibold text-[15px] mt-1"><?= $lic['last_verified_at'] ? date('d.m.Y, H:i', strtotime($lic['last_verified_at'])) . ' Uhr' : '<span style="color:var(--ds-muted)">noch nie</span>' ?></dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:#556274">Produkt-Kennung</dt>
-                    <dd class="mt-1"><code class="font-mono text-sm px-2 py-0.5 rounded" style="background:#F2F5FA;color:#3A4A63"><?= htmlspecialchars($lic['product_slug']) ?></code></dd>
+                    <dt class="text-xs font-semibold uppercase tracking-[.08em]" style="color:var(--ds-muted)">Produkt-Kennung</dt>
+                    <dd class="mt-1"><code class="font-mono text-sm px-2 py-0.5 rounded" style="background:var(--ds-info-bg);color:var(--ds-ink-soft)"><?= htmlspecialchars($lic['product_slug']) ?></code></dd>
                 </div>
             </dl>
 
             <!-- Hinweise -->
             <?php if ($lic['status'] === 'suspended'): ?>
-                <div class="rounded-lg px-4 py-3 text-sm flex items-start gap-3" role="alert" style="background:#FFF1E6;border:1px solid #FED7AA;color:#9A3412">
+                <div class="rounded-lg px-4 py-3 text-sm flex items-start gap-3" role="alert" style="background:#FFF1E6;border:1px solid #FED7AA;color:var(--ds-warn)">
                     <i class="fas fa-ban mt-0.5" aria-hidden="true"></i><span>Diese Lizenz wurde gesperrt. Bitte wenden Sie sich an den <a href="/ticket" class="underline font-semibold">Support</a>.</span>
                 </div>
             <?php elseif ($lic['status'] === 'expired'): ?>
-                <div class="rounded-lg px-4 py-3 text-sm flex items-start gap-3" role="alert" style="background:#FEF2F2;border:1px solid #FECACA;color:#991B1B">
+                <div class="rounded-lg px-4 py-3 text-sm flex items-start gap-3" role="alert" style="background:var(--ds-danger-bg);border:1px solid var(--ds-danger-border);color:var(--ds-danger-ink)">
                     <i class="fas fa-circle-xmark mt-0.5" aria-hidden="true"></i><span>Diese Lizenz ist abgelaufen. Bitte erneuern Sie Ihr Abonnement. <a href="/dashboard/invoices" class="underline font-semibold">Zu den Rechnungen</a></span>
                 </div>
             <?php elseif ($canEdit && !$hasBinding && !$isHostdesk): ?>
-                <div class="rounded-lg px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:#FBF7EE;border:1px solid #EBDDBF;color:#4D3B18">
+                <div class="rounded-lg px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:var(--ds-note-bg);border:1px solid var(--ds-note-border);color:var(--ds-note-ink)">
                     <span><i class="fas fa-triangle-exclamation mr-2" aria-hidden="true"></i><strong>Noch nicht aktiviert:</strong> Tragen Sie Ihre Domain oder IP-Adresse ein, damit die Lizenz funktioniert.</span>
-                    <button type="button" class="ds-btn ds-btn--gold ds-btn--sm js-binding" data-id="<?= (int) $lic['id'] ?>" data-domain="<?= htmlspecialchars($lic['domain'] ?? '') ?>" data-ips="<?= htmlspecialchars(json_encode($allowedIps)) ?>">Jetzt eintragen</button>
+                    <button type="button" class="ds-btn ds-btn--navy ds-btn--sm js-binding" data-id="<?= (int) $lic['id'] ?>" data-domain="<?= htmlspecialchars($lic['domain'] ?? '') ?>" data-ips="<?= htmlspecialchars(json_encode($allowedIps)) ?>">Jetzt eintragen</button>
                 </div>
             <?php endif; ?>
 
             <!-- Aktionen -->
-            <div class="flex flex-wrap gap-2 pt-4" style="border-top:1px solid #EEF1F6">
+            <div class="flex flex-wrap gap-2 pt-4" style="border-top:1px solid var(--ds-surface-muted)">
                 <?php if ($isHostdesk && $canEdit): ?>
                     <button type="button" class="ds-btn ds-btn--light ds-btn--sm js-hd-change" data-id="<?= (int) $lic['id'] ?>" data-domain="<?= htmlspecialchars($lic['domain'] ?? '') ?>">
                         <i class="fas fa-pen-to-square text-xs" aria-hidden="true"></i> Domain/IP-Änderung beantragen
@@ -167,7 +167,7 @@ ob_start();
                     </button>
                 <?php endif; ?>
                 <?php if ($isHostdesk): ?>
-                    <span class="text-xs self-center ml-auto" style="color:#556274"><i class="fas fa-circle-info mr-1" aria-hidden="true"></i>Domain/IP-Änderungen bei HostDesk erfolgen aus Sicherheitsgründen per Antrag.</span>
+                    <span class="text-xs self-center ml-auto" style="color:var(--ds-muted)"><i class="fas fa-circle-info mr-1" aria-hidden="true"></i>Domain/IP-Änderungen bei HostDesk erfolgen aus Sicherheitsgründen per Antrag.</span>
                 <?php endif; ?>
             </div>
         </div>
@@ -176,31 +176,31 @@ ob_start();
 </div>
 <?php endif; ?>
 
-<div class="mt-6 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:#FFFFFF;border:1px solid #E1E6EE">
-    <p class="text-[15px]"><strong>Fragen zur Lizenz?</strong> <span style="color:#556274">Ich helfe Ihnen per Support-Ticket weiter.</span></p>
+<div class="mt-6 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:#FFFFFF;border:1px solid var(--ds-border)">
+    <p class="text-[15px]"><strong>Fragen zur Lizenz?</strong> <span style="color:var(--ds-muted)">Ich helfe Ihnen per Support-Ticket weiter.</span></p>
     <a href="/ticket" class="ds-btn ds-btn--navy ds-btn--sm"><i class="fas fa-headset text-xs" aria-hidden="true"></i> Ticket öffnen</a>
 </div>
 
 <!-- Modal: Domain/IP-Bindung -->
 <div id="bindingModal" class="hidden fixed inset-0 z-[10000] flex items-center justify-center p-4" style="background:rgba(6,13,24,.6)" role="dialog" aria-modal="true" aria-labelledby="bindingTitle">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg">
-        <div class="flex items-center justify-between px-6 py-5" style="border-bottom:1px solid #E1E6EE">
+        <div class="flex items-center justify-between px-6 py-5" style="border-bottom:1px solid var(--ds-border)">
             <h2 id="bindingTitle" class="font-display text-lg font-bold">Domain &amp; IP-Bindung</h2>
-            <button type="button" class="js-close w-10 h-10 rounded-lg grid place-items-center" aria-label="Schließen" style="color:#556274"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <button type="button" class="js-close w-10 h-10 rounded-lg grid place-items-center" aria-label="Schließen" style="color:var(--ds-muted)"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="p-6 flex flex-col gap-5">
-            <p class="text-sm" style="color:#556274">Die Lizenzprüfung schlägt fehl, wenn die Anfrage von einer anderen Domain oder IP kommt.</p>
+            <p class="text-sm" style="color:var(--ds-muted)">Die Lizenzprüfung schlägt fehl, wenn die Anfrage von einer anderen Domain oder IP kommt.</p>
             <div>
                 <label class="block text-sm font-semibold mb-1.5" for="bindDomain">Domain</label>
                 <input id="bindDomain" type="text" placeholder="example.com" class="w-full px-3 py-2">
-                <p class="text-xs mt-1" style="color:#556274">Ohne http:// – z. B. <code>meinshop.de</code></p>
+                <p class="text-xs mt-1" style="color:var(--ds-muted)">Ohne http:// – z. B. <code>meinshop.de</code></p>
             </div>
             <div>
                 <label class="block text-sm font-semibold mb-1.5" for="bindIps">Erlaubte IP-Adressen</label>
                 <textarea id="bindIps" rows="3" placeholder="1.2.3.4&#10;5.6.7.8" class="w-full px-3 py-2 font-mono resize-none"></textarea>
-                <p class="text-xs mt-1" style="color:#556274">Eine IP pro Zeile. Leer lassen = keine Einschränkung.</p>
+                <p class="text-xs mt-1" style="color:var(--ds-muted)">Eine IP pro Zeile. Leer lassen = keine Einschränkung.</p>
             </div>
-            <div id="bindingError" class="hidden rounded-lg px-3 py-2 text-sm" role="alert" style="background:#FEF2F2;border:1px solid #FECACA;color:#991B1B"></div>
+            <div id="bindingError" class="hidden rounded-lg px-3 py-2 text-sm" role="alert" style="background:var(--ds-danger-bg);border:1px solid var(--ds-danger-border);color:var(--ds-danger-ink)"></div>
             <div class="flex gap-3">
                 <button type="button" id="bindingSaveBtn" class="ds-btn ds-btn--navy flex-1">Speichern</button>
                 <button type="button" class="ds-btn ds-btn--light js-close">Abbrechen</button>
@@ -212,14 +212,14 @@ ob_start();
 <!-- Modal: Offline-Token -->
 <div id="offlineModal" class="hidden fixed inset-0 z-[10000] flex items-center justify-center p-4" style="background:rgba(6,13,24,.6)" role="dialog" aria-modal="true" aria-labelledby="offlineTitle">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg">
-        <div class="flex items-center justify-between px-6 py-5" style="border-bottom:1px solid #E1E6EE">
+        <div class="flex items-center justify-between px-6 py-5" style="border-bottom:1px solid var(--ds-border)">
             <h2 id="offlineTitle" class="font-display text-lg font-bold">Offline-Validierungstoken</h2>
-            <button type="button" class="js-close w-10 h-10 rounded-lg grid place-items-center" aria-label="Schließen" style="color:#556274"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <button type="button" class="js-close w-10 h-10 rounded-lg grid place-items-center" aria-label="Schließen" style="color:var(--ds-muted)"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="p-6">
-            <p class="text-sm mb-3" style="color:#556274">Damit kann Ihr Produkt die Lizenz bis zu <strong>7 Tage</strong> offline prüfen. Der Token wird bei jeder Online-Prüfung erneuert.</p>
+            <p class="text-sm mb-3" style="color:var(--ds-muted)">Damit kann Ihr Produkt die Lizenz bis zu <strong>7 Tage</strong> offline prüfen. Der Token wird bei jeder Online-Prüfung erneuert.</p>
             <label for="offlineTokenText" class="sr-only">Offline-Token</label>
-            <textarea id="offlineTokenText" readonly rows="5" class="w-full px-3 py-2 font-mono text-xs resize-none break-all" style="background:#F4F6F9"></textarea>
+            <textarea id="offlineTokenText" readonly rows="5" class="w-full px-3 py-2 font-mono text-xs resize-none break-all" style="background:var(--ds-bg)"></textarea>
             <div class="flex gap-3 mt-4">
                 <button type="button" id="offlineCopyBtn" class="ds-btn ds-btn--navy flex-1"><i class="fas fa-copy text-xs" aria-hidden="true"></i> <span>Token kopieren</span></button>
                 <button type="button" class="ds-btn ds-btn--light js-close">Schließen</button>
@@ -231,32 +231,32 @@ ob_start();
 <!-- Modal: HostDesk-Änderungsantrag -->
 <div id="hdChangeModal" class="hidden fixed inset-0 z-[10000] flex items-center justify-center p-4" style="background:rgba(6,13,24,.6)" role="dialog" aria-modal="true" aria-labelledby="hdTitle">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div class="flex items-start justify-between px-6 py-5" style="border-bottom:1px solid #E1E6EE">
+        <div class="flex items-start justify-between px-6 py-5" style="border-bottom:1px solid var(--ds-border)">
             <div>
                 <h2 id="hdTitle" class="font-display text-lg font-bold">Domain/IP-Änderung beantragen</h2>
-                <p class="text-xs mt-0.5" style="color:#556274">Wird nach Prüfung durch den Support übernommen.</p>
+                <p class="text-xs mt-0.5" style="color:var(--ds-muted)">Wird nach Prüfung durch den Support übernommen.</p>
             </div>
-            <button type="button" class="js-close w-10 h-10 rounded-lg grid place-items-center" aria-label="Schließen" style="color:#556274"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <button type="button" class="js-close w-10 h-10 rounded-lg grid place-items-center" aria-label="Schließen" style="color:var(--ds-muted)"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="p-6 flex flex-col gap-4">
             <div>
                 <label class="block text-sm font-semibold mb-1.5" for="hdChangeCurrent">Aktuelle Domain</label>
-                <input id="hdChangeCurrent" type="text" readonly class="w-full px-3 py-2" style="background:#F4F6F9;color:#556274">
+                <input id="hdChangeCurrent" type="text" readonly class="w-full px-3 py-2" style="background:var(--ds-bg);color:var(--ds-muted)">
             </div>
             <div>
-                <label class="block text-sm font-semibold mb-1.5" for="hdChangeNewDomain">Neue Domain <span class="font-normal" style="color:#556274">(optional)</span></label>
+                <label class="block text-sm font-semibold mb-1.5" for="hdChangeNewDomain">Neue Domain <span class="font-normal" style="color:var(--ds-muted)">(optional)</span></label>
                 <input id="hdChangeNewDomain" type="text" placeholder="neuedomain.de" class="w-full px-3 py-2">
             </div>
             <div>
-                <label class="block text-sm font-semibold mb-1.5" for="hdChangeNewIps">Neue IP-Adresse(n) <span class="font-normal" style="color:#556274">(optional, eine pro Zeile)</span></label>
+                <label class="block text-sm font-semibold mb-1.5" for="hdChangeNewIps">Neue IP-Adresse(n) <span class="font-normal" style="color:var(--ds-muted)">(optional, eine pro Zeile)</span></label>
                 <textarea id="hdChangeNewIps" rows="2" placeholder="1.2.3.4" class="w-full px-3 py-2 font-mono resize-none"></textarea>
             </div>
             <div>
-                <label class="block text-sm font-semibold mb-1.5" for="hdChangeReason">Begründung <span style="color:#B91C1C">*</span></label>
+                <label class="block text-sm font-semibold mb-1.5" for="hdChangeReason">Begründung <span style="color:var(--ds-danger)">*</span></label>
                 <textarea id="hdChangeReason" rows="3" placeholder="z. B. Serverwechsel, neue Infrastruktur …" class="w-full px-3 py-2 resize-none"></textarea>
             </div>
-            <div id="hdChangeError" class="hidden rounded-lg px-3 py-2 text-sm" role="alert" style="background:#FEF2F2;border:1px solid #FECACA;color:#991B1B"></div>
-            <div id="hdChangeSuccess" class="hidden rounded-lg px-3 py-2 text-sm" role="status" style="background:#E7F8EE;border:1px solid #BBF7D0;color:#166534"></div>
+            <div id="hdChangeError" class="hidden rounded-lg px-3 py-2 text-sm" role="alert" style="background:var(--ds-danger-bg);border:1px solid var(--ds-danger-border);color:var(--ds-danger-ink)"></div>
+            <div id="hdChangeSuccess" class="hidden rounded-lg px-3 py-2 text-sm" role="status" style="background:var(--ds-success-bg);border:1px solid #BBF7D0;color:#166534"></div>
             <div class="flex gap-3">
                 <button type="button" id="hdChangeSendBtn" class="ds-btn ds-btn--navy flex-1">Antrag einreichen</button>
                 <button type="button" class="ds-btn ds-btn--light js-close">Abbrechen</button>

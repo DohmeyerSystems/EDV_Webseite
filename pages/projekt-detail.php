@@ -34,27 +34,27 @@ ob_start();
 ?>
 
 <!-- Hero -->
-<section class="ds-waves text-white" style="background:#0F1D33;">
+<section class="ds-waves text-white" style="background:var(--ds-navy-800);">
     <div class="ds-container pt-10 pb-16 md:pb-20">
-        <nav aria-label="Brotkrumen" class="text-sm mb-8" style="color:#A8B3C5">
+        <nav aria-label="Brotkrumen" class="text-sm mb-8" style="color:var(--ds-muted-dark)">
             <a href="/projekte" class="hover:text-white"><i class="fas fa-arrow-left text-xs mr-1.5" aria-hidden="true"></i>Alle Projekte</a>
         </nav>
         <div class="grid lg:grid-cols-[1fr_1.15fr] gap-12 items-center">
             <div class="flex flex-col gap-5 min-w-0">
                 <div class="flex flex-wrap items-center gap-3">
                     <?php if ($project['status'] === 'live'): ?><span class="ds-live">LIVE</span><?php endif; ?>
-                    <span class="text-sm" style="color:#A8B3C5"><?php echo htmlspecialchars($project['category']); ?></span>
+                    <span class="text-sm" style="color:var(--ds-muted-dark)"><?php echo htmlspecialchars($project['category']); ?></span>
                 </div>
                 <h1 class="font-display font-extrabold leading-[1.06] tracking-tight" style="font-size:clamp(34px,4.4vw,56px);">
                     <?php echo htmlspecialchars(ds_project_name($project)); ?>
                 </h1>
-                <p class="text-xl font-display font-semibold" style="color:#E2C487"><?php echo htmlspecialchars(($sc['tagline'] ?? '') !== '' ? $sc['tagline'] : $project['title']); ?></p>
-                <p class="text-lg leading-relaxed" style="color:#C9D2E0"><?php echo htmlspecialchars(ds_plain_excerpt($project['description'], 320)); ?></p>
+                <p class="text-xl font-display font-semibold" style="color:var(--ds-gold-light)"><?php echo htmlspecialchars(($sc['tagline'] ?? '') !== '' ? $sc['tagline'] : $project['title']); ?></p>
+                <p class="text-lg leading-relaxed" style="color:var(--ds-line-light)"><?php echo htmlspecialchars(ds_plain_excerpt($project['description'], 320)); ?></p>
                 <div class="flex flex-wrap gap-3 mt-1">
                     <?php if ($host): ?>
-                        <a href="<?php echo htmlspecialchars($project['project_url']); ?>" target="_blank" rel="noopener" class="ds-btn ds-btn--gold"><?php echo htmlspecialchars($host); ?> besuchen <i class="fas fa-arrow-up-right-from-square text-sm" aria-hidden="true"></i></a>
+                        <a href="<?php echo htmlspecialchars($project['project_url']); ?>" target="_blank" rel="noopener" class="ds-btn ds-btn--ghost-dark"><?php echo htmlspecialchars($host); ?> besuchen <i class="fas fa-arrow-up-right-from-square text-sm" aria-hidden="true"></i></a>
                     <?php endif; ?>
-                    <a href="/order" class="ds-btn ds-btn--ghost-dark">Ähnliches Projekt anfragen</a>
+                    <a href="/order" class="ds-btn ds-btn--gold">Ähnliches Projekt anfragen <i class="fas fa-arrow-right text-sm" aria-hidden="true"></i></a>
                 </div>
             </div>
             <?php $heroImg = ds_project_image($project, $sc); if ($heroImg): ?>
@@ -74,18 +74,18 @@ ob_start();
         <aside class="ds-card p-6 flex flex-col gap-4 lg:sticky" style="top:96px">
             <h2 class="font-display font-bold text-lg">Steckbrief</h2>
             <dl class="flex flex-col gap-3 text-sm">
-                <div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Projekt</dt><dd class="font-semibold"><?php echo htmlspecialchars(ds_project_name($project)); ?></dd></div>
-                <?php if ($sc && $sc['role'] !== ''): ?><div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Rolle</dt><dd class="font-semibold"><?php echo htmlspecialchars($sc['role']); ?></dd></div><?php endif; ?>
-                <div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Kategorie</dt><dd class="font-semibold"><?php echo htmlspecialchars($project['category']); ?></dd></div>
-                <div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Status</dt><dd class="font-semibold"><?php echo $statusText; ?></dd></div>
-                <?php if (!empty($project['year'])): ?><div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Seit</dt><dd class="font-semibold"><?php echo (int) $project['year']; ?></dd></div><?php endif; ?>
-                <?php if ($host): ?><div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:#556274">Website</dt><dd><a href="<?php echo htmlspecialchars($project['project_url']); ?>" target="_blank" rel="noopener" class="font-semibold underline underline-offset-4"><?php echo htmlspecialchars($host); ?></a></dd></div><?php endif; ?>
+                <div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:var(--ds-muted)">Projekt</dt><dd class="font-semibold"><?php echo htmlspecialchars(ds_project_name($project)); ?></dd></div>
+                <?php if ($sc && $sc['role'] !== ''): ?><div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:var(--ds-muted)">Rolle</dt><dd class="font-semibold"><?php echo htmlspecialchars($sc['role']); ?></dd></div><?php endif; ?>
+                <div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:var(--ds-muted)">Kategorie</dt><dd class="font-semibold"><?php echo htmlspecialchars($project['category']); ?></dd></div>
+                <div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:var(--ds-muted)">Status</dt><dd class="font-semibold"><?php echo $statusText; ?></dd></div>
+                <?php if (!empty($project['year'])): ?><div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:var(--ds-muted)">Seit</dt><dd class="font-semibold"><?php echo (int) $project['year']; ?></dd></div><?php endif; ?>
+                <?php if ($host): ?><div><dt class="text-xs uppercase tracking-[.08em] font-semibold" style="color:var(--ds-muted)">Website</dt><dd><a href="<?php echo htmlspecialchars($project['project_url']); ?>" target="_blank" rel="noopener" class="font-semibold underline underline-offset-4"><?php echo htmlspecialchars($host); ?></a></dd></div><?php endif; ?>
             </dl>
             <?php if ($technologies): ?>
                 <div>
-                    <h3 class="text-xs uppercase tracking-[.08em] font-semibold mb-2" style="color:#556274">Technologien</h3>
+                    <h3 class="text-xs uppercase tracking-[.08em] font-semibold mb-2" style="color:var(--ds-muted)">Technologien</h3>
                     <ul class="flex flex-wrap gap-1.5">
-                        <?php foreach ($technologies as $tt): ?><li class="font-mono text-xs px-2 py-1 rounded-md" style="background:#F2F5FA;color:#3A4A63"><?php echo htmlspecialchars($tt); ?></li><?php endforeach; ?>
+                        <?php foreach ($technologies as $tt): ?><li class="font-mono text-xs px-2 py-1 rounded-md" style="background:var(--ds-info-bg);color:var(--ds-ink-soft)"><?php echo htmlspecialchars($tt); ?></li><?php endforeach; ?>
                     </ul>
                 </div>
             <?php endif; ?>
@@ -117,12 +117,12 @@ ob_start();
                     <div class="grid gap-6">
                         <?php foreach ($sc['gallery'] as $g): $src = $g['src'] ?? ''; $alt = $g['alt'] ?? ''; if ($src === '') continue; ?>
                             <figure class="ds-card overflow-hidden">
-                                <div class="flex items-center gap-2 px-4 py-3" style="background:#16284A">
-                                    <span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span><span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span><span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>
-                                    <span class="ml-3 font-mono text-xs" style="color:#C9D2E0"><?php echo htmlspecialchars($host); ?></span>
+                                <div class="flex items-center gap-2 px-4 py-3" style="background:var(--ds-navy-700)">
+                                    <span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span><span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span><span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>
+                                    <span class="ml-3 font-mono text-xs" style="color:var(--ds-line-light)"><?php echo htmlspecialchars($host); ?></span>
                                 </div>
                                 <img src="<?php echo htmlspecialchars($src); ?>" alt="<?php echo htmlspecialchars($alt); ?>" loading="lazy" class="block w-full h-auto">
-                                <figcaption class="px-5 py-3 text-sm" style="color:#556274"><?php echo htmlspecialchars($alt); ?></figcaption>
+                                <figcaption class="px-5 py-3 text-sm" style="color:var(--ds-muted)"><?php echo htmlspecialchars($alt); ?></figcaption>
                             </figure>
                         <?php endforeach; ?>
                     </div>
@@ -134,7 +134,7 @@ ob_start();
 </section>
 
 <?php if ($others): ?>
-<section class="py-16 bg-white" style="border-top:1px solid #E1E6EE;">
+<section class="py-16 bg-white" style="border-top:1px solid var(--ds-border);">
     <div class="ds-container">
         <?php echo ds_section_head('Weitere Referenzen', 'Mehr aus meiner Werkstatt'); ?>
         <div class="grid gap-5" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));">
@@ -142,9 +142,9 @@ ob_start();
                 <a href="/projekt/<?php echo htmlspecialchars($o['slug']); ?>" class="ds-card overflow-hidden flex flex-col">
                     <?php if ($o['featured_image']): ?><img src="<?php echo htmlspecialchars($o['featured_image']); ?>" alt="" loading="lazy" class="w-full object-cover" style="aspect-ratio:16/9"><?php endif; ?>
                     <span class="p-5 flex flex-col gap-1">
-                        <span class="text-xs font-bold tracking-[.1em] uppercase" style="color:#8A6A2C"><?php echo htmlspecialchars($o['category']); ?></span>
+                        <span class="text-xs font-bold tracking-[.1em] uppercase" style="color:var(--ds-gold-dark)"><?php echo htmlspecialchars($o['category']); ?></span>
                         <strong class="font-display text-lg"><?php echo htmlspecialchars(ds_project_name($o)); ?></strong>
-                        <span class="text-sm" style="color:#556274"><?php echo htmlspecialchars($o['title']); ?></span>
+                        <span class="text-sm" style="color:var(--ds-muted)"><?php echo htmlspecialchars($o['title']); ?></span>
                     </span>
                 </a>
             <?php endforeach; ?>

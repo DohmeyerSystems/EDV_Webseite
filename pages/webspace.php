@@ -20,19 +20,19 @@ ob_start();
 $wsRows = '';
 foreach ([['meinshop.de', 'SSL aktiv'], ['blog.meinshop.de', 'SSL aktiv'], ['mail.meinshop.de', '3 Postfächer']] as [$d, $s]) {
     $wsRows .= '<div class="flex items-center justify-between gap-3 px-4 py-3" style="border-top:1px solid rgba(255,255,255,.06)">'
-        . '<span class="flex items-center gap-3 min-w-0"><i class="fas fa-globe" style="color:#7D8DA8"></i><span class="font-mono text-sm truncate" style="color:#DCE3EE">' . $d . '</span></span>'
+        . '<span class="flex items-center gap-3 min-w-0"><i class="fas fa-globe" style="color:#7D8DA8"></i><span class="font-mono text-sm truncate" style="color:var(--ds-nav-text)">' . $d . '</span></span>'
         . '<span class="text-xs px-2 py-1 rounded-md flex-shrink-0" style="background:rgba(74,222,128,.12);color:#86EFAC">' . $s . '</span></div>';
 }
-$wsAside = '<div class="relative pt-6 pb-10"><div class="rounded-[14px] overflow-hidden" style="background:#0A1424;border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">'
-    . '<div class="flex items-center justify-between px-4 py-3"><span class="text-sm font-semibold text-white">Plesk Obsidian · Domains</span><span class="text-xs" style="color:#A8B3C5">Medium-Paket</span></div>'
+$wsAside = '<div class="relative pt-6 pb-10"><div class="rounded-[14px] overflow-hidden" style="background:var(--ds-navy-900);border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">'
+    . '<div class="flex items-center justify-between px-4 py-3"><span class="text-sm font-semibold text-white">Plesk Obsidian · Domains</span><span class="text-xs" style="color:var(--ds-muted-dark)">Medium-Paket</span></div>'
     . $wsRows
     . '<div class="grid grid-cols-3 gap-2 p-4" style="border-top:1px solid rgba(255,255,255,.06)">'
-    . '<div><div class="text-xs" style="color:#A8B3C5">Speicher</div><div class="font-display font-bold text-white">4,2 / 20 GB</div></div>'
-    . '<div><div class="text-xs" style="color:#A8B3C5">Datenbanken</div><div class="font-display font-bold text-white">2 / 5</div></div>'
-    . '<div><div class="text-xs" style="color:#A8B3C5">Backup</div><div class="font-display font-bold text-white">heute 03:00</div></div></div></div>'
-    . '<div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:#0E1A2B;box-shadow:0 16px 40px rgba(0,0,0,.35);">'
-    . '<span class="w-9 h-9 rounded-lg grid place-items-center" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-bolt"></i></span>'
-    . '<span class="flex flex-col leading-tight"><strong class="text-sm">Sofort aktiv</strong><span class="text-xs" style="color:#556274">nach Zahlung</span></span></div></div>';
+    . '<div><div class="text-xs" style="color:var(--ds-muted-dark)">Speicher</div><div class="font-display font-bold text-white">4,2 / 20 GB</div></div>'
+    . '<div><div class="text-xs" style="color:var(--ds-muted-dark)">Datenbanken</div><div class="font-display font-bold text-white">2 / 5</div></div>'
+    . '<div><div class="text-xs" style="color:var(--ds-muted-dark)">Backup</div><div class="font-display font-bold text-white">heute 03:00</div></div></div></div>'
+    . '<div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:var(--ds-ink);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
+    . '<span class="w-9 h-9 rounded-lg grid place-items-center" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas fa-bolt"></i></span>'
+    . '<span class="flex flex-col leading-tight"><strong class="text-sm">Sofort aktiv</strong><span class="text-xs" style="color:var(--ds-muted)">nach Zahlung</span></span></div></div>';
 
 echo ds_hero([
     'eyebrow' => 'Managed Webspace · Plesk Obsidian · Rechenzentrum Deutschland',
@@ -72,7 +72,7 @@ echo ds_hero([
 ]); ?>
 
 <!-- Pakete -->
-<section id="pakete" class="py-16 md:py-24 bg-white" style="border-bottom:1px solid #E1E6EE;">
+<section id="pakete" class="py-16 md:py-24 bg-white" style="border-bottom:1px solid var(--ds-border);">
     <div class="ds-container">
         <?php echo ds_section_head('Pakete', 'Wählen Sie Ihr Paket', 'Heute bezahlt, heute online. Monatlich kündbar, keine versteckten Kosten.', true); ?>
         <div class="grid gap-6 items-stretch max-w-5xl mx-auto" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));">
@@ -96,7 +96,7 @@ echo ds_hero([
                 ]);
             endforeach; ?>
         </div>
-        <p class="text-center text-sm mt-8" style="color:#556274">
+        <p class="text-center text-sm mt-8" style="color:var(--ds-muted)">
             <i class="fas fa-lock mr-1" aria-hidden="true"></i>Sichere Zahlung über Stripe &nbsp;·&nbsp;
             <i class="fas fa-rotate mr-1" aria-hidden="true"></i>Monatlich kündbar &nbsp;·&nbsp;
             <i class="fas fa-headset mr-1" aria-hidden="true"></i>Support auf Deutsch

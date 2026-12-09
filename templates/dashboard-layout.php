@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $pageTitle ?? 'Dashboard – Dohmeyer Systems'; ?></title>
+    <title><?php echo formatPageTitle($pageTitle ?? 'Kundenbereich'); ?></title>
     <meta name="description" content="<?php echo $pageDescription ?? 'Ihr persönliches Dashboard.'; ?>">
     <meta name="robots" content="noindex">
     <?php require __DIR__ . '/partials/ds-head.php'; ?>
@@ -39,7 +39,7 @@
     <link rel="stylesheet" href="/assets/css/custom-modals.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
-<body class="antialiased" style="background:#F4F6F9">
+<body class="antialiased" style="background:var(--ds-bg)">
 <a href="#page-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10000] focus:bg-white focus:px-4 focus:py-2 focus:rounded-md">Zum Inhalt springen</a>
 
 <!-- Banner -->
@@ -98,7 +98,7 @@
             <img src="/assets/images/brand/ds-logo-mark-128.webp" srcset="/assets/images/brand/ds-logo-mark-128.webp 1x, /assets/images/brand/ds-logo-mark-256.webp 2x" width="38" height="38" alt="">
             <span class="flex flex-col leading-none">
                 <span class="font-display font-extrabold text-[16px]">Dohmeyer</span>
-                <span class="text-[12px] mt-[3px]" style="color:#A8B3C5">Kundenbereich</span>
+                <span class="text-[12px] mt-[3px]" style="color:var(--ds-muted-dark)">Kundenbereich</span>
             </span>
         </a>
         <button type="button" id="sidebar-close" onclick="toggleSidebar()" aria-label="Menü schließen"
@@ -109,12 +109,12 @@
 
     <!-- User card -->
     <div class="flex items-center gap-3 px-3.5 py-3 mx-3 mt-4 rounded-xl flex-shrink-0" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)">
-        <div class="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0" style="background:#D6B370;color:#0E1A2B">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm flex-shrink-0" style="background:var(--ds-gold);color:var(--ds-ink)">
             <?= $initial ?>
         </div>
         <div class="min-w-0">
             <div class="text-sm font-semibold text-white truncate"><?= $fullName ?></div>
-            <div class="text-xs truncate" style="color:#A8B3C5"><?= $email ?></div>
+            <div class="text-xs truncate" style="color:var(--ds-muted-dark)"><?= $email ?></div>
         </div>
     </div>
 
@@ -138,7 +138,7 @@
         <div class="sidebar-section-label">Administration</div>
         <a href="/admin" class="nav-item">
             <i class="icon fas fa-shield-halved" aria-hidden="true"></i> <span>Admin-Bereich</span>
-            <span class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(214,179,112,.16);color:#E2C487">ADMIN</span>
+            <span class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(214,179,112,.16);color:var(--ds-gold-light)">ADMIN</span>
         </a>
         <?php endif; ?>
 
@@ -148,14 +148,14 @@
         <?php endif; ?>
         <a href="/pm/projects" class="nav-item">
             <i class="icon fas fa-list-check" aria-hidden="true"></i> <span>Projekt-Manager</span>
-            <span class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(214,179,112,.16);color:#E2C487">PM</span>
+            <span class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(214,179,112,.16);color:var(--ds-gold-light)">PM</span>
         </a>
         <?php endif; ?>
     </nav>
 
     <!-- Logout -->
     <div class="px-3 py-3 flex-shrink-0" style="border-top:1px solid rgba(255,255,255,.06)">
-        <a href="/logout" class="nav-item" style="color:#FCA5A5">
+        <a href="/logout" class="nav-item" style="color:var(--ds-danger-on-dark)">
             <i class="icon fas fa-arrow-right-from-bracket" aria-hidden="true"></i> Abmelden
         </a>
     </div>
@@ -165,7 +165,7 @@
 <main id="main-content" class="lg:ml-64 min-h-screen flex flex-col">
 
     <?php if (!empty($_SESSION['admin_impersonating'])): ?>
-    <div class="sticky top-0 z-40 px-4 py-2 flex items-center justify-between text-sm" style="background:#D6B370;color:#0E1A2B">
+    <div class="sticky top-0 z-40 px-4 py-2 flex items-center justify-between text-sm" style="background:var(--ds-gold);color:var(--ds-ink)">
         <span><i class="fas fa-user-secret mr-2" aria-hidden="true"></i>Admin-Ansicht als <strong><?= htmlspecialchars($_SESSION['user_name']) ?></strong></span>
         <button type="button" onclick="stopImpersonation()" class="px-3 py-1 rounded text-xs font-bold" style="background:rgba(14,26,43,.12)">
             <i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Zurück
@@ -186,11 +186,11 @@
         <div class="flex items-center justify-between gap-4 px-4 sm:px-7 lg:px-8 h-[68px] max-w-7xl mx-auto w-full">
             <div class="flex items-center gap-3">
                 <button type="button" id="mobile-menu-button" onclick="toggleSidebar()" aria-controls="sidebar" aria-expanded="false" aria-label="Menü öffnen"
-                        class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg" style="border:1px solid #C9D2E0;color:#0E1A2B">
+                        class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg" style="border:1px solid var(--ds-line-light);color:var(--ds-ink)">
                     <svg id="hamburger-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     <svg id="close-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
-                <span class="text-sm font-semibold" style="color:#556274">Kundenbereich</span>
+                <span class="text-sm font-semibold" style="color:var(--ds-muted)">Kundenbereich</span>
             </div>
             <div class="flex items-center gap-2">
                 <a href="/ticket" class="ds-btn ds-btn--light ds-btn--sm hidden md:inline-flex"><i class="fas fa-headset text-xs" aria-hidden="true"></i> Support</a>

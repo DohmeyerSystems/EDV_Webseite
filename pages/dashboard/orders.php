@@ -198,7 +198,7 @@ ob_start();
 <!-- „Projekt anfragen“ steht in der Kopfzeile, hier nicht noch einmal -->
 <div class="mb-6">
     <h1 class="font-display font-extrabold text-3xl"><?php echo t('orders.title'); ?></h1>
-    <p class="text-[15px] mt-1" style="color:#556274">Ihre Anfragen, Angebote und Aufträge – mit Stand und den nächsten Schritten.</p>
+    <p class="text-[15px] mt-1" style="color:var(--ds-muted)">Ihre Anfragen, Angebote und Aufträge – mit Stand und den nächsten Schritten.</p>
 </div>
 
 <?php if ($success): ?>
@@ -244,9 +244,9 @@ ob_start();
 
 <?php if (empty($orders)): ?>
     <div class="ds-card p-10 md:p-14 text-center">
-        <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-file-signature text-xl" aria-hidden="true"></i></span>
+        <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas fa-file-signature text-xl" aria-hidden="true"></i></span>
         <h2 class="font-display text-xl font-bold mb-2"><?php echo $filtersActive ? 'Keine Treffer' : 'Noch keine Anfragen'; ?></h2>
-        <p class="text-[15px] mb-6 mx-auto" style="color:#556274;max-width:44ch"><?php echo $filtersActive ? 'Mit diesen Filtern gibt es keine Anfragen oder Aufträge.' : 'Sobald Sie ein Projekt anfragen, finden Sie hier Angebot, Stand und Rechnung.'; ?></p>
+        <p class="text-[15px] mb-6 mx-auto" style="color:var(--ds-muted);max-width:44ch"><?php echo $filtersActive ? 'Mit diesen Filtern gibt es keine Anfragen oder Aufträge.' : 'Sobald Sie ein Projekt anfragen, finden Sie hier Angebot, Stand und Rechnung.'; ?></p>
         <?php if ($filtersActive): ?>
             <a href="/dashboard/orders" class="ds-btn ds-btn--light">Filter zurücksetzen</a>
         <?php else: ?>
@@ -254,7 +254,7 @@ ob_start();
         <?php endif; ?>
     </div>
 <?php else: ?>
-    <ul class="ds-card divide-y overflow-hidden" style="--tw-divide-opacity:1;border-color:#E1E6EE" aria-label="<?php echo t('orders.title'); ?>">
+    <ul class="ds-card divide-y overflow-hidden" style="--tw-divide-opacity:1;border-color:var(--ds-border)" aria-label="<?php echo t('orders.title'); ?>">
         <?php foreach ($orders as $order):
             $id      = (int) $order['id'];
             $st      = $order['status'];
@@ -270,30 +270,30 @@ ob_start();
             $plugin = $order['service_category'] === 'minecraft' && $st === 'completed'
                 ? ($order['download_link'] ?? '') ?: '/api/download-plugin.php?order_id=' . $id : null;
         ?>
-            <li class="p-5 sm:px-6 flex flex-col md:flex-row md:items-center gap-4" style="border-color:#E1E6EE">
+            <li class="p-5 sm:px-6 flex flex-col md:flex-row md:items-center gap-4" style="border-color:var(--ds-border)">
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2 mb-1">
-                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full" style="<?php echo $statusTone[$st] ?? 'background:#EEF1F6;color:#556274'; ?>"><?php echo htmlspecialchars($statusLabel($st)); ?></span>
-                        <span class="text-xs" style="color:#556274"><?php echo htmlspecialchars($order['order_id']); ?> · <?php echo $date($order['created_at']); ?></span>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full" style="<?php echo $statusTone[$st] ?? 'background:var(--ds-surface-muted);color:var(--ds-muted)'; ?>"><?php echo htmlspecialchars($statusLabel($st)); ?></span>
+                        <span class="text-xs" style="color:var(--ds-muted)"><?php echo htmlspecialchars($order['order_id']); ?> · <?php echo $date($order['created_at']); ?></span>
                     </div>
                     <h2 class="font-semibold text-[16px] truncate"><?php echo htmlspecialchars($order['project_title'] ?: ($order['service_name'] ?? 'Projekt')); ?></h2>
                     <?php if ($isQuote): ?>
-                        <p class="text-sm mt-0.5" style="color:#6B5222">Ihr Angebot liegt bereit – bitte prüfen und annehmen oder ablehnen.</p>
+                        <p class="text-sm mt-0.5" style="color:var(--ds-gold-ink)">Ihr Angebot liegt bereit – bitte prüfen und annehmen oder ablehnen.</p>
                     <?php elseif ($payUrl): ?>
-                        <p class="text-sm mt-0.5" style="color:#6B5222">Die Rechnung ist da – Sie können sie direkt online bezahlen.</p>
+                        <p class="text-sm mt-0.5" style="color:var(--ds-gold-ink)">Die Rechnung ist da – Sie können sie direkt online bezahlen.</p>
                     <?php elseif ($st === 'quote_requested'): ?>
-                        <p class="text-sm mt-0.5" style="color:#556274">Ich antworte innerhalb von 24 Stunden, das Angebot folgt innerhalb von 3 Werktagen.</p>
+                        <p class="text-sm mt-0.5" style="color:var(--ds-muted)">Ich antworte innerhalb von 24 Stunden, das Angebot folgt innerhalb von 3 Werktagen.</p>
                     <?php endif; ?>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-3 md:justify-end">
                     <?php if ($st === 'quote_requested'): // Budget aus der Anfrage, noch kein Preis ?>
-                        <span class="text-[15px] tabular-nums" style="color:#556274">Budget <?php echo htmlspecialchars($amount); ?></span>
+                        <span class="text-[15px] tabular-nums" style="color:var(--ds-muted)">Budget <?php echo htmlspecialchars($amount); ?></span>
                     <?php else: ?>
                         <span class="text-[15px] font-semibold tabular-nums"><?php echo htmlspecialchars($amount); ?></span>
                     <?php endif; ?>
                     <div class="flex flex-wrap gap-2">
                         <?php if ($isQuote): ?>
-                            <button type="button" class="ds-btn ds-btn--gold ds-btn--sm" onclick="document.getElementById('quote-<?php echo $id; ?>').showModal()">Angebot prüfen</button>
+                            <button type="button" class="ds-btn ds-btn--navy ds-btn--sm" onclick="document.getElementById('quote-<?php echo $id; ?>').showModal()">Angebot prüfen</button>
                         <?php endif; ?>
                         <?php if ($payUrl): ?>
                             <a href="<?php echo htmlspecialchars($payUrl); ?>" class="ds-btn ds-btn--gold ds-btn--sm"><?php echo t('orders.pay'); ?></a>
@@ -316,7 +316,7 @@ ob_start();
 <?php if (!empty($discordBots)): ?>
     <section class="mt-10" aria-labelledby="bots-title">
         <h2 id="bots-title" class="font-display font-bold text-xl mb-4">Discord-Bot-Hosting</h2>
-        <ul class="ds-card divide-y overflow-hidden" style="border-color:#E1E6EE">
+        <ul class="ds-card divide-y overflow-hidden" style="border-color:var(--ds-border)">
             <?php foreach ($discordBots as $bot):
                 $botStatus = $bot['server_status'] ?? 'pending';
                 if ($bot['days_overdue'] > 0 && $botStatus === 'active') $botStatus = 'overdue';
@@ -326,17 +326,17 @@ ob_start();
                     'overdue' => ['Zahlung überfällig', 'background:#FFF1E6;color:#9A3412'], 'cancelled' => ['Gekündigt', 'background:#EEF1F6;color:#556274'],
                 ][$botStatus] ?? [ucfirst($botStatus), 'background:#EEF1F6;color:#556274'];
             ?>
-                <li class="p-5 sm:px-6 flex flex-col md:flex-row md:items-center gap-4" style="border-color:#E1E6EE">
+                <li class="p-5 sm:px-6 flex flex-col md:flex-row md:items-center gap-4" style="border-color:var(--ds-border)">
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2 mb-1">
                             <span class="text-xs font-semibold px-2.5 py-1 rounded-full" style="<?php echo $botTone; ?>"><?php echo $botText; ?></span>
-                            <span class="text-xs" style="color:#556274"><?php echo htmlspecialchars($bot['plan_name']); ?> · seit <?php echo $date($bot['created_at']); ?></span>
+                            <span class="text-xs" style="color:var(--ds-muted)"><?php echo htmlspecialchars($bot['plan_name']); ?> · seit <?php echo $date($bot['created_at']); ?></span>
                         </div>
                         <h3 class="font-semibold text-[16px] truncate"><?php echo htmlspecialchars($bot['project_title']); ?></h3>
                         <?php if ($bot['days_overdue'] > 0): ?>
-                            <p class="text-sm mt-0.5" style="color:#9A3412">Zahlung seit <?php echo (int) $bot['days_overdue']; ?> <?php echo $bot['days_overdue'] == 1 ? 'Tag' : 'Tagen'; ?> überfällig<?php echo $botStatus === 'suspended' ? ' – der Server ist gesperrt.' : ' – bitte begleichen Sie den Betrag, sonst wird der Server gesperrt.'; ?></p>
+                            <p class="text-sm mt-0.5" style="color:var(--ds-warn)">Zahlung seit <?php echo (int) $bot['days_overdue']; ?> <?php echo $bot['days_overdue'] == 1 ? 'Tag' : 'Tagen'; ?> überfällig<?php echo $botStatus === 'suspended' ? ' – der Server ist gesperrt.' : ' – bitte begleichen Sie den Betrag, sonst wird der Server gesperrt.'; ?></p>
                         <?php elseif ($bot['next_billing_date']): ?>
-                            <p class="text-sm mt-0.5" style="color:#556274">Nächste Abbuchung am <?php echo $date($bot['next_billing_date']); ?></p>
+                            <p class="text-sm mt-0.5" style="color:var(--ds-muted)">Nächste Abbuchung am <?php echo $date($bot['next_billing_date']); ?></p>
                         <?php endif; ?>
                     </div>
                     <div class="flex flex-wrap items-center gap-x-5 gap-y-3 md:justify-end">
@@ -365,16 +365,16 @@ ob_start();
             <form method="dialog"><button class="ds-dialog__close" aria-label="Schließen"><i class="fas fa-xmark" aria-hidden="true"></i></button></form>
         </div>
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-[15px]">
-            <dt style="color:#556274">Nummer</dt><dd><?php echo htmlspecialchars($order['order_id']); ?></dd>
-            <dt style="color:#556274">Leistung</dt><dd><?php echo htmlspecialchars($order['service_name'] ?? '–'); ?></dd>
-            <dt style="color:#556274">Stand</dt><dd><?php echo htmlspecialchars($statusLabel($order['status'])); ?></dd>
-            <dt style="color:#556274">Betrag</dt><dd class="tabular-nums"><?php echo htmlspecialchars($order['status'] === 'quote_requested' ? 'Budgetrahmen: ' . orderBudgetLabel($order['total_amount']) : $euro(!empty($order['quoted_amount']) ? $order['quoted_amount'] : $order['total_amount'])); ?></dd>
-            <dt style="color:#556274">Angefragt am</dt><dd><?php echo $date($order['created_at']); ?></dd>
-            <dt style="color:#556274">Kontakt</dt><dd><?php echo htmlspecialchars(trim(($order['company'] ? $order['company'] . ', ' : '') . $customer)); ?><br><span style="color:#556274"><?php echo htmlspecialchars($order['email'] ?? ''); ?></span></dd>
+            <dt style="color:var(--ds-muted)">Nummer</dt><dd><?php echo htmlspecialchars($order['order_id']); ?></dd>
+            <dt style="color:var(--ds-muted)">Leistung</dt><dd><?php echo htmlspecialchars($order['service_name'] ?? '–'); ?></dd>
+            <dt style="color:var(--ds-muted)">Stand</dt><dd><?php echo htmlspecialchars($statusLabel($order['status'])); ?></dd>
+            <dt style="color:var(--ds-muted)">Betrag</dt><dd class="tabular-nums"><?php echo htmlspecialchars($order['status'] === 'quote_requested' ? 'Budgetrahmen: ' . orderBudgetLabel($order['total_amount']) : $euro(!empty($order['quoted_amount']) ? $order['quoted_amount'] : $order['total_amount'])); ?></dd>
+            <dt style="color:var(--ds-muted)">Angefragt am</dt><dd><?php echo $date($order['created_at']); ?></dd>
+            <dt style="color:var(--ds-muted)">Kontakt</dt><dd><?php echo htmlspecialchars(trim(($order['company'] ? $order['company'] . ', ' : '') . $customer)); ?><br><span style="color:var(--ds-muted)"><?php echo htmlspecialchars($order['email'] ?? ''); ?></span></dd>
         </dl>
         <?php if (!empty($order['project_description'])): ?>
             <h3 class="font-semibold mt-5 mb-1.5">Beschreibung</h3>
-            <p class="text-[15px] whitespace-pre-line" style="color:#2B3748"><?php echo htmlspecialchars(html_entity_decode($order['project_description'], ENT_QUOTES, 'UTF-8')); ?></p>
+            <p class="text-[15px] whitespace-pre-line" style="color:var(--ds-line-navy)"><?php echo htmlspecialchars(html_entity_decode($order['project_description'], ENT_QUOTES, 'UTF-8')); ?></p>
         <?php endif; ?>
     </dialog>
 
@@ -391,7 +391,7 @@ ob_start();
         <dialog id="quote-<?php echo $id; ?>" class="ds-dialog" aria-labelledby="quote-<?php echo $id; ?>-title" aria-describedby="quote-<?php echo $id; ?>-note"<?php echo isset($quoteErrors[$id]) ? ' data-open' : ''; ?>>
             <div class="ds-dialog__head">
                 <div>
-                    <span class="text-sm" style="color:#556274">Angebot<?php echo !empty($order['haben_quote_number']) ? ' ' . htmlspecialchars($order['haben_quote_number']) : ''; ?></span>
+                    <span class="text-sm" style="color:var(--ds-muted)">Angebot<?php echo !empty($order['haben_quote_number']) ? ' ' . htmlspecialchars($order['haben_quote_number']) : ''; ?></span>
                     <h2 id="quote-<?php echo $id; ?>-title" class="font-display font-bold text-xl" tabindex="-1" autofocus><?php echo htmlspecialchars($order['project_title']); ?></h2>
                 </div>
                 <form method="dialog"><button class="ds-dialog__close" aria-label="Schließen"><i class="fas fa-xmark" aria-hidden="true"></i></button></form>
@@ -399,19 +399,19 @@ ob_start();
             <?php if (isset($quoteErrors[$id])): ?>
                 <div class="ds-alert ds-alert--error mb-5" role="alert"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span><?php echo htmlspecialchars($quoteErrors[$id]); ?></span></div>
             <?php endif; ?>
-            <div class="rounded-xl p-5 mb-5" style="background:#F2F5FA">
-                <span class="block text-sm" style="color:#556274">Angebotspreis</span>
+            <div class="rounded-xl p-5 mb-5" style="background:var(--ds-info-bg)">
+                <span class="block text-sm" style="color:var(--ds-muted)">Angebotspreis</span>
                 <strong class="font-display text-[32px] leading-tight tabular-nums"><?php echo $euro($order['quoted_amount']); ?></strong>
-                <span class="block text-sm" style="color:#556274"><?php echo htmlspecialchars(priceTaxNote()); ?><?php echo $validUntil ? ' · gültig bis ' . $validUntil : ''; ?></span>
+                <span class="block text-sm" style="color:var(--ds-muted)"><?php echo htmlspecialchars(priceTaxNote()); ?><?php echo $validUntil ? ' · gültig bis ' . $validUntil : ''; ?></span>
             </div>
             <?php if ($items): ?>
                 <h3 class="font-semibold mb-2">Leistungen</h3>
-                <ul class="mb-4 text-[15px]" style="border-top:1px solid #E1E6EE">
+                <ul class="mb-4 text-[15px]" style="border-top:1px solid var(--ds-border)">
                     <?php foreach ($items as $item): ?>
-                        <li class="flex items-baseline justify-between gap-4 py-2.5" style="border-bottom:1px solid #E1E6EE">
+                        <li class="flex items-baseline justify-between gap-4 py-2.5" style="border-bottom:1px solid var(--ds-border)">
                             <span class="min-w-0" style="overflow-wrap:anywhere">
                                 <?php echo htmlspecialchars($item['name']); ?>
-                                <span class="block text-sm tabular-nums" style="color:#556274"><?php echo htmlspecialchars(quoteQuantityLabel($item)); ?> × <?php echo $euro($item['price']); ?></span>
+                                <span class="block text-sm tabular-nums" style="color:var(--ds-muted)"><?php echo htmlspecialchars(quoteQuantityLabel($item)); ?> × <?php echo $euro($item['price']); ?></span>
                             </span>
                             <span class="tabular-nums font-semibold whitespace-nowrap"><?php echo $euro(quoteLineCents($item) / 100); ?></span>
                         </li>
@@ -419,13 +419,13 @@ ob_start();
                 </ul>
             <?php endif; ?>
             <?php if ($pdf): ?>
-                <a href="<?php echo htmlspecialchars($pdf); ?>" class="inline-flex items-center gap-2 font-semibold text-[15px] min-h-[44px]" style="color:#1F3A66"><i class="fas fa-file-pdf" aria-hidden="true"></i> Angebot als PDF ansehen</a>
+                <a href="<?php echo htmlspecialchars($pdf); ?>" class="inline-flex items-center gap-2 font-semibold text-[15px] min-h-[44px]" style="color:var(--ds-navy-600)"><i class="fas fa-file-pdf" aria-hidden="true"></i> Angebot als PDF ansehen</a>
             <?php endif; ?>
             <?php if (!$items && !$pdf): ?>
                 <div class="ds-alert ds-alert--info"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
                     <span>Zu diesem Angebot fehlen hier die Positionen. Antworten Sie kurz auf die Angebots-Mail oder <a href="/ticket" class="font-semibold underline">schreiben Sie mir</a>, dann schicke ich sie Ihnen.</span></div>
             <?php endif; ?>
-            <p id="quote-<?php echo $id; ?>-note" class="text-[15px] mt-3" style="color:#2B3748">
+            <p id="quote-<?php echo $id; ?>-note" class="text-[15px] mt-3" style="color:var(--ds-line-navy)">
                 Mit der Annahme beauftragen Sie mich verbindlich zu diesem Preis. Sie erhalten die Rechnung per E-Mail und können sie online bezahlen.
             </p>
             <?php if (!$address): ?>
@@ -446,7 +446,7 @@ ob_start();
                 </div>
             <?php endif; ?>
             <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 mt-6" data-quote-actions>
-                <button type="button" class="text-sm font-semibold min-h-[44px] px-2 self-start sm:self-auto" style="color:#991B1B"
+                <button type="button" class="text-sm font-semibold min-h-[44px] px-2 self-start sm:self-auto" style="color:var(--ds-danger-ink)"
                         onclick="toggleReject(this, true)" aria-expanded="false" aria-controls="reject-<?php echo $id; ?>">Angebot ablehnen</button>
                 <form method="POST" id="accept-<?php echo $id; ?>">
                     <input type="hidden" name="order_id" value="<?php echo $id; ?>">
@@ -460,7 +460,7 @@ ob_start();
                 <input type="hidden" name="action" value="reject_quote">
                 <p class="font-semibold">Angebot wirklich ablehnen? Das lässt sich nicht rückgängig machen.</p>
                 <div class="flex flex-wrap gap-2">
-                    <button type="submit" class="ds-btn ds-btn--sm" style="background:#B91C1C;border-color:#B91C1C;color:#fff">Ja, ablehnen</button>
+                    <button type="submit" class="ds-btn ds-btn--sm" style="background:var(--ds-danger);border-color:var(--ds-danger);color:#fff">Ja, ablehnen</button>
                     <button type="button" class="ds-btn ds-btn--light ds-btn--sm" onclick="toggleReject(this, false)">Zurück</button>
                 </div>
             </form>

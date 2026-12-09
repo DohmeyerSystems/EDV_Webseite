@@ -20,6 +20,21 @@ colors:
   linie-hover: "#C9D2E0"
   linie-feld: "#8A94A6"
   fehler: "#B91C1C"
+  tinte-leise: "#3A4A63"
+  flaeche-alt: "#F8FAFC"
+  info-flaeche: "#F2F5FA"
+  champagner-flaeche: "#F4ECDC"
+  champagner-text: "#6B5222"
+  erfolg-flaeche: "#E7F8EE"
+  erfolg: "#15803D"
+  hinweis-flaeche: "#FBF7EE"
+  hinweis-linie: "#EBDDBF"
+  hinweis-text: "#4D3B18"
+  warnung: "#9A3412"
+  fehler-flaeche: "#FEF2F2"
+  fehler-linie: "#FECACA"
+  fehler-text: "#991B1B"
+  fehler-auf-dunkel: "#FCA5A5"
 typography:
   display:
     fontFamily: "Plus Jakarta Sans, Inter, system-ui, sans-serif"
@@ -192,6 +207,15 @@ Ein Raum aus Marineblau-Stufen, ein warmes Champagner-Licht, neutrales Papiergra
 - **Linie Hover** (linie-hover): Rand beim Hover und für geöffnete Details.
 - **Linie Feld** (linie-feld): Rand von Eingabefeldern und Auswahlkarten (3:1 auf Weiß).
 - **Fehler** (fehler): Feldfehler und ungültige Felder (6,5:1 auf Weiß).
+- **Tinte leise** (tinte-leise): längerer Fließtext neben Tinte. **Fläche alt** (flaeche-alt): Produktkarten auf weißem Grund.
+- **Champagner-Fläche** und **Champagner-Text**: Badges wie „Beta“.
+
+### Status
+Jeder Status hat Fläche, Rahmen und Text, nie nur eine Farbe: Erfolg (bezahlt, aktiv), Hinweis (braucht eine Aktion von
+Ihnen, z. B. Lizenz eintragen), Warnung (überfällig) und Fehler. Auf Marineblau steht Fehler als „Fehler auf Dunkel“.
+
+Im Code stehen alle Farben als `--ds-*`-Variable in `assets/css/ds-theme.css` (z. B. `--ds-muted`, `--ds-note-bg`,
+`--ds-danger-ink`). Inline-Styles verwenden `var(--ds-…)`, keine Hex-Werte.
 
 Ältere Seiten nutzen Tailwind-Farben. Der Build in `tools/tailwind/tailwind.config.js` mappt sie um:
 - blue, sky, primary, indigo, purple und violet werden zu Marineblau-Stufen.
@@ -330,6 +354,12 @@ Griffig und direkt.
   - Im Kundenbereich fährt die Seitenleiste als Schublade herein (300ms, `--ease-drawer`). Sie hat oben ein eigenes X.
     Beim Öffnen geht der Fokus auf das X, beim Schließen zurück zum Menüknopf.
 - **Kundenbereich:** Navigation und Übersicht zeigen nur Produktarten, die der Kunde nutzt (`customerProductUsage()`).
+- **Externe Ziele:** Links auf eigene andere Websites (Reseller) tragen das Icon `fa-arrow-up-right-from-square` und für
+  Screenreader „(eigene Website: Domain)“.
+- **Seitentitel:** „Seite – Bereich – Dohmeyer Systems“ mit Halbgeviertstrich. `formatPageTitle()` in den Layouts
+  vereinheitlicht, was Seiten in `$pageTitle` setzen.
+- **Anmeldung mit Ziel:** `/login?redirect=/pfad` führt nach der Anmeldung dorthin zurück (nur Pfade dieser Website,
+  `loginRedirectPath()`) und sagt in einem Satz, wofür die Anmeldung nötig ist.
 
 ### Meldungen
 - Voll umrandet und getönt, nie mit Seitenstreifen: Fehler rot, Erfolg grün, Info Marineblau-Tönung.
@@ -352,6 +382,14 @@ Griffig und direkt.
 ### Cookie-Banner
 - „Nur notwendige“ und „Alle akzeptieren“ sind gleich gewichtet (beide weiß, nebeneinander). Einstellungen und
   Datenschutz stehen als Links im Text. Auf dem Handy höchstens ein Viertel der Höhe.
+
+### Leistungskarten (/services)
+- Knopf immer Navy, beschriftet nach Preismodell: „Paket buchen“, „Festpreis anfragen“, „Projekt anfragen“,
+  „Beratung anfragen“. Gold bleibt dem Formular dahinter.
+- Auf dem Handy drei Leistungspunkte, der Rest hinter „Alle Leistungen zeigen (+n)“. Die Filterleiste bleibt unter der
+  Navigation stehen und scrollt quer.
+- Klartext zuerst, Fachbegriff in Klammern dahinter: „Typische Sicherheitslücken (nach OWASP Top 10)“. Minecraft-Begriffe
+  wie Paper oder Spigot bleiben, die Zielgruppe kennt sie.
 
 ### Preis
 - `priceTaxNote()` gibt den einen Steuerhinweis aus: „ohne USt. (§ 19 UStG)“.
@@ -377,6 +415,6 @@ Griffig und direkt.
 - **Don't** Karten in Ruhe mit großem Schatten zeigen.
 - **Don't** Champagner als Text oder Rahmen auf Weiß verwenden, dafür gibt es Champagner Dunkel.
 - **Don't** einen verbindlichen Abschluss in Navy und einen anderen in Gold gestalten.
-- **Don't** Hex-Farben inline im `style` schreiben. Die Fokusfarbe auf dunklem Grund hängt noch an solchen Strings (`[style*="background:#0F1D33"]`), das ist abzubauen, nicht zu erweitern.
+- **Don't** Hex-Farben inline im `style` schreiben. Die Fokusfarbe auf dunklem Grund hängt noch am Style-String (`[style*="background:var(--ds-navy-800)"]`); eine dunkle Fläche schreibt ihren Hintergrund deshalb genau so, ohne Leerzeichen.
 - **Don't** Monospace oder Code-Fenster als Dekoration einsetzen.
 - **Don't** Flaggen-Emoji für Sprachen verwenden.

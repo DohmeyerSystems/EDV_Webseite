@@ -127,14 +127,14 @@ ob_start();
 
 <?php
 $hdAside = '<div class="relative pt-6 pb-10">'
-    . '<div class="rounded-[14px] overflow-hidden" style="background:#0A1424;border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">'
+    . '<div class="rounded-[14px] overflow-hidden" style="background:var(--ds-navy-900);border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">'
     . '<div class="flex items-center gap-2 px-4 py-3" style="border-bottom:1px solid rgba(255,255,255,.08);">'
-    . str_repeat('<span class="w-2.5 h-2.5 rounded-full" style="background:#3A4A63"></span>', 3)
-    . '<span class="ml-3 font-mono text-xs" style="color:#A8B3C5">hostdesk / dashboard</span></div>'
+    . str_repeat('<span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>', 3)
+    . '<span class="ml-3 font-mono text-xs" style="color:var(--ds-muted-dark)">hostdesk / dashboard</span></div>'
     . '<img src="/assets/img/hostdesk/screenshot-dashboard.png" alt="" loading="eager" class="block w-full h-auto"></div>'
-    . '<div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:#0E1A2B;box-shadow:0 16px 40px rgba(0,0,0,.35);">'
-    . '<strong class="font-display text-xl">' . $hostdeskPrice . '</strong><span class="text-xs leading-tight" style="color:#556274">pro Monat<br>alles inklusive</span></div>'
-    . '<div class="absolute left-0 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:#16284A;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
+    . '<div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:var(--ds-ink);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
+    . '<strong class="font-display text-xl">' . $hostdeskPrice . '</strong><span class="text-xs leading-tight" style="color:var(--ds-muted)">pro Monat<br>alles inklusive</span></div>'
+    . '<div class="absolute left-0 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:var(--ds-navy-700);border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
     . '<span class="ds-live">BETA</span><span class="text-sm text-white">6+ Integrationen</span></div></div>';
 
 echo ds_hero([
@@ -679,7 +679,7 @@ echo ds_hero([
 </section>
 
 <!-- ── CTA Band ────────────────────────────────────────────────────────────────── -->
-<section class="relative overflow-hidden py-20 ds-waves" style="background:#0F1D33;">
+<section class="relative overflow-hidden py-20 ds-waves" style="background:var(--ds-navy-800);">
     <div class="absolute inset-0 overflow-hidden opacity-10 pointer-events-none">
         <div class="absolute -top-1/2 -right-1/4 w-1/2 h-full bg-sky-400 rounded-full blur-3xl"></div>
         <div class="absolute -bottom-1/2 -left-1/4 w-1/2 h-full bg-blue-500 rounded-full blur-3xl"></div>

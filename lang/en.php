@@ -296,6 +296,10 @@ return [
         'block_packages_title' => 'Monthly packages',
         'block_packages_text' => 'Book directly, cancel monthly. Support, maintenance and development at a fixed monthly price.',
         'book_package' => 'Book package',
+        'request_fixed' => 'Request fixed price',
+        'request_consulting' => 'Request consulting',
+        'features_more' => 'Show everything included (+%d)',
+        'features_less' => 'Show less',
 
         // Process section
         'process_badge' => 'How I work',
@@ -535,6 +539,8 @@ return [
         'service_other_price' => 'Price on request',
         'service_selected' => 'Selected service',
         'service_change' => 'Choose a different service',
+        'service_none' => 'No service selected yet',
+        'service_list' => 'Choose',
         'price_from' => 'from',
 
         'project_title' => 'Your project',
@@ -571,6 +577,8 @@ return [
         'back_to_services' => 'Back to services',
         'submit_order' => 'Send request – no obligation',
         'submit_note' => 'Sending costs nothing. It only becomes binding when you accept a quote.',
+        'privacy_note' => 'How I process your details is explained in the %s.',
+        'privacy_link' => 'privacy policy',
 
         'error_summary' => 'Please check your details:',
         'error_required' => 'Please fill in.',

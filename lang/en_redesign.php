@@ -83,7 +83,16 @@ return [
         'city_label' => 'City',
         'country_label' => 'Country',
     ],
+    'dashboard' => [
+        'page_title' => 'Overview – Customer area',
+    ],
     'login' => [
+        'page_title' => 'Sign in',
+        'no_account' => 'No customer account yet?',
+        'register_link' => 'Create customer account',
+        '2fa_title' => 'Verification code',
+        '2fa_code_label' => 'Code from your authenticator app',
+        '2fa_verify_button' => 'Confirm',
         'error_2fa_expired' => 'Your sign-in expired or there were too many failed attempts. Please sign in again.',
     ],
 ];

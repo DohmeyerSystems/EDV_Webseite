@@ -12,7 +12,7 @@ return [
         'projects' => 'Projekte',
         'dashboard' => 'Dashboard',
         'admin' => 'Admin',
-        'login' => 'Login',
+        'login' => 'Anmelden',
         'register' => 'Registrieren',
         'logout' => 'Logout',
     ],
@@ -296,6 +296,10 @@ return [
         'block_packages_title' => 'Monatspakete',
         'block_packages_text' => 'Direkt buchen, monatlich kündbar. Betreuung, Wartung und Entwicklung zum festen Monatspreis.',
         'book_package' => 'Paket buchen',
+        'request_fixed' => 'Festpreis anfragen',
+        'request_consulting' => 'Beratung anfragen',
+        'features_more' => 'Alle Leistungen zeigen (+%d)',
+        'features_less' => 'Weniger zeigen',
 
         // Process section
         'process_badge' => 'So arbeite ich',
@@ -537,6 +541,8 @@ return [
         'service_other_price' => 'Preis nach Absprache',
         'service_selected' => 'Gewählte Leistung',
         'service_change' => 'Andere Leistung wählen',
+        'service_none' => 'Noch keine Leistung gewählt',
+        'service_list' => 'Auswählen',
         'price_from' => 'ab',
 
         // Projekt
@@ -577,6 +583,8 @@ return [
         'back_to_services' => 'Zurück zu den Leistungen',
         'submit_order' => 'Anfrage senden – unverbindlich',
         'submit_note' => 'Mit dem Absenden entstehen keine Kosten. Verbindlich wird es erst, wenn Sie ein Angebot annehmen.',
+        'privacy_note' => 'Wie ich Ihre Angaben verarbeite, steht in der %s.',
+        'privacy_link' => 'Datenschutzerklärung',
 
         // Meldungen
         'error_summary' => 'Bitte prüfen Sie Ihre Angaben:',
