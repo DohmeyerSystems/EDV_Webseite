@@ -314,3 +314,38 @@ a.ds-card:active { transform: scale(0.99); }
 .ds-prose ul { padding-left: 0; list-style: none; display: grid; gap: .5em; }
 .ds-prose li { position: relative; padding-left: 1.4em; }
 .ds-prose li::before { content: ''; position: absolute; left: .2em; top: .7em; width: 7px; height: 7px; border-radius: 2px; background: var(--ds-gold); }
+
+/* Das hidden-Attribut gewinnt immer, auch gegen display aus Komponenten- oder Tailwind-Klassen */
+[hidden] { display: none !important; }
+
+/* ── Dialog (native <dialog>): Browser übernimmt Fokusfalle, Escape und Modal-Semantik ── */
+.ds-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ds-ink, #0F1B2D);
+  box-shadow: 0 24px 64px rgba(10, 22, 45, .28);
+  opacity: 1;
+  transform: none;
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), overlay 150ms allow-discrete, display 150ms allow-discrete;
+}
+.ds-dialog[open] { transition-duration: 250ms; }
+@starting-style { .ds-dialog[open] { opacity: 0; transform: scale(.96) translateY(8px); } }
+.ds-dialog:not([open]) { opacity: 0; transform: scale(.98); }
+.ds-dialog::backdrop { background: rgba(10, 22, 45, .55); }
+.ds-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.ds-dialog__close {
+  display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -10px 0 0;
+  border-radius: 10px; color: #556274; transition: background-color 150ms ease, color 150ms ease;
+}
+.ds-dialog__close:hover { background: #EEF1F6; color: var(--ds-ink, #0F1B2D); }
+@media (max-width: 639px) { .ds-dialog { padding: 20px; } }
+@media (prefers-reduced-motion: reduce) {
+  .ds-dialog, .ds-dialog:not([open]) { transform: none; }
+  @starting-style { .ds-dialog[open] { transform: none; } }
+}

@@ -183,7 +183,7 @@
                     <svg id="hamburger-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     <svg id="close-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
-                <span class="text-sm font-semibold hidden sm:inline" style="color:#556274">Kundenbereich</span>
+                <span class="text-sm font-semibold" style="color:#556274">Kundenbereich</span>
             </div>
             <div class="flex items-center gap-2">
                 <a href="/ticket" class="ds-btn ds-btn--light ds-btn--sm hidden md:inline-flex"><i class="fas fa-headset text-xs" aria-hidden="true"></i> Support</a>

@@ -22,8 +22,11 @@ try {
     $allOrders = $db->query("SELECT * FROM orders WHERE user_id = ?", [$_SESSION['user_id']])->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) { $allOrders = []; }
 
-$totalSpent       = array_sum(array_column($allOrders, 'total_amount'));
-$completedOrders  = count(array_filter($allOrders, fn($o) => $o['status'] === 'completed'));
+// Ausgaben: nur bezahlte Aufträge, mit dem angenommenen Angebotspreis (total_amount ist bei Anfragen nur der Budgetrahmen)
+$totalSpent = array_sum(array_map(
+    fn($o) => (float) (!empty($o['quoted_amount']) ? $o['quoted_amount'] : $o['total_amount']),
+    array_filter($allOrders, fn($o) => in_array($o['status'], ['paid', 'processing', 'completed'], true))
+));
 
 // Pending invoices
 $pendingInvoices = [];
@@ -79,41 +82,28 @@ try {
     )->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {}
 
-// Active services count
+// Aktive Leistungen: jede Art einzeln zählen, damit eine fehlende Tabelle nicht alles auf 0 setzt
 $activeServices = 0;
-try {
-    $wsCount = (int)($db->fetch("SELECT COUNT(*) as c FROM webspace_subscriptions WHERE user_id = ? AND status = 'active'", [$_SESSION['user_id']])['c'] ?? 0);
-    $botCount = (int)($db->fetch("SELECT COUNT(*) as c FROM discord_bot_servers dbs JOIN discord_bot_subscriptions s ON dbs.subscription_id = s.id WHERE dbs.user_id = ? AND s.status = 'active'", [$_SESSION['user_id']])['c'] ?? 0);
-    $domCount = (int)($db->fetch("SELECT COUNT(*) as c FROM domain_orders WHERE user_id = ? AND status = 'active'", [$_SESSION['user_id']])['c'] ?? 0);
-    $activeServices = $wsCount + $botCount + $domCount;
-} catch (Exception $e) {}
+$uid = $_SESSION['user_id'];
+foreach ([
+    "SELECT COUNT(*) AS c FROM webspace_subscriptions WHERE user_id = ? AND status = 'active'",
+    "SELECT COUNT(*) AS c FROM discord_bot_servers dbs JOIN discord_bot_subscriptions s ON dbs.subscription_id = s.id WHERE dbs.user_id = ? AND s.status = 'active'",
+    "SELECT COUNT(*) AS c FROM domain_orders WHERE user_id = ? AND status = 'active'",
+    "SELECT COUNT(*) AS c FROM service_subscriptions WHERE user_id = ? AND status IN ('active', 'past_due')",
+    "SELECT COUNT(*) AS c FROM licenses WHERE user_id = ? AND status = 'active'",
+] as $countSql) {
+    try { $activeServices += (int) ($db->fetch($countSql, [$uid])['c'] ?? 0); } catch (Exception $e) {}
+}
 
 $firstName = htmlspecialchars($user['first_name'] ?? 'Nutzer');
 $hour = (int)date('H');
 $greeting = $hour < 12 ? 'Guten Morgen' : ($hour < 18 ? 'Guten Tag' : 'Guten Abend');
 
-$statusColors = [
-    'pending'         => 'bg-yellow-100 text-yellow-700',
-    'pending_payment' => 'bg-yellow-100 text-yellow-700',
-    'payment_pending' => 'bg-yellow-100 text-yellow-700',
-    'awaiting_payment'=> 'bg-yellow-100 text-yellow-700',
-    'processing'      => 'bg-blue-100 text-blue-700',
-    'completed'       => 'bg-green-100 text-green-700',
-    'cancelled'       => 'bg-gray-100 text-gray-500',
-    'quote_sent'      => 'bg-purple-100 text-purple-700',
-    'quote_accepted'  => 'bg-indigo-100 text-indigo-700',
-];
-$statusLabels = [
-    'pending'         => 'Ausstehend',
-    'pending_payment' => 'Zahlung ausstehend',
-    'payment_pending' => 'Zahlung ausstehend',
-    'awaiting_payment'=> 'Zahlung erwartet',
-    'processing'      => 'In Bearbeitung',
-    'completed'       => 'Abgeschlossen',
-    'cancelled'       => 'Storniert',
-    'quote_sent'      => 'Angebot gesendet',
-    'quote_accepted'  => 'Angebot akzeptiert',
-];
+// Statustexte wie auf der Bestellungen-Seite
+$statusLabel = function (string $status): string {
+    $text = t('orders.status_' . $status);
+    return $text === 'orders.status_' . $status ? t('orders.status_unknown') : $text;
+};
 
 ob_start();
 ?>
@@ -123,7 +113,7 @@ $wd = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'
 $mo = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][(int) date('n') - 1];
 $dateDe = $wd . ', ' . date('j') . '. ' . $mo . ' ' . date('Y');
 $badgeStyle = function (string $st): string {
-    if (in_array($st, ['pending', 'pending_payment', 'payment_pending', 'awaiting_payment'], true)) return 'background:#F4ECDC;color:#6B5222';
+    if (in_array($st, ['pending', 'pending_payment', 'payment_pending', 'awaiting_payment', 'quote_sent'], true)) return 'background:#F4ECDC;color:#6B5222';
     if ($st === 'completed') return 'background:#E7F8EE;color:#15803D';
     if ($st === 'cancelled') return 'background:#EEF1F6;color:#556274';
     return 'background:#E3E9F2;color:#16284A';
@@ -150,7 +140,7 @@ $badgeStyle = function (string $st): string {
         <p class="font-semibold text-sm" style="color:#16284A"><?= count($openQuotes) === 1 ? 'Ein Angebot wartet' : count($openQuotes) . ' Angebote warten' ?> auf Ihre Antwort</p>
         <p class="text-xs mt-0.5" style="color:#3B4E6B"><?= implode(', ', array_map(fn($q) => htmlspecialchars($q['project_title'] ?: ($q['service_name'] ?? 'Projekt')) . ' (' . formatPrice($q['quoted_amount']) . ')', $openQuotes)) ?>. Mit der Annahme erhalten Sie die Rechnung per E-Mail.</p>
     </div>
-    <a href="/dashboard/orders?status=quote_sent" class="ds-btn ds-btn--navy ds-btn--sm">Prüfen und annehmen</a>
+    <a href="/dashboard/orders<?= count($openQuotes) === 1 ? '?angebot=' . (int) $openQuotes[0]['id'] : '?status=quote_sent' ?>" class="ds-btn ds-btn--navy ds-btn--sm">Prüfen und annehmen</a>
 </div>
 <?php endif; ?>
 
@@ -167,16 +157,10 @@ $badgeStyle = function (string $st): string {
 
 <!-- Begrüßung -->
 <section class="ds-waves rounded-2xl text-white p-6 md:p-8 mb-6" style="background:#0F1D33">
-    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-5">
-        <div>
-            <p class="text-sm mb-2" style="color:#A8B3C5"><?= $dateDe ?></p>
-            <h1 class="font-display font-extrabold text-3xl md:text-4xl leading-tight"><?= $greeting ?>, <span style="color:#E2C487"><?= $firstName ?></span>.</h1>
-            <p class="mt-2 text-[15px]" style="color:#C9D2E0">Hier sehen Sie Ihre Leistungen, Aufträge und Rechnungen auf einen Blick.</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="/order" class="ds-btn ds-btn--gold ds-btn--sm"><i class="fas fa-code text-xs" aria-hidden="true"></i> Projekt anfragen</a>
-            <a href="/ticket" class="ds-btn ds-btn--ghost-dark ds-btn--sm"><i class="fas fa-headset text-xs" aria-hidden="true"></i> Support</a>
-        </div>
+    <div>
+        <p class="text-sm mb-2" style="color:#A8B3C5"><?= $dateDe ?></p>
+        <h1 class="font-display font-extrabold text-3xl md:text-4xl leading-tight"><?= $greeting ?>, <span style="color:#E2C487"><?= $firstName ?></span>.</h1>
+        <p class="mt-2 text-[15px]" style="color:#C9D2E0">Hier sehen Sie Ihre Leistungen, Aufträge und Rechnungen auf einen Blick.</p>
     </div>
 </section>
 
@@ -185,7 +169,7 @@ $badgeStyle = function (string $st): string {
     <?php foreach ([
         ['Aktive Aufträge',   count($activeOrders),      'fa-bag-shopping', '/dashboard/orders'],
         ['Offene Rechnungen', count($pendingInvoices),   'fa-file-invoice', '/dashboard/invoices'],
-        ['Aktive Services',   $activeServices,           'fa-server',       '/dashboard/webspaces'],
+        ['Aktive Leistungen', $activeServices,           'fa-server',       '#h-services'],
         ['Ausgaben gesamt',   formatPrice($totalSpent),  'fa-euro-sign',    '/dashboard/invoices'],
     ] as [$label, $val, $icon, $link]): ?>
     <a href="<?= $link ?>" class="ds-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
@@ -207,12 +191,13 @@ $badgeStyle = function (string $st): string {
             ['fab fa-discord', 'Discord Bots', 'Konsole, Dateien, Backups', '/dashboard/discord-bots'],
             ['fas fa-globe',   'Domains',      'DNS und Verlängerung', '/dashboard/domains'],
             ['fas fa-key',     'Lizenzen',     'HostDesk und Plugins', '/dashboard/licenses'],
+            ['fas fa-repeat',  'Service-Abos', 'Monatspakete und Wartung', '/dashboard/abos'],
         ] as [$icon, $name, $sub, $href]): ?>
         <a href="<?= $href ?>" class="ds-card p-4 flex items-center gap-3 group">
             <span class="w-10 h-10 rounded-lg grid place-items-center flex-shrink-0 text-white" style="background:#0F1D33"><i class="<?= $icon ?>" aria-hidden="true"></i></span>
             <span class="min-w-0 flex-1">
                 <span class="block font-semibold text-[15px]"><?= $name ?></span>
-                <span class="block text-xs truncate" style="color:#556274"><?= $sub ?></span>
+                <span class="block text-xs" style="color:#556274"><?= $sub ?></span>
             </span>
             <i class="fas fa-arrow-right text-xs transition-transform group-hover:translate-x-0.5" style="color:#8A6A2C" aria-hidden="true"></i>
         </a>
@@ -240,11 +225,11 @@ $badgeStyle = function (string $st): string {
             <li class="flex items-center justify-between gap-3 px-5 py-3.5" style="border-top:1px solid #EEF1F6">
                 <div class="min-w-0">
                     <p class="text-sm font-semibold truncate"><?= htmlspecialchars($order['project_title']) ?></p>
-                    <p class="text-xs mt-0.5" style="color:#556274"><?= htmlspecialchars($order['service_name'] ?? '–') ?> · <?= date('d.m.Y', strtotime($order['created_at'])) ?></p>
+                    <p class="text-xs mt-0.5" style="color:#556274"><?= $order['service_name'] ? htmlspecialchars($order['service_name']) . ' · ' : '' ?><?= date('d.m.Y', strtotime($order['created_at'])) ?></p>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
-                    <span class="text-sm font-semibold"><?= formatPrice($order['total_amount']) ?></span>
-                    <span class="text-xs px-2 py-1 rounded-full font-semibold" style="<?= $badgeStyle($st) ?>"><?= htmlspecialchars($statusLabels[$st] ?? ucfirst($st)) ?></span>
+                    <span class="text-sm font-semibold tabular-nums"><?= htmlspecialchars($st === 'quote_requested' ? orderBudgetLabel($order['total_amount']) : formatPrice(!empty($order['quoted_amount']) ? $order['quoted_amount'] : $order['total_amount'])) ?></span>
+                    <span class="text-xs px-2 py-1 rounded-full font-semibold" style="<?= $badgeStyle($st) ?>"><?= htmlspecialchars($statusLabel($st)) ?></span>
                 </div>
             </li>
             <?php endforeach; ?>

@@ -40,19 +40,18 @@ ob_start();
         <h1 class="font-display font-extrabold text-3xl">Service-Abos</h1>
         <p class="text-[15px] mt-1" style="color:#556274">Wartung, Betreuung und Entwicklung im Monatspaket. Monatlich kündbar.</p>
     </div>
-    <?php if ($abos): ?>
+    <?php $running = array_filter($abos, fn($a) => $a['status'] !== 'cancelled'); ?>
+    <?php if ($running): ?>
         <a href="/api/stripe-portal.php?return=abos" class="ds-btn ds-btn--navy ds-btn--sm self-start sm:self-auto"><i class="fas fa-credit-card text-xs" aria-hidden="true"></i> Zahlungsmethode &amp; Kündigung</a>
     <?php endif; ?>
 </div>
 
 <?php if (($_GET['payment'] ?? '') === 'success'): ?>
-    <div class="mb-4 rounded-xl p-4 text-sm" role="status" style="background:#E7F8EE;border:1px solid #B7E4C7;color:#14532D">
-        Danke für Ihre Buchung. Sobald die Zahlung bestätigt ist, erscheint das Abo hier. Wir melden uns innerhalb von 24 Stunden.
-    </div>
+    <div class="ds-alert ds-alert--success mb-4" role="status"><i class="fas fa-circle-check mt-0.5" aria-hidden="true"></i>
+        <span>Danke für Ihre Buchung. Sobald die Zahlung bestätigt ist, erscheint das Abo hier. Wir melden uns innerhalb von 24 Stunden.</span></div>
 <?php elseif (($_GET['portal'] ?? '') === 'error'): ?>
-    <div class="mb-4 rounded-xl p-4 text-sm" role="alert" style="background:#FEF2F2;border:1px solid #FECACA;color:#991B1B">
-        Das Kundenportal konnte nicht geöffnet werden. Bitte versuche es später erneut oder schreib uns.
-    </div>
+    <div class="ds-alert ds-alert--error mb-4" role="alert"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i>
+        <span>Das Kundenportal konnte nicht geöffnet werden. Bitte versuchen Sie es später erneut oder schreiben Sie uns.</span></div>
 <?php endif; ?>
 
 <?php if (!$abos): ?>
@@ -60,24 +59,31 @@ ob_start();
         <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-rotate text-xl" aria-hidden="true"></i></span>
         <h2 class="font-display text-xl font-bold mb-2">Noch keine Service-Abos</h2>
         <p class="text-[15px] mb-6" style="color:#556274">Website-Wartung, Managed Minecraft, Plugin-Flat oder Technik-Sparring: monatlich buchbar und kündbar.</p>
-        <a href="/services" class="ds-btn ds-btn--navy">Services ansehen</a>
+        <a href="/services#monatspakete" class="ds-btn ds-btn--gold">Monatspakete ansehen</a>
     </div>
 <?php else: ?>
+<?php if (!$running): ?>
+    <div class="ds-card p-5 mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <p class="text-[15px]" style="color:#2B3748">Sie haben derzeit kein laufendes Abo. Ein neues Monatspaket buchen Sie in wenigen Minuten.</p>
+        <a href="/services#monatspakete" class="ds-btn ds-btn--gold ds-btn--sm self-start sm:self-auto">Paket buchen</a>
+    </div>
+<?php endif; ?>
 <div class="flex flex-col gap-5">
     <?php foreach ($abos as $abo):
         [$stLabel, $stStyle, $stIcon] = $statusMeta[$abo['status']] ?? [ucfirst($abo['status']), 'background:#EEF1F6;color:#556274', 'fa-circle'];
-        $ending = $abo['status'] !== 'cancelled' && !empty($abo['cancel_at_period_end']);
+        $ended  = $abo['status'] === 'cancelled';
+        $ending = !$ended && !empty($abo['cancel_at_period_end']);
     ?>
     <article class="ds-card overflow-hidden" aria-labelledby="abo-<?= (int) $abo['id'] ?>">
-        <div class="flex flex-wrap items-center justify-between gap-3 px-5 md:px-6 py-4" style="background:#0F1D33">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-5 md:px-6 py-4" style="<?= $ended ? 'background:#F2F5FA;border-bottom:1px solid #E1E6EE' : 'background:#0F1D33' ?>">
             <div class="min-w-0">
-                <h2 id="abo-<?= (int) $abo['id'] ?>" class="font-display font-bold text-lg text-white truncate"><?= htmlspecialchars($abo['service_name']) ?></h2>
-                <p class="text-xs" style="color:#A8B3C5"><?= $euro($abo['monthly_price']) ?> / Monat · seit <?= $date($abo['created_at']) ?></p>
+                <h2 id="abo-<?= (int) $abo['id'] ?>" class="font-display font-bold text-lg truncate" style="color:<?= $ended ? '#2B3748' : '#fff' ?>"><?= htmlspecialchars($abo['service_name']) ?></h2>
+                <p class="text-xs" style="color:<?= $ended ? '#556274' : '#A8B3C5' ?>"><?= $euro($abo['monthly_price']) ?> / Monat · seit <?= $date($abo['created_at']) ?></p>
             </div>
             <span class="text-xs font-semibold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5" style="<?= $stStyle ?>"><i class="fas <?= $stIcon ?>" aria-hidden="true"></i><?= $ending ? 'Gekündigt' : $stLabel ?></span>
         </div>
         <div class="px-5 md:px-6 py-5 grid gap-4 sm:grid-cols-3 text-sm">
-            <div><span class="block text-xs" style="color:#556274">Laufende Periode</span><?= $date($abo['current_period_start']) ?> – <?= $date($abo['current_period_end'] ? date('Y-m-d', strtotime($abo['current_period_end'] . ' -1 day')) : null) ?></div>
+            <div><span class="block text-xs" style="color:#556274"><?= $ended ? 'Letzte Periode' : 'Laufende Periode' ?></span><?= $abo['current_period_start'] ? $date($abo['current_period_start']) . ' – ' . $date($abo['current_period_end'] ? date('Y-m-d', strtotime($abo['current_period_end'] . ' -1 day')) : null) : '–' ?></div>
             <div><span class="block text-xs" style="color:#556274"><?= $ending ? 'Endet am' : ($abo['status'] === 'cancelled' ? 'Beendet am' : 'Nächste Abbuchung') ?></span>
                 <?= $abo['status'] === 'cancelled' ? $date($abo['cancelled_at']) : $date($abo['next_billing_date']) ?></div>
             <div><span class="block text-xs" style="color:#556274">Ihr Hinweis</span><?= trim((string) $abo['customer_note']) !== '' ? nl2br(htmlspecialchars($abo['customer_note'])) : '–' ?></div>
@@ -87,11 +93,11 @@ ob_start();
                 <h3 class="text-xs font-bold uppercase tracking-[.08em] mb-2" style="color:#556274">Rechnungen</h3>
                 <ul class="divide-y text-sm" style="border-color:#E1E6EE">
                     <?php foreach ($payments[$abo['id']] as $p): ?>
-                        <li class="flex flex-wrap justify-between gap-2 py-2">
-                            <span><?= $date($p['paid_at']) ?> · <?= $euro($p['amount']) ?><?= $p['haben_invoice_number'] ? ' · Rechnung ' . htmlspecialchars($p['haben_invoice_number']) : '' ?></span>
+                        <li class="flex flex-wrap items-center justify-between gap-x-4 py-1">
+                            <span id="pay-<?= (int) $p['id'] ?>"><?= $date($p['paid_at']) ?> · <?= $euro($p['amount']) ?><?= $p['haben_invoice_number'] ? ' · Rechnung ' . htmlspecialchars($p['haben_invoice_number']) : '' ?></span>
                             <?php if ($link = usableReceiptLink($p['receipt_link'] ?? null)): ?>
                                 <a href="<?= htmlspecialchars($link) ?>" class="font-semibold inline-flex items-center min-h-[44px]" style="color:#1F3A66"
-                                   aria-label="<?= htmlspecialchars('Rechnung ' . ($p['haben_invoice_number'] ?: '') . ' als PDF') ?>"><i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>PDF</a>
+                                   aria-describedby="pay-<?= (int) $p['id'] ?>"><i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>PDF</a>
                             <?php endif; ?>
                         </li>
                     <?php endforeach; ?>
