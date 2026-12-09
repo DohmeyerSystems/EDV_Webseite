@@ -106,7 +106,7 @@ ob_start();
             <?php if ($sc): ?>
                 <?php if (!empty($sc['services'])): ?>
                 <div>
-                    <?php echo ds_section_head('Umsetzung', 'Was wir gebaut haben'); ?>
+                    <?php echo ds_section_head('Umsetzung', 'Was ich gebaut habe'); ?>
                     <?php echo ds_feature_grid(array_map(fn($s) => ['icon' => $icon($s['icon'] ?? ''), 'title' => htmlspecialchars($s['title'] ?? ''), 'text' => htmlspecialchars($s['text'] ?? '')], $sc['services']), 240); ?>
                 </div>
                 <?php endif; ?>
@@ -136,7 +136,7 @@ ob_start();
 <?php if ($others): ?>
 <section class="py-16 bg-white" style="border-top:1px solid #E1E6EE;">
     <div class="ds-container">
-        <?php echo ds_section_head('Weitere Referenzen', 'Mehr aus unserer Werkstatt'); ?>
+        <?php echo ds_section_head('Weitere Referenzen', 'Mehr aus meiner Werkstatt'); ?>
         <div class="grid gap-5" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));">
             <?php foreach ($others as $o): ?>
                 <a href="/projekt/<?php echo htmlspecialchars($o['slug']); ?>" class="ds-card overflow-hidden flex flex-col">

@@ -84,7 +84,7 @@ ob_start();
 </section>
 
 <!-- Versprechen -->
-<section aria-label="Unsere Versprechen" class="text-white" style="background:#0A1424;border-top:1px solid rgba(255,255,255,.06);">
+<section aria-label="Versprechen" class="text-white" style="background:#0A1424;border-top:1px solid rgba(255,255,255,.06);">
     <div class="ds-container py-7 grid gap-6" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));">
         <?php
         $trust = [
@@ -204,7 +204,7 @@ ob_start();
     </div>
 </section>
 
-<!-- Referenzen & Warum wir -->
+<!-- Referenzen & Warum ich -->
 <section class="py-16 md:py-24">
     <div class="ds-container">
         <?php $whyPoints = [3, 4, 6]; // die drei, die nicht schon in der Leiste unter dem Hero stehen ?>

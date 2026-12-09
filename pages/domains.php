@@ -474,14 +474,14 @@ ob_start();
                     <span class="text-green-600 text-2xl font-bold">⇄</span>
                 </div>
                 <h3 class="text-lg font-bold text-gray-900 mb-2">Einfacher Transfer</h3>
-                <p class="text-gray-600 text-sm">Transferieren Sie Ihre bestehende Domain schnell und unkompliziert zu uns</p>
+                <p class="text-gray-600 text-sm">Transferieren Sie Ihre bestehende Domain schnell und unkompliziert zu mir</p>
             </div>
             <div class="text-center">
                 <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <span class="text-purple-600 text-2xl font-bold">🎧</span>
                 </div>
                 <h3 class="text-lg font-bold text-gray-900 mb-2">24/7 Support</h3>
-                <p class="text-gray-600 text-sm">Unser Support-Team steht Ihnen rund um die Uhr zur Verfügung</p>
+                <p class="text-gray-600 text-sm">Fragen beantworte ich per Support-Ticket – auf Deutsch</p>
             </div>
         </div>
     </section>
@@ -780,7 +780,7 @@ document.getElementById('domain-search-form').addEventListener('submit', async f
                             <div class="availability-available text-white rounded-xl p-6 mb-6">
                                 <i class="fas fa-exchange-alt text-5xl mb-4"></i>
                                 <h3 class="text-2xl font-bold mb-2">${fullDomain} kann transferiert werden!</h3>
-                                <p class="text-green-100">Transferieren Sie diese Domain zu uns</p>
+                                <p class="text-green-100">Transferieren Sie diese Domain zu mir</p>
                             </div>
                             <div class="flex items-center justify-center gap-6 mb-6">
                                 <div class="text-center">

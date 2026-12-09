@@ -351,7 +351,7 @@ function paymentDomainConfirmationEmail(array $order, string $domain, string $ex
         $message .= "Gültig bis: " . date('d.m.Y', strtotime($expiresAt)) . "\n";
         $message .= "Betrag: " . number_format((float) $order['total_amount'], 2, ',', '.') . " €\n\n";
         $message .= "Sie können Ihre Domain jetzt in Ihrem Dashboard verwalten:\n{$siteUrl}/dashboard/domains\n\n";
-        $message .= "Bei Fragen stehen wir Ihnen gerne zur Verfügung.\n\nMit freundlichen Grüßen,\nIhr Dohmeyer Systems Team";
+        $message .= "Bei Fragen antworten Sie einfach auf diese E-Mail.\n\nMit freundlichen Grüßen\nPhil Dohmeyer · Dohmeyer Systems";
         $headers  = "From: noreply@dohmeyer-systems.de\r\nReply-To: support@dohmeyer-systems.de\r\nContent-Type: text/plain; charset=UTF-8\r\n";
         mail($user['email'], "Domain registriert: {$domain}", $message, $headers);
     } catch (Exception $e) {

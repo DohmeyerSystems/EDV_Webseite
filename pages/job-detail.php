@@ -188,7 +188,7 @@ ob_start();
                         <svg class="w-6 h-6 mr-2 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path>
                         </svg>
-                        Was wir bieten
+                        Was ich biete
                     </h2>
                     <div class="prose prose-lg max-w-none text-gray-600">
                         <?php echo nl2br(htmlspecialchars($job['benefits'])); ?>
@@ -203,7 +203,7 @@ ob_start();
                 <div class="bg-gradient-to-br from-primary-600 to-primary-800 rounded-2xl shadow-xl p-6 text-white sticky top-6">
                     <h3 class="text-xl font-bold mb-4">Interesse geweckt?</h3>
                     <p class="text-primary-100 mb-6">
-                        Bewerben Sie sich jetzt auf diese Stelle und werden Sie Teil unseres Teams!
+                        Bewerben Sie sich jetzt auf diese Stelle.
                     </p>
 
                     <?php if (!empty($job['application_url'])): ?>
@@ -224,7 +224,7 @@ ob_start();
                     <?php endif; ?>
 
                     <p class="text-xs text-primary-200 text-center">
-                        Wir melden uns innerhalb von 3 Werktagen
+                        Ich melde mich innerhalb von 3 Werktagen
                     </p>
                 </div>
 

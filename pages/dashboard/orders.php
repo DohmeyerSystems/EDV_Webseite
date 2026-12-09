@@ -10,6 +10,9 @@ $pageDescription = t('orders.page_description');
 $db = getDB();
 $success = '';
 $error = '';
+require_once __DIR__ . '/../../includes/quote-items.php';
+// Fehler beim Annehmen erscheinen im Dialog des Angebots, der dafür wieder geöffnet wird
+$quoteErrors = [];
 
 // Handle quote acceptance/rejection
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
@@ -25,8 +28,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
         if ($order && $order['status'] === 'quote_sent') {
             try {
-                if ($action === 'accept_quote') {
-                    // Accept quote and create invoice
+                if ($action === 'accept_quote' && !quoteItemsOf($order) && !usableReceiptLink($order['quoted_link'] ?? null)) {
+                    // Ohne Positionen und ohne PDF weiß der Kunde nicht, was er annimmt
+                    $quoteErrors[(int) $orderId] = 'Zu diesem Angebot fehlen hier die Positionen. Bitte melden Sie sich kurz, ich schicke sie Ihnen.';
+                } elseif ($action === 'accept_quote' && (empty($_POST['accept_terms']) || empty($_POST['accept_start']))) {
+                    $quoteErrors[(int) $orderId] = 'Bitte bestätigen Sie die AGB und den Beginn vor Ende der Widerrufsfrist.';
+                } elseif ($action === 'accept_quote') {
+                    // Annahme mit Zustimmung zu AGB und vorzeitigem Beginn (beide Häkchen geprüft, Zeitpunkt = quote_accepted_at)
                     $result = acceptQuoteAndCreateInvoice($orderId);
                     if ($result['success']) {
                         $success = !empty($result['needs_review']) ? t('orders.quote_accepted_review')
@@ -49,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     $success = t('orders.quote_rejected');
                 }
             } catch (Exception $e) {
-                $error = t('orders.error_generic') . ' ' . $e->getMessage();
+                $quoteErrors[(int) $orderId] = t('orders.error_generic') . ' ' . $e->getMessage();
                 error_log('Quote action error: ' . $e->getMessage());
             }
         } else {
@@ -165,7 +173,7 @@ $statusTone = [
     'quote_sent'      => 'background:#FBF7EE;color:#6B5222',   // Ihre Antwort ist gefragt
     'payment_pending' => 'background:#FBF7EE;color:#6B5222',
     'pending'         => 'background:#FBF7EE;color:#6B5222',
-    'quote_requested' => 'background:#E3E9F2;color:#16284A',   // wir sind dran
+    'quote_requested' => 'background:#E3E9F2;color:#16284A',   // ich bin dran
     'quote_accepted'  => 'background:#E3E9F2;color:#16284A',
     'invoice_sent'    => 'background:#E3E9F2;color:#16284A',
     'paid'            => 'background:#E3E9F2;color:#16284A',
@@ -238,7 +246,7 @@ ob_start();
     <div class="ds-card p-10 md:p-14 text-center">
         <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:#F4ECDC;color:#8A6A2C"><i class="fas fa-file-signature text-xl" aria-hidden="true"></i></span>
         <h2 class="font-display text-xl font-bold mb-2"><?php echo $filtersActive ? 'Keine Treffer' : 'Noch keine Anfragen'; ?></h2>
-        <p class="text-[15px] mb-6 mx-auto" style="color:#556274;max-width:44ch"><?php echo $filtersActive ? 'Mit diesen Filtern gibt es keine Bestellungen.' : 'Sobald Sie ein Projekt anfragen, finden Sie hier Angebot, Stand und Rechnung.'; ?></p>
+        <p class="text-[15px] mb-6 mx-auto" style="color:#556274;max-width:44ch"><?php echo $filtersActive ? 'Mit diesen Filtern gibt es keine Anfragen oder Aufträge.' : 'Sobald Sie ein Projekt anfragen, finden Sie hier Angebot, Stand und Rechnung.'; ?></p>
         <?php if ($filtersActive): ?>
             <a href="/dashboard/orders" class="ds-btn ds-btn--light">Filter zurücksetzen</a>
         <?php else: ?>
@@ -274,7 +282,7 @@ ob_start();
                     <?php elseif ($payUrl): ?>
                         <p class="text-sm mt-0.5" style="color:#6B5222">Die Rechnung ist da – Sie können sie direkt online bezahlen.</p>
                     <?php elseif ($st === 'quote_requested'): ?>
-                        <p class="text-sm mt-0.5" style="color:#556274">Wir melden uns innerhalb von 24 Stunden mit einem Angebot.</p>
+                        <p class="text-sm mt-0.5" style="color:#556274">Ich antworte innerhalb von 24 Stunden, das Angebot folgt innerhalb von 3 Werktagen.</p>
                     <?php endif; ?>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-3 md:justify-end">
@@ -349,7 +357,7 @@ ob_start();
     <!-- Details: native dialog (Fokus, Escape und Modal-Semantik übernimmt der Browser) -->
     <dialog id="order-<?php echo $id; ?>" class="ds-dialog" aria-labelledby="order-<?php echo $id; ?>-title">
         <div class="ds-dialog__head">
-            <h2 id="order-<?php echo $id; ?>-title" class="font-display font-bold text-xl"><?php echo htmlspecialchars($order['project_title'] ?: 'Bestellung'); ?></h2>
+            <h2 id="order-<?php echo $id; ?>-title" class="font-display font-bold text-xl"><?php echo htmlspecialchars($order['project_title'] ?: 'Anfrage'); ?></h2>
             <form method="dialog"><button class="ds-dialog__close" aria-label="Schließen"><i class="fas fa-xmark" aria-hidden="true"></i></button></form>
         </div>
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-[15px]">
@@ -369,38 +377,77 @@ ob_start();
     <?php if ($order['status'] === 'quote_sent' && !empty($order['quoted_amount'])):
         $address = quoteBillingAddress($order);
         $validUntil = !empty($order['quote_sent_at']) ? date('d.m.Y', strtotime($order['quote_sent_at'] . ' +30 days')) : null;
+        $items = quoteItemsOf($order);
+        $pdf = usableReceiptLink($order['quoted_link'] ?? null);
+        // Annehmen nur, wenn der Umfang sichtbar ist (Positionen oder PDF) und die Rechnungsanschrift vorliegt
+        $canAccept = $address && ($items || $pdf);
+        $profileLink = '/dashboard/profile?return=' . rawurlencode('/dashboard/orders?angebot=' . $id) . '#rechnungsanschrift';
     ?>
         <!-- Angebot: ein Dialog mit allem, was für die Entscheidung nötig ist; keine zweite Bestätigung -->
-        <dialog id="quote-<?php echo $id; ?>" class="ds-dialog" aria-labelledby="quote-<?php echo $id; ?>-title" aria-describedby="quote-<?php echo $id; ?>-note">
+        <dialog id="quote-<?php echo $id; ?>" class="ds-dialog" aria-labelledby="quote-<?php echo $id; ?>-title" aria-describedby="quote-<?php echo $id; ?>-note"<?php echo isset($quoteErrors[$id]) ? ' data-open' : ''; ?>>
             <div class="ds-dialog__head">
                 <div>
                     <span class="text-sm" style="color:#556274">Angebot<?php echo !empty($order['haben_quote_number']) ? ' ' . htmlspecialchars($order['haben_quote_number']) : ''; ?></span>
-                    <h2 id="quote-<?php echo $id; ?>-title" class="font-display font-bold text-xl"><?php echo htmlspecialchars($order['project_title']); ?></h2>
+                    <h2 id="quote-<?php echo $id; ?>-title" class="font-display font-bold text-xl" tabindex="-1" autofocus><?php echo htmlspecialchars($order['project_title']); ?></h2>
                 </div>
                 <form method="dialog"><button class="ds-dialog__close" aria-label="Schließen"><i class="fas fa-xmark" aria-hidden="true"></i></button></form>
             </div>
+            <?php if (isset($quoteErrors[$id])): ?>
+                <div class="ds-alert ds-alert--error mb-5" role="alert"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span><?php echo htmlspecialchars($quoteErrors[$id]); ?></span></div>
+            <?php endif; ?>
             <div class="rounded-xl p-5 mb-5" style="background:#F2F5FA">
                 <span class="block text-sm" style="color:#556274">Angebotspreis</span>
                 <strong class="font-display text-[32px] leading-tight tabular-nums"><?php echo $euro($order['quoted_amount']); ?></strong>
                 <span class="block text-sm" style="color:#556274"><?php echo htmlspecialchars(priceTaxNote()); ?><?php echo $validUntil ? ' · gültig bis ' . $validUntil : ''; ?></span>
             </div>
-            <?php if ($pdf = usableReceiptLink($order['quoted_link'] ?? null)): ?>
+            <?php if ($items): ?>
+                <h3 class="font-semibold mb-2">Leistungen</h3>
+                <ul class="mb-4 text-[15px]" style="border-top:1px solid #E1E6EE">
+                    <?php foreach ($items as $item): ?>
+                        <li class="flex items-baseline justify-between gap-4 py-2.5" style="border-bottom:1px solid #E1E6EE">
+                            <span class="min-w-0" style="overflow-wrap:anywhere">
+                                <?php echo htmlspecialchars($item['name']); ?>
+                                <span class="block text-sm tabular-nums" style="color:#556274"><?php echo htmlspecialchars(quoteQuantityLabel($item)); ?> × <?php echo $euro($item['price']); ?></span>
+                            </span>
+                            <span class="tabular-nums font-semibold whitespace-nowrap"><?php echo $euro(quoteLineCents($item) / 100); ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <?php if ($pdf): ?>
                 <a href="<?php echo htmlspecialchars($pdf); ?>" class="inline-flex items-center gap-2 font-semibold text-[15px] min-h-[44px]" style="color:#1F3A66"><i class="fas fa-file-pdf" aria-hidden="true"></i> Angebot als PDF ansehen</a>
             <?php endif; ?>
+            <?php if (!$items && !$pdf): ?>
+                <div class="ds-alert ds-alert--info"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
+                    <span>Zu diesem Angebot fehlen hier die Positionen. Antworten Sie kurz auf die Angebots-Mail oder <a href="/ticket" class="font-semibold underline">schreiben Sie mir</a>, dann schicke ich sie Ihnen.</span></div>
+            <?php endif; ?>
             <p id="quote-<?php echo $id; ?>-note" class="text-[15px] mt-3" style="color:#2B3748">
-                Mit der Annahme beauftragen Sie uns verbindlich zu diesem Preis. Sie erhalten die Rechnung per E-Mail und können sie online bezahlen.
+                Mit der Annahme beauftragen Sie mich verbindlich zu diesem Preis. Sie erhalten die Rechnung per E-Mail und können sie online bezahlen.
             </p>
             <?php if (!$address): ?>
                 <div class="ds-alert ds-alert--info mt-4"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
-                    <span>Für die Rechnung brauchen wir noch Ihre Anschrift. <a href="/dashboard/profile" class="font-semibold underline">Im Profil ergänzen</a></span></div>
+                    <span>Für die Rechnung brauche ich noch Ihre Anschrift. <a href="<?php echo htmlspecialchars($profileLink); ?>" class="font-semibold underline">Anschrift ergänzen</a>, danach kommen Sie hierher zurück.</span></div>
+            <?php endif; ?>
+            <?php if ($canAccept): ?>
+                <div class="ds-form flex flex-col gap-3 mt-5 text-sm" data-quote-consent>
+                    <label class="flex gap-2.5 items-start">
+                        <input type="checkbox" name="accept_terms" value="1" required form="accept-<?php echo $id; ?>">
+                        <span>Ich akzeptiere die <a href="/agb" target="_blank" class="underline">AGB</a> und habe die <a href="/datenschutz" target="_blank" class="underline">Datenschutzerklärung</a> gelesen.</span>
+                    </label>
+                    <label class="flex gap-2.5 items-start">
+                        <input type="checkbox" name="accept_start" value="1" required form="accept-<?php echo $id; ?>">
+                        <span>Ich verlange ausdrücklich, dass Dohmeyer Systems vor Ende der <a href="/widerruf" target="_blank" class="underline">Widerrufsfrist</a> mit der Leistung beginnt.
+                            Mir ist bekannt, dass ich bei einem Widerruf für die bis dahin erbrachten Leistungen anteilig Wertersatz leiste.</span>
+                    </label>
+                </div>
             <?php endif; ?>
             <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 mt-6" data-quote-actions>
                 <button type="button" class="text-sm font-semibold min-h-[44px] px-2 self-start sm:self-auto" style="color:#991B1B"
                         onclick="toggleReject(this, true)" aria-expanded="false" aria-controls="reject-<?php echo $id; ?>">Angebot ablehnen</button>
-                <form method="POST">
+                <form method="POST" id="accept-<?php echo $id; ?>">
                     <input type="hidden" name="order_id" value="<?php echo $id; ?>">
                     <input type="hidden" name="action" value="accept_quote">
-                    <button type="submit" class="ds-btn ds-btn--gold w-full sm:w-auto" <?php echo $address ? '' : 'disabled'; ?>>Angebot zahlungspflichtig annehmen</button>
+                    <button type="submit" class="ds-btn ds-btn--gold w-full sm:w-auto" <?php echo $canAccept ? '' : 'disabled'; ?>>Angebot zahlungspflichtig annehmen</button>
                 </form>
             </div>
             <!-- Ablehnen ist endgültig: Rückfrage im selben Dialog (ein zweites Modal läge unter dem Top-Layer des Dialogs) -->
@@ -423,7 +470,9 @@ function toggleReject(button, show) {
     var dialog = button.closest('dialog');
     var actions = dialog.querySelector('[data-quote-actions]');
     var confirm = dialog.querySelector('form[id^="reject-"]');
+    var consent = dialog.querySelector('[data-quote-consent]');
     actions.hidden = show;
+    if (consent) consent.hidden = show;
     confirm.hidden = !show;
     (show ? confirm.querySelector('button[type="submit"]') : actions.querySelector('[aria-controls]')).focus();
 }
@@ -432,13 +481,18 @@ document.querySelectorAll('dialog.ds-dialog').forEach(function (dialog) {
     dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
     dialog.addEventListener('close', function () {
         var confirm = dialog.querySelector('form[id^="reject-"]');
-        if (confirm && !confirm.hidden) { confirm.hidden = true; dialog.querySelector('[data-quote-actions]').hidden = false; }
+        if (confirm && !confirm.hidden) {
+            confirm.hidden = true;
+            dialog.querySelector('[data-quote-actions]').hidden = false;
+            var consent = dialog.querySelector('[data-quote-consent]');
+            if (consent) consent.hidden = false;
+        }
     });
 });
 // Aus der Startseite oder per Mail: ?angebot=<id> öffnet das Angebot direkt
 (function () {
     var id = new URLSearchParams(location.search).get('angebot');
-    var dialog = id && document.getElementById('quote-' + id);
+    var dialog = document.querySelector('dialog[data-open]') || (id && document.getElementById('quote-' + id));
     if (dialog) dialog.showModal();
 })();
 </script>

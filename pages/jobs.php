@@ -70,7 +70,7 @@ ob_start();
             </h1>
 
             <div class="text-xl md:text-2xl font-semibold mb-4 text-white/90">
-                Wir suchen <span id="jb-tw" class="text-yellow-300 font-bold"></span><span id="jb-cursor" class="text-yellow-300 font-bold">|</span>
+                Ich suche <span id="jb-tw" class="text-yellow-300 font-bold"></span><span id="jb-cursor" class="text-yellow-300 font-bold">|</span>
             </div>
 
             <p class="text-lg md:text-xl lg:text-2xl mb-8 text-gray-200 max-w-4xl mx-auto leading-relaxed">

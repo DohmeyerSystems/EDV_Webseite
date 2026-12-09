@@ -165,8 +165,8 @@ class CookieBanner {
                     </svg>
                 </div>
                 <div class="cookie-banner-text">
-                    <h3>Wir verwenden Cookies</h3>
-                    <p>Wir verwenden Cookies und ähnliche Technologien, um Ihr Erlebnis zu verbessern und unsere Website zu analysieren. Sie können Ihre Präferenzen anpassen oder alle Cookies akzeptieren.</p>
+                    <h3>Diese Website verwendet Cookies</h3>
+                    <p>Diese Website verwendet Cookies und ähnliche Technologien, um Ihr Erlebnis zu verbessern und die Nutzung zu analysieren. Sie können Ihre Präferenzen anpassen oder alle Cookies akzeptieren.</p>
                 </div>
                 <div class="cookie-banner-actions">
                     <button class="btn-cookie-settings" onclick="cookieBanner.showSettings()">
@@ -236,7 +236,7 @@ class CookieBanner {
 
                 <div class="cookie-settings-body">
                     <p class="cookie-settings-intro">
-                        Wir verwenden Cookies, um Ihre Erfahrung auf unserer Website zu verbessern. Sie können Ihre Präferenzen für verschiedene Cookie-Kategorien unten anpassen.
+                        Diese Website verwendet Cookies, um Ihr Erlebnis zu verbessern. Sie können Ihre Präferenzen für verschiedene Cookie-Kategorien unten anpassen.
                     </p>
 
                     <!-- Necessary Cookies -->
@@ -269,7 +269,7 @@ class CookieBanner {
                                     </svg>
                                     Analyse-Cookies
                                 </h3>
-                                <p>Diese Cookies helfen uns zu verstehen, wie Besucher mit unserer Website interagieren. Wir verwenden Google Analytics 4 zur Reichweitenmessung.</p>
+                                <p>Diese Cookies zeigen, wie Besucher die Website nutzen. Zur Reichweitenmessung wird Google Analytics 4 verwendet.</p>
                             </div>
                             <div class="cookie-toggle">
                                 <input type="checkbox" id="cookie-analytics" ${this.preferences.analytics ? 'checked' : ''}>

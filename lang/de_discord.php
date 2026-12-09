@@ -12,7 +12,7 @@ return [
         'hero_h1_line1'             => 'Ihr Bot.',
         'hero_h1_line2'             => '24/7 Online.',
         'hero_tw_prefix'            => 'Läuft auf',
-        'hero_desc'                 => 'Kein Root-Server-Stress, kein Neustart um 3 Uhr nachts. Ihr Bot läuft – auch wenn Sie schlafen. Node.js, Python oder Java: Sie wählen, wir hosten.',
+        'hero_desc'                 => 'Kein Root-Server-Stress, kein Neustart um 3 Uhr nachts. Ihr Bot läuft – auch wenn Sie schlafen. Node.js, Python oder Java: Sie wählen, ich hoste.',
         'hero_cta_start'            => 'Jetzt starten',
         'hero_cta_more'             => 'Mehr erfahren',
 
@@ -36,7 +36,7 @@ return [
         'feat_monitor_desc'         => 'Behalte CPU, RAM und Festplatte im Blick. Echtzeit-Statistiken für optimale Performance.',
 
         'feat_support_title'        => 'Deutscher Support',
-        'feat_support_desc'         => 'Schneller und kompetenter Support auf Deutsch. Wir helfen Ihnen bei allen Fragen rund um Ihren Bot.',
+        'feat_support_desc'         => 'Schneller Support auf Deutsch. Ich helfe Ihnen bei allen Fragen rund um Ihren Bot.',
 
         // Counter strip
         'counter_bots'              => 'Bots gehostet',
@@ -53,13 +53,13 @@ return [
 
         // Empty plans state
         'plans_empty_h3'            => 'Pläne werden geladen...',
-        'plans_empty_desc'          => 'Unsere Discord Bot Hosting Pläne werden in Kürze verfügbar sein.',
+        'plans_empty_desc'          => 'Die Tarife für Discord-Bot-Hosting sind in Kürze verfügbar.',
 
         // FAQ
         'faq_h2'                    => 'Häufige Fragen',
 
         'faq_1_q'                   => 'Welche Bot-Frameworks werden unterstützt?',
-        'faq_1_a'                   => 'Wir unterstützen alle gängigen Discord Bot Frameworks: <strong>Node.js</strong> (Discord.js, Eris), <strong>Python</strong> (discord.py, Pycord, Nextcord), <strong>Java</strong> (JDA, Javacord).',
+        'faq_1_a'                   => 'Unterstützt werden alle gängigen Discord-Bot-Frameworks: <strong>Node.js</strong> (Discord.js, Eris), <strong>Python</strong> (discord.py, Pycord, Nextcord), <strong>Java</strong> (JDA, Javacord).',
 
         'faq_2_q'                   => 'Kann ich meinen Plan upgraden?',
         'faq_2_a'                   => 'Ja. Sie können jederzeit auf einen größeren Plan wechseln. Die Differenz wird anteilig berechnet. Downgrades sind zum nächsten Abrechnungszeitraum möglich.',

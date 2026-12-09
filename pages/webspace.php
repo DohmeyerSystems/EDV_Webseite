@@ -113,7 +113,7 @@ echo ds_hero([
             ['q' => 'Kann ich meinen Webspace kündigen?', 'a' => 'Ja, Sie können jederzeit zum Monatsende kündigen. Ihr Webspace bleibt bis zum Ende des bezahlten Monats aktiv.'],
             ['q' => 'Brauche ich eine eigene Domain?', 'a' => 'Nein – Sie können eine kostenlose Subdomain unter dohmeyer-systems.de nutzen, z. B. meinshop.dohmeyer-systems.de. Eigene Domains sind natürlich auch möglich.'],
             ['q' => 'Was ist Plesk Obsidian?', 'a' => 'Plesk Obsidian ist ein professionelles Hosting-Control-Panel. Damit verwalten Sie Domains, E-Mails, Datenbanken und FTP-Zugänge selbst.'],
-            ['q' => 'Gibt es automatische Backups?', 'a' => 'Ja, wir erstellen täglich Backups mit einer 7-tägigen Aufbewahrungszeit.'],
+            ['q' => 'Gibt es automatische Backups?', 'a' => 'Ja, täglich, mit mit einer 7-tägigen Aufbewahrungszeit.'],
         ]); ?>
     </div>
 </section>

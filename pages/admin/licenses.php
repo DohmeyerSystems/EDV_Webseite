@@ -189,7 +189,7 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $payBtn = $checkoutUrl
                 ? '<a href="' . htmlspecialchars($checkoutUrl) . '" style="display:inline-block;background:#0ea5e9;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;font-size:15px;margin:20px 0;">Jetzt 30,00 € bezahlen</a>'
-                : '<p style="color:#ef4444;">Zahlungslink konnte nicht erstellt werden. Bitte kontaktiere uns.</p>';
+                : '<p style="color:#ef4444;">Zahlungslink konnte nicht erstellt werden. Bitte kontaktieren Sie mich.</p>';
 
             $firstName = explode(' ', $invName)[0];
             $mail->Body = '

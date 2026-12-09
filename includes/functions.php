@@ -104,6 +104,7 @@ function login($email, $password, $twoFactorCode = null) {
                     
                     // Clear temporary session data
                     unset($_SESSION['temp_user_id'], $_SESSION['temp_user_email'], $_SESSION['temp_user_role'], $_SESSION['temp_user_name'], $_SESSION['temp_2fa_started'], $_SESSION['temp_2fa_attempts']);
+                    claimGuestOrders($user['id'], $user['email']);
                     return true;
                 } else {
                     return 'invalid_2fa';
@@ -116,6 +117,7 @@ function login($email, $password, $twoFactorCode = null) {
             $_SESSION['user_email'] = $user['email'];
             $_SESSION['user_role'] = $user['role'] ?? 'user';
             $_SESSION['user_name'] = trim($user['first_name'] . ' ' . $user['last_name']);
+            claimGuestOrders($user['id'], $user['email']);
             return true;
         }
     }
@@ -172,6 +174,7 @@ function completeTwoFactorLogin($twoFactorCode) {
         $_SESSION['user_email'] = $user['email'];
         $_SESSION['user_role']  = $user['role'] ?? 'user';
         $_SESSION['user_name']  = trim($user['first_name'] . ' ' . $user['last_name']);
+        claimGuestOrders($user['id'], $user['email']);
         return true;
     }
 
@@ -643,6 +646,9 @@ function orderBudgetLabel($amount): string
 
 function createQuoteRequest($serviceId, $projectTitle, $projectDescription, $estimatedAmount, $customerInfo) {
     $db = getDB();
+    if ($serviceId === null) {
+        ordersServiceIdNullable();
+    }
 
     $db->beginTransaction();
     try {
@@ -755,6 +761,38 @@ function quoteBillingAddress(array $order): ?array
         }
     }
     return null;
+}
+
+/**
+ * Rücksprung nach dem Profil (?return=): nur zu den Stellen, die eine Anschrift verlangen, damit der Parameter
+ * nicht auf fremde Seiten umleiten kann. null, wenn das Ziel nicht passt.
+ */
+function profileReturnPath($path): ?string
+{
+    $path = (string) $path;
+    return preg_match('~^/(dashboard/orders(\?angebot=\d+)?|service-abo\?service=\d+)$~', $path) ? $path : null;
+}
+
+/**
+ * Anfragen, die jemand ohne Anmeldung mit dieser E-Mail-Adresse gestellt hat, dem Konto zuordnen. Läuft nach dem
+ * Login; Konten melden sich erst nach bestätigter E-Mail-Adresse an, der Besitz der Adresse ist also geprüft.
+ * Gibt die Zahl der zugeordneten Anfragen zurück.
+ */
+function claimGuestOrders($userId, string $email): int
+{
+    $email = trim($email);
+    if (!$userId || $email === '') return 0;
+    try {
+        return (int) getDB()->execute(
+            "UPDATE orders o JOIN customer_info ci ON ci.order_id = o.id
+             SET o.user_id = ?, o.updated_at = NOW()
+             WHERE o.user_id IS NULL AND LOWER(ci.email) = LOWER(?)",
+            [$userId, $email]
+        );
+    } catch (Throwable $e) {
+        error_log('Gast-Anfragen nicht zugeordnet: ' . $e->getMessage());
+        return 0;
+    }
 }
 
 function acceptQuoteAndCreateInvoice($orderId) {
@@ -1192,3 +1230,25 @@ function completeOrderAndNotify(PDO $pdo, $orderId): bool
 
 // Design-Bausteine (Redesign Navy & Gold)
 require_once __DIR__ . '/ds-components.php';
+
+/**
+ * Anfragen mit „Etwas anderes“ haben keine Leistung: orders.service_id muss NULL erlauben.
+ * Ältere Installationen legten die Spalte als NOT NULL an; die Spalte wird dann einmal umgestellt.
+ */
+function ordersServiceIdNullable(): void {
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    try {
+        $db = getDB();
+        $col = $db->fetch(
+            "SELECT COLUMN_TYPE, IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'service_id'"
+        );
+        if ($col && $col['IS_NULLABLE'] === 'NO' && preg_match('/^[a-z]+(\(\d+\))?( unsigned)?$/i', $col['COLUMN_TYPE'])) {
+            $db->execute("ALTER TABLE orders MODIFY service_id {$col['COLUMN_TYPE']} NULL");
+        }
+    } catch (Exception $e) {
+        error_log('orders.service_id NULL: ' . $e->getMessage());
+    }
+}

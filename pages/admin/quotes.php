@@ -90,6 +90,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                             );
                         }
 
+                        // Positionen am Auftrag: der Kunde sieht sie im Kundenbereich vor der Annahme
+                        quoteItemsStore((int) $orderId, $items);
+
                         // Angebot an den Kunden: über Haben (Vorlage, PDF, Mail-Protokoll am Angebot) mit dem Link zum
                         // Annehmen im Kundenbereich, sonst als Mail der Website mit dem PDF
                         require_once __DIR__ . '/../../includes/quote-mail.php';
@@ -188,18 +191,18 @@ ob_start();
                                     <?php echo htmlspecialchars($quote['order_id']); ?>
                                 </td>
                                 <td class="px-6 py-4 text-sm">
-                                    <div class="font-medium text-gray-900"><?php echo htmlspecialchars($quote['project_title']); ?></div>
+                                    <div class="font-medium text-gray-900"><?php echo htmlspecialchars($quote['project_title'] ?? ''); ?></div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm">
                                     <div class="text-gray-900"><?php echo htmlspecialchars($quote['first_name'] . ' ' . $quote['last_name']); ?></div>
-                                    <div class="text-gray-500"><?php echo htmlspecialchars($quote['email']); ?></div>
+                                    <div class="text-gray-500"><?php echo htmlspecialchars($quote['email'] ?? ''); ?></div>
                                     <?php if ($quote['company']): ?>
                                         <div class="text-gray-500"><?php echo htmlspecialchars($quote['company']); ?></div>
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm">
                                     <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                                        <?php echo htmlspecialchars($quote['service_name']); ?>
+                                        <?php echo htmlspecialchars($quote['service_name'] ?? 'Etwas anderes'); ?>
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">

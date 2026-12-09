@@ -21,7 +21,7 @@ ob_start();
             </svg>
             Support-Ticket-System
         </div>
-        <h1 class="text-4xl md:text-5xl font-bold mb-4 leading-tight">Wir helfen Ihnen weiter</h1>
+        <h1 class="text-4xl md:text-5xl font-bold mb-4 leading-tight">Ich helfe Ihnen weiter</h1>
         <p class="text-lg md:text-xl text-gray-200 max-w-2xl mx-auto mb-10">
             Erstellen Sie ein Support-Ticket für eine schnelle Kontaktaufnahme – ganz ohne Account.
         </p>
@@ -167,7 +167,7 @@ ob_start();
         <div class="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-5 rounded-t-2xl flex items-center justify-between">
             <div>
                 <h2 class="text-xl font-bold">Neues Support-Ticket</h2>
-                <p class="text-primary-100 text-sm mt-0.5">Beschreiben Sie Ihr Anliegen – wir melden uns schnell.</p>
+                <p class="text-primary-100 text-sm mt-0.5">Beschreiben Sie Ihr Anliegen – ich melde mich innerhalb von 24 Stunden.</p>
             </div>
             <button onclick="closeCreateModal()" class="text-white/80 hover:text-white transition-colors p-1 rounded-lg hover:bg-white/10">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

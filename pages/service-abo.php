@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$running) {
     } elseif (mb_strlen($note) > 1000) {
         $error = 'Der Hinweis ist zu lang (höchstens 1.000 Zeichen).';
     } elseif (!stripeConfigured()) {
-        $error = 'Die Zahlung ist gerade nicht verfügbar. Bitte versuche es später erneut.';
+        $error = 'Die Zahlung ist gerade nicht verfügbar. Bitte versuchen Sie es später erneut.';
     } else {
         // Eine offene, nie bezahlte Buchung desselben Services wiederverwenden statt eine zweite anzulegen
         $pending = $db->fetch("SELECT id FROM service_subscriptions WHERE user_id = ? AND service_id = ? AND status = 'pending'
@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$running) {
             exit;
         }
         error_log('[Service-Abo] Checkout fehlgeschlagen: ' . ($checkout['error'] ?? ''));
-        $error = 'Die Zahlung konnte nicht gestartet werden. Bitte versuche es erneut.';
+        $error = 'Die Zahlung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.';
     }
 }
 
@@ -71,7 +71,7 @@ ob_start();
 
 <section class="py-12 md:py-16">
     <div class="ds-container" style="max-width:960px">
-        <a href="/services" class="inline-flex items-center gap-2 text-sm font-semibold mb-6" style="color:#1F3A66"><i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> Alle Services</a>
+        <a href="/services" class="inline-flex items-center gap-2 text-sm font-semibold mb-6" style="color:#1F3A66"><i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> Alle Leistungen</a>
 
         <div class="grid gap-6 md:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
             <article class="ds-card p-7 flex flex-col gap-4" aria-labelledby="svc-title">
@@ -104,12 +104,12 @@ ob_start();
                     <?php endif; ?>
                     <?php if (!$hasAddress): ?>
                         <div class="mb-4 rounded-lg p-3 text-sm" style="background:#FBF7EE;color:#6B5222;border:1px solid #EBDDBF">
-                            Für die Rechnung brauchen wir Ihre Anschrift. <a href="/dashboard/profile" class="font-semibold underline">Im Profil hinterlegen</a>
+                            Für die Rechnung brauche ich Ihre Anschrift. <a href="/dashboard/profile?return=<?= rawurlencode($target) ?>#rechnungsanschrift" class="font-semibold underline">Anschrift ergänzen</a>, danach kommen Sie hierher zurück.
                         </div>
                     <?php endif; ?>
                     <form method="POST" class="ds-form flex flex-col gap-4">
                         <div>
-                            <label for="note" class="block text-sm font-semibold mb-1.5">Hinweis für uns <span class="font-normal" style="color:#556274">(optional)</span></label>
+                            <label for="note" class="block text-sm font-semibold mb-1.5">Hinweis für mich <span class="font-normal" style="color:#556274">(optional)</span></label>
                             <textarea id="note" name="note" rows="4" maxlength="1000"
                                       placeholder="z. B. Adresse der Website oder des Servers, Ansprechpartner, besondere Wünsche"><?= htmlspecialchars($_POST['note'] ?? '') ?></textarea>
                         </div>

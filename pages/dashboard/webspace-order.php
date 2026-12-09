@@ -240,7 +240,7 @@ ob_start();
                                class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                placeholder="meinedomain.de">
                     </div>
-                    <p class="text-sm text-gray-500 mt-1">Die Domain muss auf unsere Nameserver zeigen. Sie können sie danach in Plesk verwalten.</p>
+                    <p class="text-sm text-gray-500 mt-1">Die Domain muss auf meine Nameserver zeigen. Sie können sie danach in Plesk verwalten.</p>
                 </div>
             </div>
 

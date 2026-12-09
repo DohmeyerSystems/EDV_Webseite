@@ -95,3 +95,51 @@ function quoteItemsForHaben(array $items, string $description = ''): array
     }
     return $out;
 }
+
+/**
+ * Positionen am Auftrag speichern (orders.quote_items, JSON), damit der Kunde sie vor der Annahme im Kundenbereich
+ * sieht, auch ohne Haben. Die Spalte legt sich beim ersten Mal selbst an (wie scripts/run-haben-migration.php).
+ */
+function quoteEnsureItemsColumn(): bool
+{
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    try {
+        $db = getDB();
+        $has = $db->fetch("SELECT 1 AS x FROM INFORMATION_SCHEMA.COLUMNS
+                           WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'quote_items'");
+        if (!$has) {
+            $db->execute("ALTER TABLE orders ADD COLUMN quote_items TEXT NULL");
+        }
+        return $ok = true;
+    } catch (Throwable $e) {
+        error_log('quote_items-Spalte fehlt und ließ sich nicht anlegen: ' . $e->getMessage());
+        return $ok = false;
+    }
+}
+
+/** Positionen zum Auftrag ablegen; ein Fehler hier hält das Angebot nicht auf */
+function quoteItemsStore(int $orderId, array $items): void
+{
+    if (!$items || !quoteEnsureItemsColumn()) return;
+    try {
+        getDB()->execute("UPDATE orders SET quote_items = ? WHERE id = ?", [json_encode(array_values($items), JSON_UNESCAPED_UNICODE), $orderId]);
+    } catch (Throwable $e) {
+        error_log("quote_items für Auftrag $orderId nicht gespeichert: " . $e->getMessage());
+    }
+}
+
+/** Gespeicherte Positionen eines Auftrags (leer bei älteren Angeboten oder kaputtem JSON) */
+function quoteItemsOf(array $order): array
+{
+    $items = json_decode((string) ($order['quote_items'] ?? ''), true);
+    if (!is_array($items)) return [];
+    return array_values(array_filter($items, fn($i) => is_array($i) && isset($i['name'], $i['quantity'], $i['unit'], $i['price'])));
+}
+
+/** „12,5 Std.“ – Menge ohne überflüssige Nullen, mit Einheit */
+function quoteQuantityLabel(array $item): string
+{
+    $q = rtrim(rtrim(number_format((float) $item['quantity'], 3, ',', '.'), '0'), ',');
+    return $q . ' ' . $item['unit'];
+}

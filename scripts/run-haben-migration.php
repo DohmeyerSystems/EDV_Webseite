@@ -31,6 +31,7 @@ $columns = [
         'haben_quote_number'   => 'VARCHAR(64) NULL',
         'haben_invoice_id'     => 'VARCHAR(64) NULL',
         'haben_invoice_number' => 'VARCHAR(64) NULL',
+        'quote_items'          => 'TEXT NULL',   // Positionen des Angebots (JSON) für den Kundenbereich
     ],
     'invoices' => [
         'haben_invoice_id' => 'VARCHAR(64) NULL',

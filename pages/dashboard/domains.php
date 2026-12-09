@@ -302,7 +302,7 @@ ob_start();
                     </div>
                     <div>
                         <h4 class="font-semibold text-gray-900">E-Mail Erinnerungen</h4>
-                        <p class="text-sm text-gray-600">Wir erinnern Sie rechtzeitig vor Ablauf Ihrer Domains.</p>
+                        <p class="text-sm text-gray-600">Ich erinnere Sie rechtzeitig vor Ablauf Ihrer Domains.</p>
                     </div>
                 </div>
             </div>

@@ -66,7 +66,7 @@
     $email    = htmlspecialchars($dashUser['email'] ?? '');
     $navItems = [
         'Übersicht'      => [['/dashboard', 'fas fa-house', 'Dashboard', true]],
-        'Meine Services' => [
+        'Meine Leistungen' => [
             ['/dashboard/webspaces', 'fas fa-server', 'Webspaces', false],
             ['/dashboard/discord-bots', 'fab fa-discord', 'Discord Bots', false],
             ['/dashboard/domains', 'fas fa-globe', 'Domains', false],
@@ -74,7 +74,7 @@
             ['/dashboard/abos', 'fas fa-rotate', 'Service-Abos', false],
         ],
         'Abrechnung'     => [
-            ['/dashboard/orders', 'fas fa-bag-shopping', 'Bestellungen', false],
+            ['/dashboard/orders', 'fas fa-bag-shopping', 'Anfragen & Aufträge', false],
             ['/dashboard/invoices', 'fas fa-file-invoice', 'Rechnungen', false],
         ],
         'Projekte'       => [['/dashboard/projects', 'fas fa-folder-open', 'Meine Projekte', false]],
@@ -124,7 +124,7 @@
 
         <div class="sidebar-section-label">Weitere</div>
         <a href="/ticket" class="nav-item"><i class="icon fas fa-headset" aria-hidden="true"></i> Support-Ticket</a>
-        <a href="/services" class="nav-item"><i class="icon fas fa-table-cells-large" aria-hidden="true"></i> Alle Services</a>
+        <a href="/services" class="nav-item"><i class="icon fas fa-table-cells-large" aria-hidden="true"></i> Alle Leistungen</a>
         <a href="/" class="nav-item"><i class="icon fas fa-arrow-left" aria-hidden="true"></i> Zur Website</a>
 
         <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
@@ -187,7 +187,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <a href="/ticket" class="ds-btn ds-btn--light ds-btn--sm hidden md:inline-flex"><i class="fas fa-headset text-xs" aria-hidden="true"></i> Support</a>
-                <a href="/order" class="ds-btn ds-btn--gold ds-btn--sm"><i class="fas fa-plus text-xs" aria-hidden="true"></i> <span class="hidden sm:inline">Projekt anfragen</span><span class="sm:hidden">Anfragen</span></a>
+                <a href="/order" class="ds-btn ds-btn--gold ds-btn--sm"><i class="fas fa-plus text-xs" aria-hidden="true"></i> <span class="hidden sm:inline">Projekt anfragen</span><span class="sm:hidden">Neue Anfrage</span></a>
             </div>
         </div>
     </div>

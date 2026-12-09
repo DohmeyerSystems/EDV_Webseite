@@ -26,7 +26,7 @@ ob_start();
 
 echo ds_hero([
     'eyebrow' => t('projects.hero_badge'),
-    'title'   => 'Was wir <span class="text-gold-300">gebaut haben.</span>',
+    'title'   => 'Was ich <span class="text-gold-300">gebaut habe.</span>',
     'text'    => 'Keine Konzepte, keine Mockups – alles davon läuft live. Von der Hosting-Plattform mit eigenem Panel bis zum FiveM-Store mit eigenen Scripts.',
     'buttons' => [
         ['label' => t('projects.cta_contact_now'), 'href' => '/order', 'variant' => 'gold', 'icon' => 'fa-arrow-right'],

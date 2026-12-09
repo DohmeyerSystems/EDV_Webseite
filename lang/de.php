@@ -49,13 +49,13 @@ return [
     'landing' => [
         // Hero Section
         'hero_badge' => 'Webentwicklung & IT – Made in Deutschland',
-        'hero_title' => 'Wir bauen Software,<br>die funktioniert.',
+        'hero_title' => 'Ich baue Software,<br>die funktioniert.',
         'hero_subtitle' => 'Kein Agentur-Wirrwarr. Kein Outsourcing. Direkter Kontakt zum Entwickler – von der ersten Zeile Code bis zum Go-Live.',
         'hero_cta_dashboard' => 'Dashboard öffnen',
-        'hero_cta_services' => 'Was wir können',
+        'hero_cta_services' => 'Leistungen ansehen',
         'hero_cta_start_project' => 'Projekt anfragen',
         'hero_cta_primary' => 'Projekt anfragen',
-        'hero_cta_secondary' => 'Unsere Arbeit ansehen',
+        'hero_cta_secondary' => 'Meine Arbeit ansehen',
 
         // Trust Indicators
         'trust_fast' => 'Antwort in &lt; 24 Stunden',
@@ -71,44 +71,44 @@ return [
         'projects_view_all' => 'Alle Projekte ansehen',
 
         // Services Section
-        'services_badge' => 'Was wir tun',
-        'services_title' => 'Womit wir helfen',
-        'services_subtitle' => 'Jede Leistung wird von uns selbst entwickelt – kein Outsourcing, keine Subunternehmer. Das Ergebnis: kürzere Wege, sauberere Ergebnisse.',
+        'services_badge' => 'Was ich tue',
+        'services_title' => 'Womit ich helfe',
+        'services_subtitle' => 'Jede Leistung entwickle ich selbst – kein Outsourcing, keine Subunternehmer. Das Ergebnis: kürzere Wege, sauberere Ergebnisse.',
         'services_view_all' => 'Alle Leistungen ansehen',
         'price_from' => 'ab',
         'view_details' => 'Details',
         'order_now' => 'Anfragen',
 
         // Why Choose Us Section
-        'why_badge' => 'Was uns unterscheidet',
-        'why_title' => 'Wir reden nicht über Qualität.<br>Wir liefern sie.',
-        'why_subtitle' => 'Sechs Dinge, die wir tatsächlich anders machen – und nicht nur behaupten.',
+        'why_badge' => 'Was mich unterscheidet',
+        'why_title' => 'Ich rede nicht über Qualität.<br>Ich liefere sie.',
+        'why_subtitle' => 'Sechs Dinge, die ich tatsächlich anders mache – und nicht nur behaupte.',
         'why_feature_1_title' => 'Sie sprechen mit dem Entwickler',
         'why_feature_1_desc' => 'Nicht mit einem Projektmanager, der weiterleitet. Wer Ihnen antwortet, schreibt auch Ihren Code.',
         'why_feature_2_title' => 'Kein Blindflug',
-        'why_feature_2_desc' => 'Vor dem ersten Entwicklungstag gibt es ein schriftliches Konzept: Umfang, Zeitplan, Festpreis. Verbindlich.',
+        'why_feature_2_desc' => 'Vor dem ersten Entwicklungstag gibt es ein schriftliches Angebot: Umfang, Zeitplan und Preis – als Festpreis oder zum festen Stundensatz. Verbindlich.',
         'why_feature_3_title' => 'Genau das, was gebraucht wird',
-        'why_feature_3_desc' => 'Keine aufgeblasenen Lösungen. Wir entwickeln, was Ihr Projekt braucht – und lassen weg, was es nicht braucht.',
+        'why_feature_3_desc' => 'Keine aufgeblasenen Lösungen. Ich entwickle, was Ihr Projekt braucht – und lasse weg, was es nicht braucht.',
         'why_feature_4_title' => 'Noch da, wenn es wichtig wird',
-        'why_feature_4_desc' => 'Projekte enden nicht bei der Übergabe. Wir sind erreichbar – auch Monate später, wenn etwas auftaucht.',
+        'why_feature_4_desc' => 'Projekte enden nicht bei der Übergabe. Ich bin erreichbar – auch Monate später, wenn etwas auftaucht.',
         'why_feature_5_title' => 'Sicherheit von Anfang an',
         'why_feature_5_desc' => 'Sicherheitskonzepte sind Teil der Architektur – nicht ein Add-on, das nachträglich draufgeklebt wird.',
         'why_feature_6_title' => 'Ehrliche Einschätzungen',
-        'why_feature_6_desc' => 'Wenn etwas technisch keinen Sinn ergibt oder zu teuer wird, sagen wir das. Lieber eine unbequeme Wahrheit als eine teure Überraschung.',
+        'why_feature_6_desc' => 'Wenn etwas technisch keinen Sinn ergibt oder zu teuer wird, sage ich das. Lieber eine unbequeme Wahrheit als eine teure Überraschung.',
 
         // CTA Section
         'cta_badge' => 'Kein Risiko, keine Überraschungen',
         'cta_title' => 'Projekt.',
         'cta_title_highlight' => 'Besprechen. Fertig.',
-        'cta_subtitle' => 'Schreiben Sie uns, was Sie brauchen. Wir antworten innerhalb von <span class="text-yellow-300">24 Stunden</span> mit einer <span class="font-semibold text-white">ehrlichen Einschätzung</span> – kein Verkaufsgespräch, keine Verpflichtung.',
+        'cta_subtitle' => 'Schreiben Sie mir, was Sie brauchen. Ich antworte innerhalb von <span class="text-yellow-300">24 Stunden</span> mit einer <span class="font-semibold text-white">ehrlichen Einschätzung</span> – kein Verkaufsgespräch, keine Verpflichtung.',
         'cta_start_project' => 'Projekt anfragen',
         'cta_contact' => 'Direkt schreiben',
-        'cta_trust_1' => 'Antwort garantiert &lt; 24 h',
+        'cta_trust_1' => 'Antwort in 24 Stunden',
         'cta_trust_2' => 'Kostenlose Erstberatung',
         'cta_trust_3' => 'Angebot in 3 Werktagen',
 
         // Legacy keys (keep for compatibility)
-        'features_title' => 'Unsere Services',
+        'features_title' => 'Leistungen',
         'features_subtitle' => 'Umfassende IT-Lösungen für Ihr Unternehmen',
 
         'feature_web_title' => 'Webentwicklung',
@@ -136,7 +136,7 @@ return [
         'experience_desc' => 'Expertise in verschiedenen Technologien und Branchen',
 
         'cta_title' => 'Bereit für Ihr Projekt?',
-        'cta_subtitle' => 'Lassen Sie uns gemeinsam Ihre Vision verwirklichen',
+        'cta_subtitle' => 'Setzen wir Ihre Idee gemeinsam um',
         'cta_button' => 'Jetzt starten',
         'cta_contact' => 'Kontakt aufnehmen',
     ],
@@ -144,7 +144,7 @@ return [
     // Footer
     'footer' => [
         'cta_title' => 'Haben Sie eine Idee?',
-        'cta_subtitle' => 'Schreiben Sie uns. Wir schauen uns an, was machbar ist – kostenlos und ohne Verpflichtung.',
+        'cta_subtitle' => 'Schreiben Sie mir. Ich schaue mir an, was machbar ist – kostenlos und ohne Verpflichtung.',
         'cta_start_project' => 'Projekt anfragen',
         'cta_contact' => 'Direkt schreiben',
 
@@ -164,7 +164,7 @@ return [
         'legal_cookies' => 'Cookie-Einstellungen',
 
         'copyright' => '© :year Dohmeyer Systems. Alle Rechte vorbehalten.',
-        'company_desc' => 'Wir sind ein kleines, spezialisiertes Team aus Deutschland. Kein Konzern, kein Wirrwarr – direkter Draht zum Entwickler und Lösungen, die auch nach dem Launch noch funktionieren.',
+        'company_desc' => 'Ich bin Phil Dohmeyer, Entwickler aus Deutschland. Kein Konzern, keine Agentur – Sie haben den direkten Draht zu mir und Lösungen, die auch nach dem Launch noch funktionieren.',
         'made_with' => 'Made with',
         'in_location' => 'in Deutschland',
         'made_in' => 'Entwickelt in Deutschland',
@@ -238,7 +238,7 @@ return [
         'error_email_exists' => 'Registrierung fehlgeschlagen. Diese E-Mail-Adresse wird bereits verwendet.',
 
         // Success Messages
-        'success' => 'Registrierung erfolgreich! Wir haben Ihnen eine E-Mail zur Bestätigung Ihrer E-Mail-Adresse gesendet. Bitte überprüfen Sie Ihr Postfach und klicken Sie auf den Bestätigungslink.',
+        'success' => 'Registrierung erfolgreich! Sie bekommen gleich eine E-Mail, um Ihre Adresse zu bestätigen. Bitte klicken Sie auf den Link darin.',
     ],
 
     // Dashboard
@@ -255,7 +255,7 @@ return [
 
     // Services Page
     'services' => [
-        'title' => 'Unsere Services',
+        'title' => 'Leistungen',
         'subtitle' => 'Professionelle IT-Lösungen für jeden Bedarf',
         'web_title' => 'Webentwicklung',
         'web_desc' => 'Moderne, responsive Websites und Webanwendungen',
@@ -298,22 +298,22 @@ return [
         'book_package' => 'Paket buchen',
 
         // Process section
-        'process_badge' => 'So arbeiten wir',
+        'process_badge' => 'So arbeite ich',
         'process_title_1' => 'Vier Schritte,',
         'process_title_2' => 'keine Überraschungen.',
-        'process_subtitle' => 'Wir halten unsere Kunden auf dem Laufenden – nicht nur am Anfang und am Ende, sondern die ganze Zeit dazwischen.',
+        'process_subtitle' => 'Ich halte Sie auf dem Laufenden – nicht nur am Anfang und am Ende, sondern die ganze Zeit dazwischen.',
         'process_step1_title' => 'Kennenlernen',
-        'process_step1_desc' => 'Wir hören zu. Was soll die Lösung können, was nicht? Was ist Ihr Zeitrahmen und Budget? Nur wenn wir das verstehen, können wir gut beraten.',
+        'process_step1_desc' => 'Ich höre zu. Was soll die Lösung können, was nicht? Was ist Ihr Zeitrahmen und Budget? Nur wenn ich das verstehe, kann ich gut beraten.',
         'process_step2_title' => 'Klares Konzept',
         'process_step2_desc' => 'Sie bekommen ein schriftliches Konzept: Funktionsumfang, Technologiewahl, Zeitplan und Festpreis – keine bösen Überraschungen.',
         'process_step3_title' => 'Saubere Entwicklung',
-        'process_step3_desc' => 'Wir schreiben Code, den wir selbst in einem Jahr noch verstehen. Mit regelmäßigen Updates halten wir Sie auf dem Laufenden.',
+        'process_step3_desc' => 'Ich schreibe Code, den ich selbst in einem Jahr noch verstehe. Mit regelmäßigen Updates halte ich Sie auf dem Laufenden.',
         'process_step4_title' => 'Langfristig dabei',
-        'process_step4_desc' => 'Übergabe ist nicht das Ende. Wir bleiben Ihr Ansprechpartner – für Fragen, Anpassungen und Erweiterungen.',
+        'process_step4_desc' => 'Übergabe ist nicht das Ende. Ich bleibe Ihr Ansprechpartner – für Fragen, Anpassungen und Erweiterungen.',
 
         // Technologies section
-        'tech_badge' => 'Womit wir täglich arbeiten',
-        'tech_title_1' => 'Was wir',
+        'tech_badge' => 'Womit ich täglich arbeite',
+        'tech_title_1' => 'Was ich',
         'tech_title_2' => 'im Einsatz haben.',
         'tech_subtitle' => 'Keine Trendtechnologien, keine Experimente auf Kundenkosten – sondern das, was sich in echten Projekten bewährt hat.',
 
@@ -324,18 +324,18 @@ return [
         'faq_q1' => 'Wie läuft ein Projekt bei Ihnen ab?',
         'faq_a1' => 'Nach dem ersten Gespräch bekommen Sie ein schriftliches Konzept mit Umfang, Zeitplan und Festpreis. Dann geht\'s los – mit regelmäßigen Updates und direktem Draht zum Entwickler. Kein Projektmanager-Ping-Pong.',
         'faq_q2' => 'Was passiert nach dem Launch?',
-        'faq_a2' => 'Wir bleiben dabei. Ob eine Kleinigkeit nicht stimmt oder Sie etwas erweitern möchten – Sie haben unsere Kontaktdaten und wir antworten. Kein Support-Ticket in eine anonyme Hotline.',
+        'faq_a2' => 'Ich bleibe dabei. Ob eine Kleinigkeit nicht stimmt oder Sie etwas erweitern möchten – Sie haben meine Kontaktdaten und ich antworte. Kein Support-Ticket in eine anonyme Hotline.',
         'faq_q3' => 'Können Sie bestehende Projekte übernehmen?',
-        'faq_a3' => 'Ja. Wir schauen uns Ihren Code an, sagen Ihnen ehrlich, was drin ist, und dann entscheiden wir gemeinsam, ob wir weiterentwickeln oder neu aufsetzen. Kein Blindflug.',
+        'faq_a3' => 'Ja. Ich schaue mir Ihren Code an, sage Ihnen ehrlich, was drin ist, und dann entscheiden wir gemeinsam, ob ich weiterentwickle oder neu aufsetze. Kein Blindflug.',
         'faq_q4' => 'Arbeiten Sie auch remote?',
-        'faq_a4' => 'Zu 100 %. Unsere Kunden sitzen in ganz Deutschland und Europa. Kickoff per Video, Updates per E-Mail oder Slack, Ergebnisse über GitHub. Funktioniert reibungslos.',
+        'faq_a4' => 'Zu 100 %. Meine Kunden sitzen in ganz Deutschland und Europa. Kickoff per Video, Updates per E-Mail oder Slack, Ergebnisse über GitHub. Funktioniert reibungslos.',
 
         // CTA section
         'cta_badge' => 'Kein Risiko, keine Überraschungen',
         'cta_title_1' => 'Haben Sie ein Projekt',
         'cta_title_2' => 'im Kopf?',
-        'cta_subtitle_1' => 'Schreiben Sie uns, was Sie brauchen.',
-        'cta_subtitle_2' => 'Wir antworten innerhalb von 24 Stunden',
+        'cta_subtitle_1' => 'Schreiben Sie mir, was Sie brauchen.',
+        'cta_subtitle_2' => 'Ich antworte innerhalb von 24 Stunden',
         'cta_subtitle_3' => 'mit einer ehrlichen Einschätzung –',
         'cta_subtitle_4' => 'ohne Verkaufsgespräch, ohne Verpflichtung.',
         'cta_start_project' => 'Projekt anfragen',
@@ -344,7 +344,7 @@ return [
 
     // Projects Page
     'projects' => [
-        'title' => 'Unsere Projekte',
+        'title' => 'Projekte',
         'subtitle' => 'Erfolgreiche Projekte und zufriedene Kunden',
         'all_projects' => 'Alle Projekte',
         'web_projects' => 'Web-Projekte',
@@ -352,12 +352,12 @@ return [
         'view_project' => 'Projekt ansehen',
 
         // Page meta
-        'page_title' => 'Portfolio - Unsere Projekte | Dohmeyer Systems',
-        'page_description' => 'Entdecke unsere erfolgreich abgeschlossenen Projekte aus den Bereichen Webentwicklung, Minecraft Plugin Development und API Development.',
+        'page_title' => 'Projekte – Dohmeyer Systems',
+        'page_description' => 'Abgeschlossene Projekte aus Webentwicklung, Minecraft-Plugin-Entwicklung und API-Entwicklung.',
 
         // Hero section
         'hero_badge' => 'Echte Projekte, echte Ergebnisse',
-        'hero_title_1' => 'Was wir',
+        'hero_title_1' => 'Was ich',
         'hero_title_2' => 'gebaut haben.',
         'hero_subtitle_1' => 'Keine Konzepte, keine Mockups –',
         'hero_subtitle_2' => 'alles davon läuft live.',
@@ -379,26 +379,26 @@ return [
         'cta_badge' => 'Ihr Projekt als nächstes?',
         'cta_title_1' => 'Das nächste Projekt',
         'cta_title_2' => 'könnte Ihres sein.',
-        'cta_subtitle' => 'Schreiben Sie uns, was Sie vorhaben. Wir schauen uns das gemeinsam an – ehrlich, konkret und ohne Umwege.',
+        'cta_subtitle' => 'Schreiben Sie mir, was Sie vorhaben. Wir schauen uns das gemeinsam an – ehrlich, konkret und ohne Umwege.',
         'cta_discover_services' => 'Leistungen ansehen',
         'cta_contact_now' => 'Jetzt anfragen',
         'cta_fast_response' => 'Antwort in unter 24 h',
         'cta_individual_solutions' => 'Maßgeschneidert, nicht von der Stange',
-        'cta_long_term_support' => 'Wir bleiben ansprechbar',
+        'cta_long_term_support' => 'Ich bleibe ansprechbar',
     ],
 
     // Cookie Banner
     'cookies' => [
-        'banner_title' => 'Wir verwenden Cookies',
-        'banner_text' => 'Wir verwenden Cookies und ähnliche Technologien, um Ihr Erlebnis zu verbessern und unsere Website zu analysieren. Sie können Ihre Präferenzen anpassen oder alle Cookies akzeptieren.',
+        'banner_title' => 'Diese Website verwendet Cookies',
+        'banner_text' => 'Diese Website verwendet Cookies und ähnliche Technologien, um Ihr Erlebnis zu verbessern und die Nutzung zu analysieren. Sie können Ihre Präferenzen anpassen oder alle Cookies akzeptieren.',
         'accept_all' => 'Alle akzeptieren',
         'settings' => 'Einstellungen',
         'settings_title' => 'Cookie-Einstellungen',
-        'settings_intro' => 'Wir verwenden Cookies, um Ihre Erfahrung auf unserer Website zu verbessern. Sie können Ihre Präferenzen für verschiedene Cookie-Kategorien unten anpassen.',
+        'settings_intro' => 'Diese Website verwendet Cookies, um Ihre Erfahrung zu verbessern. Sie können Ihre Präferenzen für verschiedene Cookie-Kategorien unten anpassen.',
         'necessary' => 'Notwendige Cookies',
         'necessary_desc' => 'Diese Cookies sind für die grundlegende Funktionalität der Website erforderlich und können nicht deaktiviert werden.',
         'analytics' => 'Analyse-Cookies',
-        'analytics_desc' => 'Diese Cookies helfen uns zu verstehen, wie Besucher mit unserer Website interagieren. Wir verwenden Google Analytics 4 zur Reichweitenmessung.',
+        'analytics_desc' => 'Diese Cookies zeigen, wie Besucher die Website nutzen. Zur Reichweitenmessung kommt Google Analytics 4 zum Einsatz.',
         'marketing' => 'Marketing-Cookies',
         'marketing_desc' => 'Diese Cookies werden verwendet, um Ihnen relevante Werbung und Marketinginhalte anzuzeigen.',
         'always_active' => 'Immer aktiv',
@@ -424,19 +424,19 @@ return [
         '500_page_title' => 'Serverfehler - Dohmeyer Systems',
         '500_page_description' => 'Ein interner Serverfehler ist aufgetreten.',
         '500_title' => 'Serverfehler',
-        '500_message' => 'Ein interner Serverfehler ist aufgetreten. Unser Team wurde benachrichtigt und arbeitet an der Behebung des Problems.',
+        '500_message' => 'Ein interner Serverfehler ist aufgetreten. Ich wurde benachrichtigt und kümmere mich um die Behebung.',
 
         // Common buttons
         'back_home' => 'Zurück zur Startseite',
         'view_services' => 'Services ansehen',
-        'contact_us' => 'Kontaktieren Sie uns',
+        'contact_us' => 'Kontakt aufnehmen',
         'need_help' => 'Benötigen Sie Hilfe?',
     ],
 
     // Contact
     'contact' => [
-        'title' => 'Kontaktieren Sie uns',
-        'subtitle' => 'Wir freuen uns auf Ihre Nachricht',
+        'title' => 'Kontakt aufnehmen',
+        'subtitle' => 'Ich freue mich auf Ihre Nachricht',
         'name_label' => 'Name',
         'email_label' => 'E-Mail',
         'message_label' => 'Nachricht',
@@ -448,19 +448,19 @@ return [
     // Meta
     'meta' => [
         'default_title' => 'Dohmeyer Systems – Webentwicklung & IT-Lösungen aus Deutschland',
-        'default_description' => 'Wir entwickeln Websites, Webanwendungen und Plugins – klar strukturiert, pünktlich und mit persönlichem Ansprechpartner. Direkt vom Entwickler, ohne Umwege.',
+        'default_description' => 'Ich entwickle Websites, Webanwendungen und Plugins – klar strukturiert, pünktlich und mit persönlichem Ansprechpartner. Direkt vom Entwickler, ohne Umwege.',
     ],
 
     // Jobs Page
     'jobs' => [
         'page_title' => 'Offene Stellen – Dohmeyer Systems',
-        'page_description' => 'Wir suchen Menschen, die wirklich Lust auf Entwicklung haben – keine Lebensläufe, die nach Schema F klingen.',
+        'page_description' => 'Ich suche Menschen, die wirklich Lust auf Entwicklung haben – keine Lebensläufe, die nach Schema F klingen.',
 
         // Hero section
-        'hero_badge' => 'Wir suchen Verstärkung',
+        'hero_badge' => 'Ich suche Verstärkung',
         'hero_title_1' => 'Kein Konzern.',
         'hero_title_2' => 'Echte Arbeit.',
-        'hero_subtitle_1' => 'Bei uns entwickelt man wirklich – keine Meetings statt Code,',
+        'hero_subtitle_1' => 'Bei mir entwickelt man wirklich – keine Meetings statt Code,',
         'hero_subtitle_2' => 'kein Framework-Ping-Pong',
         'open_positions' => ':count offene Stellen',
         'remote_friendly' => '100% Remote möglich',
@@ -491,12 +491,12 @@ return [
 
         // Empty state
         'no_jobs_title' => 'Aktuell keine offenen Stellen',
-        'no_jobs_text' => 'Im Moment haben wir keine ausgeschriebenen Positionen – aber das kann sich schnell ändern. Wenn Sie gut entwickeln können und Lust auf echte Projekte haben, schreiben Sie uns trotzdem.',
+        'no_jobs_text' => 'Im Moment habe ich keine Stelle ausgeschrieben – aber das kann sich schnell ändern. Wenn Sie gut entwickeln können und Lust auf echte Projekte haben, schreiben Sie mir trotzdem.',
         'send_initiative' => 'Initiativbewerbung schicken',
 
         // CTA section
         'cta_title' => 'Nichts Passendes dabei?',
-        'cta_subtitle' => 'Wenn Sie gut sind und wirklich Lust auf Entwicklung haben, sind wir immer offen für ein Gespräch – egal ob gerade eine Stelle ausgeschrieben ist oder nicht.',
+        'cta_subtitle' => 'Wenn Sie gut sind und wirklich Lust auf Entwicklung haben, bin ich immer offen für ein Gespräch – egal ob gerade eine Stelle ausgeschrieben ist oder nicht.',
     ],
 
     // Job Detail Page
@@ -510,28 +510,31 @@ return [
 
         'tasks_title' => 'Ihre Aufgaben',
         'requirements_title' => 'Ihr Profil',
-        'benefits_title' => 'Wir bieten',
+        'benefits_title' => 'Ich biete',
 
         'apply_now' => 'Jetzt bewerben',
         'apply_title' => 'Interesse an dieser Position?',
-        'apply_text' => 'Senden Sie uns Ihre Bewerbung mit Lebenslauf und relevanten Unterlagen.',
+        'apply_text' => 'Senden Sie mir Ihre Bewerbung mit Lebenslauf und relevanten Unterlagen.',
         'apply_via_email' => 'Per E-Mail bewerben',
-        'contact_us' => 'Bei Fragen kontaktieren Sie uns gerne:',
+        'contact_us' => 'Bei Fragen erreichen Sie mich hier:',
     ],
 
     // Order Page
     'order' => [
         'page_title' => 'Projekt anfragen – Dohmeyer Systems',
-        'page_description' => 'Beschreiben Sie Ihr Vorhaben – Website, Software, Minecraft-Plugin oder Beratung. Wir melden uns innerhalb von 24 Stunden, kostenlos und unverbindlich.',
+        'page_description' => 'Beschreiben Sie Ihr Vorhaben – Website, Software, Minecraft-Plugin oder Beratung. Ich antworte innerhalb von 24 Stunden, kostenlos und unverbindlich.',
 
         // Kopf
         'hero_title_1' => 'Projekt',
         'hero_title_2' => 'anfragen',
-        'hero_subtitle' => 'Beschreiben Sie kurz, was Sie vorhaben. Wir melden uns innerhalb von 24 Stunden mit einer ehrlichen Einschätzung und einem Angebot – kostenlos und unverbindlich.',
+        'hero_subtitle' => 'Beschreiben Sie kurz, was Sie vorhaben. Ich antworte innerhalb von 24 Stunden mit einer ehrlichen Einschätzung, das schriftliche Angebot folgt innerhalb von 3 Werktagen – kostenlos und unverbindlich.',
 
         // Leistung
         'service_title' => 'Worum geht es?',
-        'service_subtitle' => 'Wählen Sie die Leistung, die am besten passt. Wenn Sie unsicher sind: „Technische Beratung“.',
+        'service_subtitle' => 'Wählen Sie die Leistung, die am besten passt. Passt keine genau, wählen Sie „Etwas anderes“.',
+        'service_other' => 'Etwas anderes / Ich bin unsicher',
+        'service_other_hint' => 'Beschreiben Sie Ihr Vorhaben unten, ich schlage die passende Leistung vor.',
+        'service_other_price' => 'Preis nach Absprache',
         'service_selected' => 'Gewählte Leistung',
         'service_change' => 'Andere Leistung wählen',
         'price_from' => 'ab',
@@ -545,12 +548,12 @@ return [
         'project_description_placeholder' => '',
         'project_budget' => 'Budgetrahmen (optional)',
         'budget_unknown' => 'Weiß ich noch nicht',
-        'budget_info' => 'Hilft uns, den passenden Umfang vorzuschlagen. Der Preis steht erst im Angebot fest.',
+        'budget_info' => 'Hilft mir, den passenden Umfang vorzuschlagen. Der Preis steht erst im Angebot fest.',
 
         // Kontakt und Anschrift
         'contact_title' => 'Ihre Kontaktdaten',
         'billing_title' => 'Rechnungsanschrift (optional)',
-        'billing_subtitle' => 'Brauchen wir erst für die Rechnung, wenn Sie ein Angebot annehmen. Sie können sie auch später im Kundenbereich ergänzen.',
+        'billing_subtitle' => 'Brauche ich erst für die Rechnung, wenn Sie ein Angebot annehmen. Sie können sie auch später im Kundenbereich ergänzen.',
         'billing_loaded' => 'Aus Ihrem Konto übernommen.',
         'first_name' => 'Vorname',
         'last_name' => 'Nachname',
@@ -582,9 +585,11 @@ return [
         'error_invalid_email' => 'Bitte geben Sie eine gültige E-Mail-Adresse an, z. B. name@firma.de.',
         'error_captcha' => 'Bitte bestätigen Sie unten, dass Sie kein Roboter sind.',
         'error_captcha_load' => 'Die Sicherheitsprüfung konnte nicht geladen werden. Bitte laden Sie die Seite neu oder deaktivieren Sie kurz Ihren Werbeblocker.',
-        'error_create_quote' => 'Die Anfrage konnte nicht gespeichert werden. Bitte versuchen Sie es erneut oder schreiben Sie uns eine E-Mail.',
+        'error_create_quote' => 'Die Anfrage konnte nicht gespeichert werden. Bitte versuchen Sie es erneut oder schreiben Sie mir eine E-Mail.',
         'success_title' => 'Danke, Ihre Anfrage ist da.',
-        'success_quote' => 'Wir melden uns innerhalb von 24 Stunden per E-Mail. Das Angebot finden Sie dann auch im Kundenbereich unter „Bestellungen“ – dort können Sie es annehmen oder ablehnen.',
+        'success_quote' => 'Ich antworte innerhalb von 24 Stunden per E-Mail, das Angebot folgt innerhalb von 3 Werktagen. Sie finden es dann auch im Kundenbereich unter „Anfragen & Aufträge“ und können es dort annehmen oder ablehnen.',
+        'success_quote_guest' => 'Ich antworte innerhalb von 24 Stunden per E-Mail, das Angebot folgt innerhalb von 3 Werktagen. Annehmen können Sie es im Kundenbereich: Legen Sie ein Konto mit derselben E-Mail-Adresse an, dann erscheint Ihre Anfrage dort nach der Anmeldung.',
+        'success_register' => 'Konto anlegen',
         'success_dashboard' => 'Zum Kundenbereich',
         'success_home' => 'Zur Startseite',
     ],
@@ -621,7 +626,7 @@ return [
 
         // Error messages
         'error_lexware_not_configured' => 'Die Buchhaltung ist nicht konfiguriert.',
-        'error_account_not_linked' => 'Zu Ihrem Konto gibt es noch keine Rechnungen in unserer Buchhaltung.',
+        'error_account_not_linked' => 'Zu Ihrem Konto gibt es noch keine Rechnungen in meiner Buchhaltung.',
         'error_invoice_not_found' => 'Rechnung nicht gefunden.',
         'error_no_access' => 'Sie haben keinen Zugriff auf diese Rechnung.',
         'error_already_paid' => 'Diese Rechnung wurde bereits bezahlt.',
@@ -795,7 +800,7 @@ return [
 
         // Navigation
         'nav_overview' => 'Übersicht',
-        'nav_orders' => 'Bestellungen',
+        'nav_orders' => 'Anfragen & Aufträge',
         'nav_invoices' => 'Rechnungen',
         'nav_profile' => 'Profil',
         'nav_security' => 'Sicherheit',
@@ -892,10 +897,10 @@ return [
 
     // Orders Page
     'orders' => [
-        'error_address_missing' => 'Für die Rechnung brauchen wir Ihre Anschrift. Bitte ergänzen Sie sie im Profil unter „Rechnungsadresse“ und nehmen Sie das Angebot danach an.',
-        'page_title' => 'Meine Bestellungen',
-        'page_description' => 'Übersicht über alle Ihre Bestellungen und deren Status.',
-        'title' => 'Meine Bestellungen',
+        'error_address_missing' => 'Für die Rechnung brauche ich Ihre Anschrift. Bitte ergänzen Sie sie im Profil unter „Rechnungsadresse“ und nehmen Sie das Angebot danach an.',
+        'page_title' => 'Anfragen & Aufträge',
+        'page_description' => 'Ihre Anfragen, Angebote und Aufträge mit Stand und nächsten Schritten.',
+        'title' => 'Anfragen & Aufträge',
         'subtitle' => 'Übersicht über alle Ihre Bestellungen und deren Status',
         'back_to_dashboard' => 'Zurück zum Dashboard',
 
@@ -982,14 +987,14 @@ return [
         'your_data' => 'Ihre Daten',
         'quote_pdf_available' => 'Angebot als PDF verfügbar',
         'view_pdf' => 'PDF ansehen',
-        'quote_notice' => 'Mit der Annahme dieses Angebots beauftragen Sie uns mit der Durchführung des Projekts. Sie erhalten anschließend eine Rechnung zur Zahlung.',
+        'quote_notice' => 'Mit der Annahme dieses Angebots beauftragen Sie mich mit der Durchführung des Projekts. Sie erhalten anschließend eine Rechnung zur Zahlung.',
         'decide_later' => 'Später entscheiden',
         'reject_quote' => 'Angebot ablehnen',
         'accept_quote' => 'Angebot annehmen',
 
         // Confirmation
         'confirm_accept_title' => 'Angebot annehmen?',
-        'confirm_accept_msg' => 'Mit der Annahme beauftragen Sie uns mit der Durchführung des Projekts.',
+        'confirm_accept_msg' => 'Mit der Annahme beauftragen Sie mich mit der Durchführung des Projekts.',
         'confirm_reject_title' => 'Angebot ablehnen?',
         'confirm_reject_msg' => 'Möchten Sie dieses Angebot wirklich ablehnen?',
         'invoice_notice' => 'Sie erhalten eine Rechnung zur Zahlung per E-Mail.',
@@ -1001,7 +1006,7 @@ return [
         // Messages
         'quote_accepted' => 'Angebot angenommen! Rechnung :number wurde erstellt. Bitte gehen Sie zu "Rechnungen" um die Zahlung abzuschließen.',
         'quote_accepted_mailed' => 'Angebot angenommen! Rechnung :number wurde erstellt und an Ihre E-Mail-Adresse gesendet. Sie können sie hier oder unter „Rechnungen“ bezahlen.',
-        'quote_accepted_review' => 'Angebot angenommen! Wir prüfen die Rechnung noch und senden sie Ihnen in Kürze per E-Mail.',
+        'quote_accepted_review' => 'Angebot angenommen! Ich prüfe die Rechnung noch und sende sie Ihnen in Kürze per E-Mail.',
         'quote_rejected' => 'Angebot wurde abgelehnt.',
         'error_generic' => 'Fehler:',
         'error_invalid_order' => 'Ungültige Bestellung oder falscher Status.',

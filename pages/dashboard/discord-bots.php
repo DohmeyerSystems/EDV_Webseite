@@ -120,7 +120,7 @@ ob_start();
                 </div>
                 <h2 class="text-2xl font-bold text-gray-900 mb-3">Noch keine Bots</h2>
                 <p class="text-gray-600 mb-8 max-w-md mx-auto">
-                    Sie haben noch keinen Discord-Bot-Server. Legen Sie Ihren ersten Bot an – er läuft rund um die Uhr auf unserer Infrastruktur.
+                    Sie haben noch keinen Discord-Bot-Server. Legen Sie Ihren ersten Bot an – er läuft rund um die Uhr auf meiner Infrastruktur.
                 </p>
                 <a href="/dashboard/discord-bots/order" class="inline-flex items-center px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-xl hover:from-indigo-700 hover:to-purple-700 transition shadow-lg">
                     <i class="fas fa-rocket mr-2"></i>

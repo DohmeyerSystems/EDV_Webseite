@@ -54,6 +54,8 @@ p, li, dd { text-wrap: pretty; }
 
 /* Fokus: Navy auf hellen Flächen (Gold erreicht dort nur 2:1), Gold auf dunklen */
 :focus-visible { outline: 2px solid var(--ds-navy-600); outline-offset: 2px; }
+/* Überschriften, die ein Skript fokussiert (Dialoge, Fehlerlisten), sind kein Bedienelement: kein Rahmen */
+[tabindex="-1"]:focus-visible { outline: none; }
 .ds-waves :focus-visible, header :focus-visible, footer :focus-visible, .ds-side :focus-visible,
 [style*="background:#0F1D33"] :focus-visible, [style*="background:#0A1424"] :focus-visible { outline-color: var(--ds-gold); }
 

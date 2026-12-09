@@ -48,10 +48,10 @@ ob_start();
 
 <?php if (($_GET['payment'] ?? '') === 'success'): ?>
     <div class="ds-alert ds-alert--success mb-4" role="status"><i class="fas fa-circle-check mt-0.5" aria-hidden="true"></i>
-        <span>Danke für Ihre Buchung. Sobald die Zahlung bestätigt ist, erscheint das Abo hier. Wir melden uns innerhalb von 24 Stunden.</span></div>
+        <span>Danke für Ihre Buchung. Sobald die Zahlung bestätigt ist, erscheint das Abo hier. Ich melde mich innerhalb von 24 Stunden.</span></div>
 <?php elseif (($_GET['portal'] ?? '') === 'error'): ?>
     <div class="ds-alert ds-alert--error mb-4" role="alert"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i>
-        <span>Das Kundenportal konnte nicht geöffnet werden. Bitte versuchen Sie es später erneut oder schreiben Sie uns.</span></div>
+        <span>Das Kundenportal konnte nicht geöffnet werden. Bitte versuchen Sie es später erneut oder schreiben Sie mir.</span></div>
 <?php endif; ?>
 
 <?php if (!$abos): ?>

@@ -42,7 +42,9 @@ $fieldErrors = [];   // Feld-ID => Meldung
 $success = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $serviceId          = (int) ($_POST['serviceId'] ?? 0);
+    // „Etwas anderes“: keine Leistung, ich schlage sie nach der Anfrage vor
+    $serviceOther       = ($_POST['serviceId'] ?? '') === 'other';
+    $serviceId          = $serviceOther ? 0 : (int) ($_POST['serviceId'] ?? 0);
     $projectTitle       = sanitizeInput($_POST['projectTitle'] ?? '');
     $projectDescription = sanitizeInput($_POST['projectDescription'] ?? '');
     $budget             = (int) ($_POST['budget'] ?? 0);
@@ -60,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'phone'     => sanitizeInput($_POST['phone'] ?? ''),
     ];
 
-    if (!in_array($serviceId, $serviceIds, true)) {
+    if (!$serviceOther && !in_array($serviceId, $serviceIds, true)) {
         $fieldErrors['service-' . ($serviceIds[0] ?? 0)] = t('order.error_service');
     }
     foreach (['projectTitle' => $projectTitle, 'firstName' => $customerInfo['firstName'], 'lastName' => $customerInfo['lastName'],
@@ -79,14 +81,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$fieldErrors && !$error) {
         try {
-            createQuoteRequest($serviceId, $projectTitle, $projectDescription, $budget, $customerInfo);
+            createQuoteRequest($serviceOther ? null : $serviceId, $projectTitle, $projectDescription, $budget, $customerInfo);
             $success = true;
         } catch (Exception $e) {
             error_log('Quote request failed: ' . $e->getMessage());
             $error = t('order.error_create_quote');
         }
     }
-    $selectedService = $selectedService && (int) $selectedService['id'] === $serviceId ? $selectedService : (getService($serviceId) ?: null);
+    $selectedService = $serviceOther ? null : ($selectedService && (int) $selectedService['id'] === $serviceId ? $selectedService : (getService($serviceId) ?: null));
 }
 
 /** Wert für ein Feld: nach einem Fehler die Eingabe, sonst die Vorbelegung */
@@ -98,7 +100,8 @@ $fieldError = fn(string $id) => isset($fieldErrors[$id])
     : '';
 
 $hasAddress = trim((string) ($_POST['street'] ?? ($userBillingAddress['street'] ?? ''))) !== '';
-$selectedId = (int) ($_POST['serviceId'] ?? ($selectedService['id'] ?? 0));
+$selectedOther = ($_POST['serviceId'] ?? '') === 'other';
+$selectedId = $selectedOther ? 0 : (int) ($_POST['serviceId'] ?? ($selectedService['id'] ?? 0));
 $selectedServiceRow = null;
 foreach ($services as $s) {
     if ((int) $s['id'] === $selectedId) $selectedServiceRow = $s;
@@ -130,10 +133,12 @@ ob_start();
     <section class="ds-card p-8 md:p-10 text-center" role="status" aria-labelledby="order-success-title">
         <span class="w-14 h-14 rounded-full grid place-items-center mx-auto mb-5" style="background:#E7F8EE;color:#15803D"><i class="fas fa-check text-xl" aria-hidden="true"></i></span>
         <h2 id="order-success-title" class="font-display text-2xl font-bold mb-3"><?php echo t('order.success_title'); ?></h2>
-        <p class="text-[16px] leading-relaxed mx-auto mb-7" style="color:#556274;max-width:52ch"><?php echo t('order.success_quote'); ?></p>
+        <p class="text-[16px] leading-relaxed mx-auto mb-7" style="color:#556274;max-width:52ch"><?php echo t($currentUser ? 'order.success_quote' : 'order.success_quote_guest'); ?></p>
         <div class="flex flex-wrap justify-center gap-3">
             <?php if ($currentUser): ?>
                 <a href="/dashboard/orders" class="ds-btn ds-btn--navy"><?php echo t('order.success_dashboard'); ?></a>
+            <?php else: ?>
+                <a href="/register" class="ds-btn ds-btn--navy"><?php echo t('order.success_register'); ?></a>
             <?php endif; ?>
             <a href="/" class="ds-btn ds-btn--light"><?php echo t('order.success_home'); ?></a>
         </div>
@@ -166,13 +171,20 @@ ob_start();
         <!-- Leistung -->
         <section class="ds-card p-6 md:p-8" aria-labelledby="order-service-title">
             <h2 id="order-service-title" class="font-display text-xl font-bold"><?php echo t('order.service_title'); ?></h2>
-            <details class="ds-picker mt-4" <?php echo $selectedServiceRow && !isset($fieldErrors['service-' . ($serviceIds[0] ?? 0)]) ? '' : 'open'; ?>>
+            <details class="ds-picker mt-4" <?php echo ($selectedServiceRow || $selectedOther) && !isset($fieldErrors['service-' . ($serviceIds[0] ?? 0)]) ? '' : 'open'; ?>>
                 <summary class="ds-picker__summary">
                     <?php if ($selectedServiceRow): $p = servicePriceParts($selectedServiceRow); ?>
                         <span class="min-w-0">
                             <span class="block text-xs" style="color:#556274"><?php echo t('order.service_selected'); ?></span>
                             <strong class="block text-[16px]" data-picker-name><?php echo htmlspecialchars($selectedServiceRow['name']); ?></strong>
                             <span class="block text-sm" style="color:#556274" data-picker-price><?php echo htmlspecialchars(trim($p['prefix'] . ' ' . $p['amount'] . ' ' . $p['suffix'])); ?></span>
+                        </span>
+                        <span class="ds-picker__change"><?php echo t('order.service_change'); ?> <i class="fas fa-chevron-down text-xs" aria-hidden="true"></i></span>
+                    <?php elseif ($selectedOther): ?>
+                        <span class="min-w-0">
+                            <span class="block text-xs" style="color:#556274"><?php echo t('order.service_selected'); ?></span>
+                            <strong class="block text-[16px]" data-picker-name><?php echo t('order.service_other'); ?></strong>
+                            <span class="block text-sm" style="color:#556274" data-picker-price><?php echo t('order.service_other_price'); ?></span>
                         </span>
                         <span class="ds-picker__change"><?php echo t('order.service_change'); ?> <i class="fas fa-chevron-down text-xs" aria-hidden="true"></i></span>
                     <?php else: ?>
@@ -199,6 +211,16 @@ ob_start();
                             </div>
                         </fieldset>
                     <?php endforeach; ?>
+                    <label class="ds-choice" for="service-other">
+                        <input type="radio" id="service-other" name="serviceId" value="other" required
+                               data-name="<?php echo htmlspecialchars(t('order.service_other')); ?>"
+                               data-price="<?php echo htmlspecialchars(t('order.service_other_price')); ?>"
+                               <?php echo $selectedOther ? 'checked' : ''; ?>>
+                        <span class="min-w-0">
+                            <span class="block font-semibold text-[15px] leading-snug"><?php echo t('order.service_other'); ?></span>
+                            <span class="block text-sm mt-0.5" style="color:#556274"><?php echo t('order.service_other_hint'); ?></span>
+                        </span>
+                    </label>
                     <?php echo $fieldError('service-' . ($serviceIds[0] ?? 0)); ?>
                 </div>
             </details>

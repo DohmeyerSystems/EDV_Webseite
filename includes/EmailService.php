@@ -135,14 +135,14 @@ class EmailService {
         <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
             <h2 style="color: #2563eb;">Vielen Dank für Ihren Auftrag</h2>
             <p>Hallo ' . $h($userName ?: 'Kunde') . ',</p>
-            <p>Sie haben unser Angebot für <strong>' . $h($details['project_title'] ?? 'Ihr Projekt') . '</strong> angenommen.
+            <p>Sie haben mein Angebot für <strong>' . $h($details['project_title'] ?? 'Ihr Projekt') . '</strong> angenommen.
             Anbei erhalten Sie die Rechnung' . ($number !== '' ? ' <strong>' . $h($number) . '</strong>' : '') . ' über
             <strong>' . number_format((float) ($details['amount'] ?? 0), 2, ',', '.') . ' €</strong>.</p>
             <p style="text-align:center;margin:28px 0;">
                 <a href="' . $h($details['pay_link']) . '" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;">Jetzt bezahlen</a>
             </p>
-            <p>Sobald die Zahlung eingegangen ist, beginnen wir mit der Umsetzung. Bei Fragen antworten Sie einfach auf diese E-Mail.</p>
-            <p style="color: #666; font-size: 14px; margin-top: 32px;">Mit freundlichen Grüßen<br>Ihr Dohmeyer-Systems Team</p>
+            <p>Sobald die Zahlung eingegangen ist, beginne ich mit der Umsetzung. Bei Fragen antworten Sie einfach auf diese E-Mail.</p>
+            <p style="color: #666; font-size: 14px; margin-top: 32px;">Mit freundlichen Grüßen<br>Phil Dohmeyer · Dohmeyer Systems</p>
         </div>';
 
         $attachments = [];
@@ -163,12 +163,12 @@ class EmailService {
             <p>Hallo ' . $h($userName ?: 'Kunde') . ',</p>
             <p>vielen Dank für Ihre Buchung von <strong>' . $h($sub['service_name']) . '</strong> für ' . $price . ' im Monat.
             Die Zahlung ist eingegangen, die Rechnung finden Sie im Kundenbereich unter „Rechnungen“.</p>
-            <p>Wir melden uns innerhalb von 24 Stunden, um Zugänge und Prioritäten zu klären.</p>
+            <p>Ich melde mich innerhalb von 24 Stunden, um Zugänge und Prioritäten zu klären.</p>
             <p>Das Abo ist monatlich kündbar, jederzeit im Kundenbereich unter „Abos“.</p>
             <p style="text-align:center;margin:28px 0;">
                 <a href="' . $h(SITE_URL . '/dashboard/abos') . '" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;">Zu meinen Abos</a>
             </p>
-            <p style="color: #666; font-size: 14px; margin-top: 32px;">Mit freundlichen Grüßen<br>Ihr Dohmeyer-Systems Team</p>
+            <p style="color: #666; font-size: 14px; margin-top: 32px;">Mit freundlichen Grüßen<br>Phil Dohmeyer · Dohmeyer Systems</p>
         </div>';
         $ok = $this->sendEmail($userId, $userEmail, $subject, $message, 'service_subscription');
 
@@ -236,7 +236,7 @@ class EmailService {
 
                     <p>Hallo " . htmlspecialchars($name) . ",</p>
 
-                    <p>Ihr Support-Ticket wurde erfolgreich erstellt. Wir werden uns so schnell wie möglich bei Ihnen melden.</p>
+                    <p>Ihr Support-Ticket wurde erfolgreich erstellt. Ich melde mich innerhalb von 24 Stunden bei Ihnen.</p>
 
                     <div style='background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 20px; margin: 20px 0;'>
                         <h3 style='color: #1d4ed8; margin-top: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em;'>Ihre Ticket-Referenz</h3>
@@ -272,7 +272,7 @@ class EmailService {
                 </div>
 
                 <p style='color: #9ca3af; font-size: 12px; text-align: center; margin-top: 24px;'>
-                    Diese E-Mail wurde automatisch generiert.<br>Dohmeyer-Systems Support-Team
+                    Diese E-Mail wurde automatisch generiert.<br>Phil Dohmeyer · Dohmeyer Systems
                 </p>
             </div>
         </body>
@@ -353,7 +353,7 @@ class EmailService {
             <div style='background:white;border-radius:12px;padding:32px;box-shadow:0 1px 3px rgba(0,0,0,.1);'>
                 <h2 style='color:#1e3a8a;margin-top:0;'>Neue Antwort auf Ihr Ticket</h2>
                 <p>Hallo " . htmlspecialchars($name) . ",</p>
-                <p>unser Support-Team hat auf Ihr Ticket <strong>#" . $ticketId . "</strong> geantwortet.</p>
+                <p>ich habe auf Ihr Ticket <strong>#" . $ticketId . "</strong> geantwortet.</p>
                 <div style='background:#f0f9ff;border-left:4px solid #2563eb;padding:16px;border-radius:0 8px 8px 0;margin:20px 0;'>
                     <p style='margin:0;color:#1e3a8a;white-space:pre-line;'>" . htmlspecialchars($replyMessage) . "</p>
                 </div>
@@ -470,7 +470,7 @@ class EmailService {
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #1a56db;">Neue Zahlungsabwicklung für Ihr Abo</h2>
             <p>Hallo ' . $h($userName ?: 'Kunde') . ',</p>
-            <p>wir haben unsere Zahlungsabwicklung auf <strong>Stripe</strong> umgestellt. Damit Ihr Abo
+            <p>ich habe die Zahlungsabwicklung auf <strong>Stripe</strong> umgestellt. Damit Ihr Abo
             <strong>' . $h($details['service']) . '</strong> ohne Unterbrechung weiterläuft, hinterlegen Sie bitte einmalig Ihre
             Zahlungsmethode (z. B. Karte oder SEPA-Lastschrift).</p>
             <p style="text-align:center;margin:28px 0;">
@@ -736,8 +736,8 @@ class EmailService {
                 </p>
                 
                 <p style='color: #666; font-size: 14px; text-align: center; margin-top: 40px;'>
-                    Bei Fragen stehen wir Ihnen gerne zur Verfügung.<br>
-                    Dohmeyer-Systems Team
+                    Bei Fragen antworten Sie einfach auf diese E-Mail.<br>
+                    Phil Dohmeyer · Dohmeyer Systems
                 </p>
             </div>
         </body>
@@ -766,7 +766,7 @@ class EmailService {
                 <p>Vielen Dank für Ihre Registrierung bei Dohmeyer-Systems. Ihr Account wurde erfolgreich erstellt.</p>
                 
                 <div style='background-color: #f8fafc; padding: 20px; border-radius: 8px; margin: 20px 0;'>
-                    <h3 style='color: #2563eb; margin-top: 0;'>Unsere Services:</h3>
+                    <h3 style='color: #2563eb; margin-top: 0;'>Meine Leistungen:</h3>
                     <ul>
                         <li><strong>Web Development:</strong> Professionelle Webentwicklung</li>
                         <li><strong>Minecraft Plugins:</strong> Custom Java Plugin-Entwicklung</li>
@@ -774,15 +774,15 @@ class EmailService {
                     </ul>
                 </div>
                 
-                <p>Sie können sich jetzt einloggen und unsere Services nutzen.</p>
+                <p>Sie können sich jetzt anmelden.</p>
                 
                 <div style='text-align: center; margin: 30px 0;'>
                     <a href='https://dohmeyer-systems.de/login' style='background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;'>Jetzt einloggen</a>
                 </div>
                 
                 <p style='color: #666; font-size: 14px; text-align: center; margin-top: 40px;'>
-                    Bei Fragen stehen wir Ihnen gerne zur Verfügung.<br>
-                    Dohmeyer-Systems Team
+                    Bei Fragen antworten Sie einfach auf diese E-Mail.<br>
+                    Phil Dohmeyer · Dohmeyer Systems
                 </p>
             </div>
         </body>
@@ -810,7 +810,7 @@ class EmailService {
                 
                 <p>Hallo " . htmlspecialchars($userName) . ",</p>
                 
-                <p>vielen Dank für Ihre Bestellung! Wir haben Ihren Auftrag erhalten und werden ihn umgehend bearbeiten.</p>
+                <p>vielen Dank für Ihre Bestellung! Ihr Auftrag ist bei mir angekommen.</p>
                 
                 <div style='background-color: #f8fafc; padding: 20px; border-radius: 8px; margin: 20px 0;'>
                     <h3 style='color: #2563eb; margin-top: 0;'>Bestelldetails:</h3>
@@ -820,15 +820,15 @@ class EmailService {
                     <p><strong>Status:</strong> " . htmlspecialchars($orderDetails['status']) . "</p>
                 </div>
                 
-                <p>Sie erhalten eine weitere E-Mail, sobald wir mit der Bearbeitung Ihres Projekts beginnen.</p>
+                <p>Sie erhalten eine weitere E-Mail, sobald ich mit Ihrem Projekt beginne.</p>
                 
                 <div style='text-align: center; margin: 30px 0;'>
                     <a href='https://dohmeyer-systems.de/dashboard' style='background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;'>Dashboard öffnen</a>
                 </div>
                 
                 <p style='color: #666; font-size: 14px; text-align: center; margin-top: 40px;'>
-                    Bei Fragen stehen wir Ihnen gerne zur Verfügung.<br>
-                    Dohmeyer-Systems Team
+                    Bei Fragen antworten Sie einfach auf diese E-Mail.<br>
+                    Phil Dohmeyer · Dohmeyer Systems
                 </p>
             </div>
         </body>
@@ -856,7 +856,7 @@ class EmailService {
                 
                 <p>Hallo " . htmlspecialchars($userName) . ",</p>
                 
-                <p>wir freuen uns, Ihnen mitteilen zu können, dass Ihr Projekt erfolgreich abgeschlossen wurde!</p>
+                <p>Ihr Projekt ist abgeschlossen.</p>
                 
                 <div style='background-color: #f0fdf4; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #22c55e;'>
                     <h3 style='color: #16a34a; margin-top: 0;'>Projektdetails:</h3>
@@ -871,11 +871,11 @@ class EmailService {
                     <a href='https://dohmeyer-systems.de/dashboard' style='background-color: #22c55e; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;'>Projekt ansehen</a>
                 </div>
                 
-                <p>Vielen Dank für Ihr Vertrauen in unsere Arbeit!</p>
+                <p>Vielen Dank für Ihr Vertrauen!</p>
                 
                 <p style='color: #666; font-size: 14px; text-align: center; margin-top: 40px;'>
-                    Bei Fragen stehen wir Ihnen gerne zur Verfügung.<br>
-                    Dohmeyer-Systems Team
+                    Bei Fragen antworten Sie einfach auf diese E-Mail.<br>
+                    Phil Dohmeyer · Dohmeyer Systems
                 </p>
             </div>
         </body>
@@ -910,15 +910,15 @@ class EmailService {
                     <ul>
                         <li>Bewahren Sie Ihre Backup-Codes sicher auf</li>
                         <li>Teilen Sie diese Codes niemals mit anderen</li>
-                        <li>Bei Verlust Ihres Geräts kontaktieren Sie uns umgehend</li>
+                        <li>Bei Verlust Ihres Geräts melden Sie sich bitte umgehend bei mir</li>
                     </ul>
                 </div>
                 
                 <p>Ihr Account ist jetzt noch sicherer geschützt!</p>
                 
                 <p style='color: #666; font-size: 14px; text-align: center; margin-top: 40px;'>
-                    Bei Fragen stehen wir Ihnen gerne zur Verfügung.<br>
-                    Dohmeyer-Systems Team
+                    Bei Fragen antworten Sie einfach auf diese E-Mail.<br>
+                    Phil Dohmeyer · Dohmeyer Systems
                 </p>
             </div>
         </body>
@@ -969,8 +969,8 @@ class EmailService {
                 </div>
 
                 <p style='color: #666; font-size: 14px; text-align: center; margin-top: 40px;'>
-                    Bei Fragen stehen wir Ihnen gerne zur Verfügung.<br>
-                    Dohmeyer-Systems Team
+                    Bei Fragen antworten Sie einfach auf diese E-Mail.<br>
+                    Phil Dohmeyer · Dohmeyer Systems
                 </p>
             </div>
         </body>
@@ -1024,8 +1024,8 @@ class EmailService {
                 </div>
                 
                 <p style='color: #666; font-size: 14px; text-align: center; margin-top: 40px;'>
-                    Bei Fragen stehen wir Ihnen gerne zur Verfügung.<br>
-                    Dohmeyer-Systems Team
+                    Bei Fragen antworten Sie einfach auf diese E-Mail.<br>
+                    Phil Dohmeyer · Dohmeyer Systems
                 </p>
             </div>
         </body>
@@ -1073,7 +1073,7 @@ class EmailService {
 
                 <p>Sehr geehrte/r " . htmlspecialchars($userName) . ",</p>
 
-                <p>vielen Dank für Ihre Anfrage. Gerne erstellen wir Ihnen folgendes Angebot:</p>
+                <p>vielen Dank für Ihre Anfrage. Gerne mache ich Ihnen folgendes Angebot:</p>
 
                 <div style='background-color: #f8fafc; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #2563eb;'>
                     <h3 style='color: #2563eb; margin-top: 0;'>Angebotsdetails:</h3>
@@ -1090,11 +1090,11 @@ class EmailService {
                     <a href='" . htmlspecialchars(SITE_URL . '/dashboard/orders') . "' style='background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;'>Angebot ansehen und annehmen</a>
                 </div>
 
-                <p>Bei Fragen stehen wir Ihnen gerne zur Verfügung.</p>
+                <p>Bei Fragen antworten Sie einfach auf diese E-Mail.</p>
 
                 <p style='color: #666; font-size: 14px; text-align: center; margin-top: 40px;'>
                     Mit freundlichen Grüßen<br>
-                    Ihr Dohmeyer-Systems Team
+                    Phil Dohmeyer · Dohmeyer Systems
                 </p>
             </div>
         </body>
@@ -1122,7 +1122,7 @@ class EmailService {
                 
                 <p>Hallo " . htmlspecialchars($userName) . ",</p>
                 
-                <p>Ihre Zahlung wurde erfolgreich verarbeitet. Wir beginnen umgehend mit der Bearbeitung Ihres Auftrags.</p>
+                <p>Ihre Zahlung wurde erfolgreich verarbeitet. Ich beginne umgehend mit Ihrem Auftrag.</p>
                 
                 <div style='background-color: #dcfce7; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #22c55e;'>
                     <h3 style='color: #22c55e; margin-top: 0;'>✓ Zahlung erfolgreich</h3>
@@ -1135,9 +1135,9 @@ class EmailService {
                 <div style='background-color: #fef3c7; padding: 20px; border-radius: 8px; margin: 20px 0;'>
                     <h3 style='color: #d97706; margin-top: 0;'>Nächste Schritte:</h3>
                     <ul>
-                        <li>Wir werden Ihr Projekt innerhalb von 24 Stunden starten</li>
+                        <li>Ich starte Ihr Projekt innerhalb von 24 Stunden</li>
                         <li>Sie erhalten regelmäßige Updates zum Fortschritt</li>
-                        <li>Bei Fragen können Sie uns jederzeit kontaktieren</li>
+                        <li>Bei Fragen antworten Sie einfach auf diese E-Mail</li>
                     </ul>
                 </div>
                 
@@ -1148,8 +1148,8 @@ class EmailService {
                 <p>Vielen Dank für Ihr Vertrauen!</p>
                 
                 <p style='color: #666; font-size: 14px; text-align: center; margin-top: 40px;'>
-                    Bei Fragen stehen wir Ihnen gerne zur Verfügung.<br>
-                    Dohmeyer-Systems Team
+                    Bei Fragen antworten Sie einfach auf diese E-Mail.<br>
+                    Phil Dohmeyer · Dohmeyer Systems
                 </p>
             </div>
         </body>

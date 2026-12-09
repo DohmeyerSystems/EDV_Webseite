@@ -110,10 +110,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            $formSuccess = 'Ihre Anfrage ist angekommen. Wir melden uns in Kürze per E-Mail bei Ihnen.';
+            $formSuccess = 'Ihre Anfrage ist angekommen. Ich melde mich innerhalb von 24 Stunden per E-Mail bei Ihnen.';
         } catch (Exception $e) {
             error_log('HostDesk license request error: ' . $e->getMessage());
-            $formError = 'Es ist ein Fehler aufgetreten. Bitte versuche es später erneut.';
+            $formError = 'Es ist ein Fehler aufgetreten. Bitte versuchen Sie es später erneut.';
         }
     }
 }
@@ -384,7 +384,7 @@ echo ds_hero([
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
                 </svg>
                 Weitere Integrationen sind in Planung – Sie haben einen Wunsch?
-                <a href="#lizenz-anfragen" class="text-gold-700 hover:underline font-medium">Schreib uns.</a>
+                <a href="#lizenz-anfragen" class="text-gold-700 hover:underline font-medium">Schreiben Sie mir.</a>
             </p>
         </div>
 
@@ -668,9 +668,9 @@ echo ds_hero([
                         <svg class="w-5 h-5 text-gold-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
                         </svg>
-                        Fragen? Wir helfen Ihnen.
+                        Fragen? Ich helfe Ihnen.
                     </h4>
-                    <p class="text-sm text-gray-500 leading-relaxed">Sie sind unsicher, ob HostDesk zu Ihrer Infrastruktur passt? Einfach anfragen – wir beraten Sie kostenlos auf Deutsch.</p>
+                    <p class="text-sm text-gray-500 leading-relaxed">Sie sind unsicher, ob HostDesk zu Ihrer Infrastruktur passt? Einfach anfragen – ich berate Sie kostenlos auf Deutsch.</p>
                 </div>
 
             </div>
@@ -788,7 +788,7 @@ echo ds_hero([
         <div class="text-center mb-12">
             <span class="inline-block px-4 py-1.5 bg-gold-100 text-gold-700 text-sm font-semibold rounded-full mb-4 tracking-wide uppercase">Lizenzanfrage</span>
             <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Starte jetzt mit HostDesk</h2>
-            <p class="text-gray-500 text-lg max-w-xl mx-auto">Füllen Sie das Formular aus – wir melden uns innerhalb von 24 Stunden mit allen Details bei Ihnen.</p>
+            <p class="text-gray-500 text-lg max-w-xl mx-auto">Füllen Sie das Formular aus – ich melde mich innerhalb von 24 Stunden mit allen Details bei Ihnen.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
@@ -821,9 +821,9 @@ echo ds_hero([
                     <ol class="space-y-3">
                         <?php
                         $steps = [
-                            ['num' => '1', 'text' => 'Wir prüfen Ihre Anfrage und melden uns innerhalb von 24 Stunden.'],
+                            ['num' => '1', 'text' => 'Ich prüfe Ihre Anfrage und melde mich innerhalb von 24 Stunden.'],
                             ['num' => '2', 'text' => 'Sie erhalten Zugang zur Beta, und Ihre Lizenz wird aktiviert.'],
-                            ['num' => '3', 'text' => 'HostDesk läuft – wir helfen Ihnen beim Setup.'],
+                            ['num' => '3', 'text' => 'HostDesk läuft – ich helfe Ihnen beim Setup.'],
                         ];
                         foreach ($steps as $s): ?>
                         <li class="flex items-start gap-3">
@@ -1133,7 +1133,7 @@ echo ds_hero([
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
             </svg>
             <p class="text-gray-500 font-medium">Changelog nicht verfügbar.</p>
-            <p class="text-sm text-gray-400 mt-1">Bitte versuche es später erneut.</p>
+            <p class="text-sm text-gray-400 mt-1">Bitte versuchen Sie es später erneut.</p>
         </div>
         <?php endif; ?>
 

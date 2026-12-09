@@ -177,7 +177,7 @@ ob_start();
 <?php endif; ?>
 
 <div class="mt-6 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:#FFFFFF;border:1px solid #E1E6EE">
-    <p class="text-[15px]"><strong>Fragen zur Lizenz?</strong> <span style="color:#556274">Wir helfen Ihnen per Support-Ticket weiter.</span></p>
+    <p class="text-[15px]"><strong>Fragen zur Lizenz?</strong> <span style="color:#556274">Ich helfe Ihnen per Support-Ticket weiter.</span></p>
     <a href="/ticket" class="ds-btn ds-btn--navy ds-btn--sm"><i class="fas fa-headset text-xs" aria-hidden="true"></i> Ticket öffnen</a>
 </div>
 
@@ -373,7 +373,7 @@ ob_start();
             });
             const data = await res.json();
             if (data.success || data.ticket_hash) {
-                ok.textContent = 'Antrag eingereicht. Ticket-Nr.: ' + (data.ticket_hash || '–') + '. Wir melden uns per E-Mail.';
+                ok.textContent = 'Antrag eingereicht. Ticket-Nr.: ' + (data.ticket_hash || '–') + '. Ich melde mich per E-Mail.';
                 ok.classList.remove('hidden'); btn.textContent = 'Eingereicht';
             } else { throw new Error(data.error || 'Unbekannter Fehler'); }
         } catch (e) {

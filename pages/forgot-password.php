@@ -48,13 +48,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
 
             if ($emailSent) {
-                $success = 'Wir haben Ihnen eine E-Mail mit einem Link zum Zurücksetzen Ihres Passworts gesendet. Bitte überprüfen Sie Ihr Postfach.';
+                $success = 'Falls ein Konto mit dieser Adresse existiert, ist eine E-Mail mit einem Link zum Zurücksetzen unterwegs. Bitte prüfen Sie Ihr Postfach.';
             } else {
                 $error = 'Es gab ein Problem beim Versenden der E-Mail. Bitte versuchen Sie es später erneut.';
             }
         } else {
             // For security reasons, show the same success message even if user doesn't exist
-            $success = 'Wir haben Ihnen eine E-Mail mit einem Link zum Zurücksetzen Ihres Passworts gesendet. Bitte überprüfen Sie Ihr Postfach.';
+            $success = 'Falls ein Konto mit dieser Adresse existiert, ist eine E-Mail mit einem Link zum Zurücksetzen unterwegs. Bitte prüfen Sie Ihr Postfach.';
         }
     }
 }
@@ -72,7 +72,7 @@ ob_start();
                 Passwort vergessen?
             </h2>
             <p class="mt-2 text-center text-sm text-gray-600">
-                Geben Sie Ihre E-Mail-Adresse ein und wir senden Ihnen einen Link zum Zurücksetzen Ihres Passworts.
+                Geben Sie Ihre E-Mail-Adresse ein, dann erhalten Sie einen Link zum Zurücksetzen Ihres Passworts.
             </p>
         </div>
 

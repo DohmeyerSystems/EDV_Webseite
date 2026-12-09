@@ -99,7 +99,7 @@ $firstName = htmlspecialchars($user['first_name'] ?? 'Nutzer');
 $hour = (int)date('H');
 $greeting = $hour < 12 ? 'Guten Morgen' : ($hour < 18 ? 'Guten Tag' : 'Guten Abend');
 
-// Statustexte wie auf der Bestellungen-Seite
+// Statustexte wie auf der Seite „Anfragen & Aufträge“
 $statusLabel = function (string $status): string {
     $text = t('orders.status_' . $status);
     return $text === 'orders.status_' . $status ? t('orders.status_unknown') : $text;
@@ -167,7 +167,7 @@ $badgeStyle = function (string $st): string {
 <!-- Kennzahlen -->
 <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-6">
     <?php foreach ([
-        ['Aktive Aufträge',   count($activeOrders),      'fa-bag-shopping', '/dashboard/orders'],
+        ['Anfragen & Aufträge',   count($activeOrders),      'fa-bag-shopping', '/dashboard/orders'],
         ['Offene Rechnungen', count($pendingInvoices),   'fa-file-invoice', '/dashboard/invoices'],
         ['Aktive Leistungen', $activeServices,           'fa-server',       '#h-services'],
         ['Ausgaben gesamt',   formatPrice($totalSpent),  'fa-euro-sign',    '/dashboard/invoices'],
@@ -184,7 +184,7 @@ $badgeStyle = function (string $st): string {
 
 <!-- Services -->
 <section class="mb-6" aria-labelledby="h-services">
-    <h2 id="h-services" class="text-xs font-bold uppercase tracking-[.1em] mb-3" style="color:#556274">Meine Services</h2>
+    <h2 id="h-services" class="text-xs font-bold uppercase tracking-[.1em] mb-3" style="color:#556274">Meine Leistungen</h2>
     <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));">
         <?php foreach ([
             ['fas fa-server',  'Webspaces',    'Plesk, Domains, E-Mail', '/dashboard/webspaces'],
@@ -210,7 +210,7 @@ $badgeStyle = function (string $st): string {
 
     <section class="ds-card overflow-hidden" aria-labelledby="h-orders">
         <div class="flex items-center justify-between px-5 py-4" style="border-bottom:1px solid #E1E6EE">
-            <h2 id="h-orders" class="font-display font-bold text-[16px]">Aktuelle Aufträge</h2>
+            <h2 id="h-orders" class="font-display font-bold text-[16px]">Aktuelle Anfragen & Aufträge</h2>
             <a href="/dashboard/orders" class="text-sm font-semibold" style="color:#1F3A66">Alle anzeigen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
         </div>
         <?php if (empty($activeOrders)): ?>

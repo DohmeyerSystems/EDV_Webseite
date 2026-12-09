@@ -211,7 +211,7 @@ function habenPayableInvoice(string $invoiceId, $userId): array
     $db   = getDB();
     $user = $db->fetch("SELECT id, haben_contact_id FROM users WHERE id = ?", [$userId]);
     if (!$user || empty($user['haben_contact_id'])) {
-        return $deny('Keine Rechnungen', 'Zu Ihrem Konto gibt es keine Rechnungen in unserer Buchhaltung.');
+        return $deny('Keine Rechnungen', 'Zu Ihrem Konto gibt es keine Rechnungen in meiner Buchhaltung.');
     }
 
     $result = haben()->getInvoice($invoiceId);

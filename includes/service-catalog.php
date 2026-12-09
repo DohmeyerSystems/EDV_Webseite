@@ -80,7 +80,7 @@ function serviceCatalog(): array
         [
             'slug' => 'minecraft-managed-basic', 'category' => 'Minecraft Plugin', 'price_model' => 'monthly', 'base_price' => 25,
             'name' => 'Managed Minecraft Basic',
-            'description' => 'Grundbetreuung für einen Server: Updates, Backups und Hilfe, wenn etwas nicht läuft. Den Server stellen Sie, wir kümmern uns um den Betrieb.',
+            'description' => 'Grundbetreuung für einen Server: Updates, Backups und Hilfe, wenn etwas nicht läuft. Den Server stellen Sie, ich kümmere mich um den Betrieb.',
             'features' => ['1 Server', 'Plugin- & Server-Updates monatlich', 'Wöchentliche Backups', 'E-Mail-Support (48 h)', 'Monatlich kündbar'],
         ],
         [

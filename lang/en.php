@@ -64,15 +64,15 @@ return [
 
         // Featured Projects
         'projects_title' => 'Featured Projects',
-        'projects_subtitle' => 'A glimpse at our successfully completed projects and satisfied clients',
+        'projects_subtitle' => 'A glimpse at completed projects and the clients behind them',
         'project_status_live' => '🟢 LIVE',
         'project_status_done' => '✓ DONE',
         'project_view' => 'View Project',
         'projects_view_all' => 'View All Projects',
 
         // Services Section
-        'services_badge' => 'Our Services',
-        'services_title' => 'Our Services',
+        'services_badge' => 'Services',
+        'services_title' => 'How I can help',
         'services_subtitle' => 'Professional development services for web and gaming projects – tailored to your needs',
         'services_view_all' => 'View All Services',
         'price_from' => 'from',
@@ -80,7 +80,7 @@ return [
         'order_now' => 'Order',
 
         // Why Choose Us Section
-        'why_badge' => 'Our Strengths',
+        'why_badge' => 'What sets me apart',
         'why_title' => 'Why Dohmeyer Systems?',
         'why_subtitle' => 'Experience, quality and reliability – your advantages in every project',
         'why_feature_1_title' => 'Fast Delivery',
@@ -100,7 +100,7 @@ return [
         'cta_badge' => 'Start Now',
         'cta_title' => 'Ready for Your',
         'cta_title_highlight' => 'Next Project?',
-        'cta_subtitle' => 'Let us turn your <span class="font-semibold text-white">vision into reality</span> together. Contact us for a <span class="text-yellow-300">free consultation</span>.',
+        'cta_subtitle' => 'Let’s turn your <span class="font-semibold text-white">idea into reality</span> together. Write to me for a <span class="text-yellow-300">free consultation</span>.',
         'cta_start_project' => 'Request a project',
         'cta_contact' => 'Get in Touch',
         'cta_trust_1' => 'Free Consultation',
@@ -108,7 +108,7 @@ return [
         'cta_trust_3' => 'Fast Response',
 
         // Legacy keys (keep for compatibility)
-        'features_title' => 'Our Services',
+        'features_title' => 'Services',
         'features_subtitle' => 'Comprehensive IT solutions for your business',
 
         'feature_web_title' => 'Web Development',
@@ -138,7 +138,7 @@ return [
         'cta_title' => 'Ready for Your Project?',
         'cta_subtitle' => 'Let\'s bring your vision to life together',
         'cta_button' => 'Get Started',
-        'cta_contact' => 'Contact Us',
+        'cta_contact' => 'Get in touch',
     ],
 
     // Footer
@@ -146,7 +146,7 @@ return [
         'cta_title' => 'Ready for Your Project?',
         'cta_subtitle' => 'Let\'s bring your vision to life together. From concept to implementation.',
         'cta_start_project' => 'Request a project',
-        'cta_contact' => 'Contact Us',
+        'cta_contact' => 'Get in touch',
 
         'quick_links' => 'More',
         'services' => 'Services',
@@ -238,7 +238,7 @@ return [
         'error_email_exists' => 'Registration failed. This email address is already in use.',
 
         // Success Messages
-        'success' => 'Registration successful! We have sent you an email to confirm your email address. Please check your inbox and click the confirmation link.',
+        'success' => 'Registration successful! You will shortly receive an email to confirm your address. Please click the link in it.',
     ],
 
     // Dashboard
@@ -255,7 +255,7 @@ return [
 
     // Services Page
     'services' => [
-        'title' => 'Our Services',
+        'title' => 'Services',
         'subtitle' => 'Professional IT solutions for every need',
         'web_title' => 'Web Development',
         'web_desc' => 'Modern, responsive websites and web applications',
@@ -267,11 +267,11 @@ return [
         'request_quote' => 'Request Quote',
 
         // Page meta
-        'page_title' => 'Our Services - Dohmeyer Systems',
-        'page_description' => 'Discover our professional services: Web development, Minecraft Plugin Development, API Development and E-Commerce solutions.',
+        'page_title' => 'Services – Dohmeyer Systems',
+        'page_description' => 'Professional services: Web development, Minecraft Plugin Development, API Development and E-Commerce solutions.',
 
         // Hero section
-        'hero_badge' => 'Our Services',
+        'hero_badge' => 'Services',
         'hero_title_1' => 'Professional',
         'hero_title_2' => 'Development Services',
         'hero_subtitle_1' => 'Tailored solutions for',
@@ -298,8 +298,8 @@ return [
         'book_package' => 'Book package',
 
         // Process section
-        'process_badge' => 'Our Process',
-        'process_title_1' => 'Our',
+        'process_badge' => 'How I work',
+        'process_title_1' => 'My',
         'process_title_2' => 'Development Process',
         'process_subtitle' => 'From idea to implementation – structured, transparent and efficient',
         'process_step1_title' => 'Consultation',
@@ -324,19 +324,19 @@ return [
         'faq_q1' => 'How long does a typical project take?',
         'faq_a1' => 'Project duration varies depending on scope and complexity. Simple websites can be completed in 1-2 weeks, while more extensive applications can take 4-8 weeks.',
         'faq_q2' => 'Do you also offer maintenance and support?',
-        'faq_a2' => 'Yes, we offer comprehensive maintenance and support services. This includes regular updates, security patches, performance optimization and technical support.',
+        'faq_a2' => 'Yes, I offer maintenance and support. This includes regular updates, security patches, performance optimization and technical support.',
         'faq_q3' => 'Can you take over existing projects?',
-        'faq_a3' => 'Absolutely! We are happy to take over existing projects, conduct code reviews and can make extensions or optimizations.',
+        'faq_a3' => 'Absolutely. I am happy to take over existing projects, review the code and extend or optimise it.',
         'faq_q4' => 'Do you also work remotely?',
-        'faq_a4' => 'Yes, we work completely remotely and can support clients throughout Germany and internationally. Communication takes place via modern tools such as Slack, Zoom and GitHub.',
+        'faq_a4' => 'Yes, I work completely remotely and support clients throughout Germany and internationally. Communication takes place via modern tools such as Slack, Zoom and GitHub.',
 
         // CTA section
         'cta_badge' => 'Get started now',
         'cta_title_1' => 'Ready for your',
         'cta_title_2' => 'next project?',
-        'cta_subtitle_1' => 'Let us realize your',
+        'cta_subtitle_1' => 'Let’s realise your',
         'cta_subtitle_2' => 'digital vision',
-        'cta_subtitle_3' => 'together. Contact us for a',
+        'cta_subtitle_3' => 'together. Write to me for a',
         'cta_subtitle_4' => 'free consultation',
         'cta_start_project' => 'Request a project',
         'cta_request_consultation' => 'Request consultation',
@@ -344,7 +344,7 @@ return [
 
     // Projects Page
     'projects' => [
-        'title' => 'Our Projects',
+        'title' => 'Projects',
         'subtitle' => 'Successful projects and satisfied clients',
         'all_projects' => 'All Projects',
         'web_projects' => 'Web Projects',
@@ -352,14 +352,14 @@ return [
         'view_project' => 'View Project',
 
         // Page meta
-        'page_title' => 'Portfolio - Our Projects | Dohmeyer Systems',
-        'page_description' => 'Discover our successfully completed projects in web development, Minecraft plugin development and API development.',
+        'page_title' => 'Projects – Dohmeyer Systems',
+        'page_description' => 'Completed projects in web development, Minecraft plugin development and API development.',
 
         // Hero section
         'hero_badge' => 'Portfolio',
-        'hero_title_1' => 'Our',
+        'hero_title_1' => 'My',
         'hero_title_2' => 'Projects',
-        'hero_subtitle_1' => 'Discover a selection of our',
+        'hero_subtitle_1' => 'A selection of',
         'hero_subtitle_2' => 'successfully completed projects',
         'hero_subtitle_3' => 'From innovative web applications to',
         'hero_subtitle_4' => 'powerful Minecraft plugins',
@@ -379,9 +379,9 @@ return [
         'cta_badge' => 'Get in touch',
         'cta_title_1' => 'Ready for your',
         'cta_title_2' => 'own project?',
-        'cta_subtitle' => 'Let us bring your vision to life together. From concept to successful implementation.',
+        'cta_subtitle' => 'Let’s bring your idea to life together. From concept to launch.',
         'cta_discover_services' => 'Discover services',
-        'cta_contact_now' => 'Contact us now',
+        'cta_contact_now' => 'Write to me now',
         'cta_fast_response' => 'Fast response time',
         'cta_individual_solutions' => 'Individual solutions',
         'cta_long_term_support' => 'Long-term support',
@@ -389,16 +389,16 @@ return [
 
     // Cookie Banner
     'cookies' => [
-        'banner_title' => 'We Use Cookies',
-        'banner_text' => 'We use cookies and similar technologies to improve your experience and analyze our website. You can customize your preferences or accept all cookies.',
+        'banner_title' => 'This website uses cookies',
+        'banner_text' => 'This website uses cookies and similar technologies to improve your experience and analyse usage. You can customize your preferences or accept all cookies.',
         'accept_all' => 'Accept All',
         'settings' => 'Settings',
         'settings_title' => 'Cookie Settings',
-        'settings_intro' => 'We use cookies to enhance your experience on our website. You can adjust your preferences for different cookie categories below.',
+        'settings_intro' => 'This website uses cookies to enhance your experience. You can adjust your preferences for different cookie categories below.',
         'necessary' => 'Necessary Cookies',
         'necessary_desc' => 'These cookies are essential for the basic functionality of the website and cannot be disabled.',
         'analytics' => 'Analytics Cookies',
-        'analytics_desc' => 'These cookies help us understand how visitors interact with our website. We use Google Analytics 4 for analytics.',
+        'analytics_desc' => 'These cookies show how visitors use the website. Google Analytics 4 is used for analytics.',
         'marketing' => 'Marketing Cookies',
         'marketing_desc' => 'These cookies are used to show you relevant advertising and marketing content.',
         'always_active' => 'Always Active',
@@ -424,19 +424,19 @@ return [
         '500_page_title' => 'Server Error - Dohmeyer Systems',
         '500_page_description' => 'An internal server error has occurred.',
         '500_title' => 'Server Error',
-        '500_message' => 'An internal server error has occurred. Our team has been notified and is working on resolving the issue.',
+        '500_message' => 'An internal server error has occurred. I have been notified and am working on a fix.',
 
         // Common buttons
         'back_home' => 'Back to Home',
         'view_services' => 'View Services',
-        'contact_us' => 'Contact Us',
+        'contact_us' => 'Get in touch',
         'need_help' => 'Need Help?',
     ],
 
     // Contact
     'contact' => [
-        'title' => 'Contact Us',
-        'subtitle' => 'We look forward to your message',
+        'title' => 'Get in touch',
+        'subtitle' => 'I look forward to your message',
         'name_label' => 'Name',
         'email_label' => 'Email',
         'message_label' => 'Message',
@@ -454,12 +454,12 @@ return [
     // Jobs Page
     'jobs' => [
         'page_title' => 'Career - Open Positions - Dohmeyer Systems',
-        'page_description' => 'Discover current job openings at Dohmeyer Systems. Become part of our team!',
+        'page_description' => 'Current job openings at Dohmeyer Systems.',
 
         // Hero section
         'hero_badge' => 'Career',
-        'hero_title_1' => 'Become part of our',
-        'hero_title_2' => 'Team',
+        'hero_title_1' => 'Work with',
+        'hero_title_2' => 'me',
         'hero_subtitle_1' => 'Discover exciting career opportunities and shape the',
         'hero_subtitle_2' => 'digital future',
         'open_positions' => ':count open positions',
@@ -491,12 +491,12 @@ return [
 
         // Empty state
         'no_jobs_title' => 'No open positions currently',
-        'no_jobs_text' => 'We currently have no open positions. Check back soon or send us a speculative application!',
+        'no_jobs_text' => 'I currently have no open positions. Check back soon or send me a speculative application.',
         'send_initiative' => 'Send speculative application',
 
         // CTA section
         'cta_title' => 'No suitable position found?',
-        'cta_subtitle' => 'We are always looking for talented people. Send us your speculative application!',
+        'cta_subtitle' => 'I am always open to talented people. Send me a speculative application.',
     ],
 
     // Job Detail Page
@@ -510,26 +510,29 @@ return [
 
         'tasks_title' => 'Your responsibilities',
         'requirements_title' => 'Your profile',
-        'benefits_title' => 'We offer',
+        'benefits_title' => 'What I offer',
 
         'apply_now' => 'Apply now',
         'apply_title' => 'Interested in this position?',
-        'apply_text' => 'Send us your application with your resume and relevant documents.',
+        'apply_text' => 'Send me your application with your resume and relevant documents.',
         'apply_via_email' => 'Apply via email',
-        'contact_us' => 'Feel free to contact us with any questions:',
+        'contact_us' => 'Questions? You can reach me here:',
     ],
 
     // Order Page
     'order' => [
         'page_title' => 'Request a project – Dohmeyer Systems',
-        'page_description' => 'Describe your project – website, software, Minecraft plugin or consulting. We reply within 24 hours, free and without obligation.',
+        'page_description' => 'Describe your project – website, software, Minecraft plugin or consulting. I reply within 24 hours, free and without obligation.',
 
         'hero_title_1' => 'Request',
         'hero_title_2' => 'a project',
-        'hero_subtitle' => 'Tell us briefly what you have in mind. We reply within 24 hours with an honest assessment and a quote – free and without obligation.',
+        'hero_subtitle' => 'Tell me briefly what you have in mind. I reply within 24 hours with an honest assessment; the written quote follows within 3 working days – free and without obligation.',
 
         'service_title' => 'What is it about?',
-        'service_subtitle' => 'Pick the service that fits best. Not sure? Choose “Technical consulting”.',
+        'service_subtitle' => 'Pick the service that fits best. If none fits, choose “Something else”.',
+        'service_other' => 'Something else / Not sure',
+        'service_other_hint' => 'Describe your project below and I will suggest the right service.',
+        'service_other_price' => 'Price on request',
         'service_selected' => 'Selected service',
         'service_change' => 'Choose a different service',
         'price_from' => 'from',
@@ -542,7 +545,7 @@ return [
         'project_description_placeholder' => '',
         'project_budget' => 'Budget range (optional)',
         'budget_unknown' => 'Not sure yet',
-        'budget_info' => 'Helps us suggest the right scope. The price is fixed in the quote.',
+        'budget_info' => 'Helps me suggest the right scope. The price is fixed in the quote.',
 
         'contact_title' => 'Your contact details',
         'billing_title' => 'Billing address (optional)',
@@ -575,9 +578,11 @@ return [
         'error_invalid_email' => 'Please enter a valid email address, e.g. name@company.com.',
         'error_captcha' => 'Please confirm below that you are not a robot.',
         'error_captcha_load' => 'The security check could not be loaded. Please reload the page or briefly disable your ad blocker.',
-        'error_create_quote' => 'Your request could not be saved. Please try again or send us an email.',
-        'success_title' => 'Thank you, we received your request.',
-        'success_quote' => 'We will reply by email within 24 hours. You will also find the quote in your account under “Orders”, where you can accept or decline it.',
+        'error_create_quote' => 'Your request could not be saved. Please try again or send me an email.',
+        'success_title' => 'Thank you, your request has arrived.',
+        'success_quote' => 'I will reply by email within 24 hours; the quote follows within 3 working days. You will also find it in your account under “Requests & orders”, where you can accept or decline it.',
+        'success_quote_guest' => 'I will reply by email within 24 hours; the quote follows within 3 working days. You can accept it in the customer area: create an account with the same email address and your request will appear there after you sign in.',
+        'success_register' => 'Create account',
         'success_dashboard' => 'Go to your account',
         'success_home' => 'Back to home',
     ],
@@ -614,7 +619,7 @@ return [
 
         // Error messages
         'error_lexware_not_configured' => 'The accounting system is not configured.',
-        'error_account_not_linked' => 'There are no invoices for your account in our accounting system yet.',
+        'error_account_not_linked' => 'There are no invoices for your account in my accounting system yet.',
         'error_invoice_not_found' => 'Invoice not found.',
         'error_no_access' => 'You do not have access to this invoice.',
         'error_already_paid' => 'This invoice has already been paid.',
@@ -788,7 +793,7 @@ return [
 
         // Navigation
         'nav_overview' => 'Overview',
-        'nav_orders' => 'Orders',
+        'nav_orders' => 'Requests & orders',
         'nav_invoices' => 'Invoices',
         'nav_profile' => 'Profile',
         'nav_security' => 'Security',
@@ -885,10 +890,10 @@ return [
 
     // Orders Page
     'orders' => [
-        'error_address_missing' => 'We need your address for the invoice. Please add it in your profile under “Billing address” and then accept the quote.',
-        'page_title' => 'My Orders',
-        'page_description' => 'Overview of all your orders and their status.',
-        'title' => 'My Orders',
+        'error_address_missing' => 'I need your address for the invoice. Please add it in your profile under “Billing address” and then accept the quote.',
+        'page_title' => 'Requests & orders',
+        'page_description' => 'Your requests, quotes and orders with status and next steps.',
+        'title' => 'Requests & orders',
         'subtitle' => 'Overview of all your orders and their status',
         'back_to_dashboard' => 'Back to Dashboard',
 
@@ -975,14 +980,14 @@ return [
         'your_data' => 'Your Data',
         'quote_pdf_available' => 'Quote available as PDF',
         'view_pdf' => 'View PDF',
-        'quote_notice' => 'By accepting this quote, you commission us to carry out the project. You will then receive an invoice for payment.',
+        'quote_notice' => 'By accepting this quote, you commission me to carry out the project. You will then receive an invoice for payment.',
         'decide_later' => 'Decide Later',
         'reject_quote' => 'Reject Quote',
         'accept_quote' => 'Accept Quote',
 
         // Confirmation
         'confirm_accept_title' => 'Accept Quote?',
-        'confirm_accept_msg' => 'By accepting, you commission us to carry out the project.',
+        'confirm_accept_msg' => 'By accepting, you commission me to carry out the project.',
         'confirm_reject_title' => 'Reject Quote?',
         'confirm_reject_msg' => 'Do you really want to reject this quote?',
         'invoice_notice' => 'You will receive an invoice for payment via email.',
@@ -994,7 +999,7 @@ return [
         // Messages
         'quote_accepted' => 'Quote accepted! Invoice :number has been created. Please go to "Invoices" to complete payment.',
         'quote_accepted_mailed' => 'Quote accepted! Invoice :number has been created and sent to your email address. You can pay it here or under "Invoices".',
-        'quote_accepted_review' => 'Quote accepted! We are reviewing the invoice and will email it to you shortly.',
+        'quote_accepted_review' => 'Quote accepted! I am reviewing the invoice and will email it to you shortly.',
         'quote_rejected' => 'Quote has been rejected.',
         'error_generic' => 'Error:',
         'error_invalid_order' => 'Invalid order or wrong status.',

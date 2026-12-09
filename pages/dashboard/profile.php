@@ -10,6 +10,8 @@ $pageDescription = t('profile.page_description');
 $user = getCurrentUser();
 $success = '';
 $error = '';
+// Vom Angebot oder einer Buchung hierher geschickt: nach dem Speichern der Anschrift dorthin zurück
+$returnTo = profileReturnPath($_POST['return'] ?? $_GET['return'] ?? null);
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -66,6 +68,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $success = t('profile.address_updated');
+            if ($returnTo && $street !== '' && $zip !== '' && $city !== '') {
+                header('Location: ' . $returnTo);
+                exit;
+            }
+            if ($returnTo) {
+                $success = '';
+                $error = 'Bitte geben Sie Straße, PLZ und Ort vollständig an.';
+            }
         } catch (Exception $e) {
             $error = t('profile.address_error') . ' ' . $e->getMessage();
         }
@@ -209,29 +219,34 @@ ob_start();
             </div>
 
             <!-- Billing Address -->
-            <div class="bg-white shadow rounded-lg p-6">
+            <div class="bg-white shadow rounded-lg p-6" id="rechnungsanschrift">
                 <h2 class="text-xl font-semibold text-gray-900 mb-6"><?php echo t('profile.billing_address'); ?></h2>
+                <?php if ($returnTo): ?>
+                    <div class="ds-alert ds-alert--info mb-5"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
+                        <span><?php echo strpos($returnTo, '/service-abo') === 0 ? 'Nach dem Speichern geht es zurück zu Ihrer Buchung.' : 'Nach dem Speichern geht es zurück zu Ihrem Angebot.'; ?></span></div>
+                <?php endif; ?>
 
                 <form method="POST">
                     <input type="hidden" name="action" value="update_address">
+                    <?php if ($returnTo): ?><input type="hidden" name="return" value="<?php echo htmlspecialchars($returnTo); ?>"><?php endif; ?>
 
                     <div class="space-y-4">
                         <div>
                             <label for="street" class="block text-sm font-medium text-gray-700"><?php echo t('profile.street'); ?></label>
-                            <input type="text" id="street" name="street" value="<?php echo htmlspecialchars($billingAddress['street'] ?? ''); ?>"
+                            <input type="text" id="street" name="street" value="<?php echo htmlspecialchars($billingAddress['street'] ?? ''); ?>" <?php echo $returnTo ? 'required' : ''; ?>
                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
                         </div>
 
                         <div class="grid grid-cols-2 gap-4">
                             <div>
                                 <label for="zip" class="block text-sm font-medium text-gray-700"><?php echo t('profile.zip'); ?></label>
-                                <input type="text" id="zip" name="zip" value="<?php echo htmlspecialchars($billingAddress['zip'] ?? ''); ?>"
+                                <input type="text" id="zip" name="zip" value="<?php echo htmlspecialchars($billingAddress['zip'] ?? ''); ?>" <?php echo $returnTo ? 'required' : ''; ?>
                                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
                             </div>
 
                             <div>
                                 <label for="city" class="block text-sm font-medium text-gray-700"><?php echo t('profile.city'); ?></label>
-                                <input type="text" id="city" name="city" value="<?php echo htmlspecialchars($billingAddress['city'] ?? ''); ?>"
+                                <input type="text" id="city" name="city" value="<?php echo htmlspecialchars($billingAddress['city'] ?? ''); ?>" <?php echo $returnTo ? 'required' : ''; ?>
                                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
                             </div>
                         </div>
@@ -249,7 +264,7 @@ ob_start();
 
                     <div class="mt-6">
                         <button type="submit" class="w-full bg-primary-600 text-white py-2 px-4 rounded-md hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500">
-                            <?php echo t('profile.update_address'); ?>
+                            <?php echo $returnTo ? (strpos($returnTo, '/service-abo') === 0 ? 'Speichern und zurück zur Buchung' : 'Speichern und zurück zum Angebot') : t('profile.update_address'); ?>
                         </button>
                     </div>
                 </form>
