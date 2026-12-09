@@ -7,6 +7,9 @@ require_once __DIR__ . '/../includes/functions.php';
 $message = '';
 $error = '';
 $success = false;
+$resent = false;
+// Ziel nach der Anmeldung aus der Registrierung (z. B. das Paket), nur Pfade dieser Website
+$weiter = loginRedirectPath($_GET['weiter'] ?? null);
 
 if (isset($_GET['token'])) {
     $token = $_GET['token'];
@@ -33,7 +36,7 @@ if (isset($_GET['token'])) {
             $db->execute("DELETE FROM email_verification WHERE token = ?", [$token]);
             
             $success = true;
-            $message = 'Ihre E-Mail-Adresse wurde erfolgreich bestätigt! Sie können sich jetzt anmelden.';
+            $message = 'Ihre E-Mail-Adresse ist bestätigt. Sie können sich jetzt anmelden.';
             
             // Send welcome email
             try {
@@ -47,11 +50,29 @@ if (isset($_GET['token'])) {
             
         } else {
             // Check if token exists but expired
-            $expiredToken = $db->fetch("SELECT user_id FROM email_verification WHERE token = ?", [$token]);
+            $expiredToken = $db->fetch(
+                "SELECT ev.user_id, u.email, u.first_name, u.last_name FROM email_verification ev
+                 JOIN users u ON ev.user_id = u.id WHERE ev.token = ?",
+                [$token]
+            );
             if ($expiredToken) {
-                $error = 'Der Bestätigungslink ist abgelaufen. Bitte registrieren Sie sich erneut.';
+                // Neu registrieren ginge nicht (Adresse vergeben): neuen Link schicken
+                $newToken = generateToken(32);
+                $db->execute("DELETE FROM email_verification WHERE user_id = ?", [$expiredToken['user_id']]);
+                $db->execute("INSERT INTO email_verification (user_id, token, expires_at) VALUES (?, ?, ?)",
+                    [$expiredToken['user_id'], $newToken, date('Y-m-d H:i:s', strtotime('+24 hours'))]);
+                try {
+                    require_once __DIR__ . '/../includes/EmailService.php';
+                    (new EmailService($db->getPDO()))->sendVerificationEmail($expiredToken['user_id'], $expiredToken['email'],
+                        trim($expiredToken['first_name'] . ' ' . $expiredToken['last_name']), $newToken, $weiter);
+                    $error = 'Der Bestätigungslink war abgelaufen. Ich habe Ihnen gerade einen neuen an ' . $expiredToken['email'] . ' geschickt; er gilt 24 Stunden.';
+                } catch (Exception $e) {
+                    error_log('Neuer Bestätigungslink fehlgeschlagen: ' . $e->getMessage());
+                    $error = 'Der Bestätigungslink war abgelaufen, und der neue konnte nicht verschickt werden. Bitte schreiben Sie mir an ' . SITE_EMAIL . '.';
+                }
+                $resent = true;
             } else {
-                $error = 'Ungültiger Bestätigungslink. Bitte überprüfen Sie den Link oder registrieren Sie sich erneut.';
+                $error = 'Dieser Bestätigungslink ist ungültig oder wurde schon benutzt. Haben Sie Ihre Adresse schon bestätigt, melden Sie sich einfach an.';
             }
         }
         
@@ -63,93 +84,35 @@ if (isset($_GET['token'])) {
     $error = 'Kein Bestätigungstoken gefunden.';
 }
 
-$pageTitle = 'E-Mail-Bestätigung - Dohmeyer Systems';
+$pageTitle = 'E-Mail-Bestätigung';
 $pageDescription = 'Bestätigen Sie Ihre E-Mail-Adresse um Ihr Konto zu aktivieren.';
 
 ob_start();
 ?>
 
 <?php echo ds_auth_open('Kundenkonto', 'Fast geschafft.'); ?>
-    <div class="ds-card max-w-md w-full space-y-7 p-7 md:p-9">
-        <div>
-            <div class="text-center">
-                <?php if ($success): ?>
-                    <div class="mx-auto h-16 w-16 text-green-600 mb-4">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                    </div>
-                    <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                        E-Mail bestätigt!
-                    </h2>
-                <?php else: ?>
-                    <div class="mx-auto h-16 w-16 text-red-600 mb-4">
-                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                        </svg>
-                    </div>
-                    <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                        Bestätigung fehlgeschlagen
-                    </h2>
-                <?php endif; ?>
-            </div>
+    <div class="ds-card max-w-md w-full p-7 md:p-9">
+    <?php if ($success): ?>
+        <h2 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)">E-Mail-Adresse bestätigt</h2>
+        <div class="ds-alert ds-alert--success mt-5" role="status">
+            <i class="fas fa-circle-check mt-1" aria-hidden="true"></i>
+            <span><?= htmlspecialchars($message) ?></span>
         </div>
-        
-        <div class="mt-8 space-y-6">
-            <?php if ($success): ?>
-                <div class="rounded-md bg-green-50 p-4">
-                    <div class="flex">
-                        <div class="flex-shrink-0">
-                            <svg class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-                            </svg>
-                        </div>
-                        <div class="ml-3">
-                            <h3 class="text-sm font-medium text-green-800">
-                                <?= htmlspecialchars($message) ?>
-                            </h3>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="text-center">
-                    <a href="/login" class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
-                        <span class="absolute left-0 inset-y-0 flex items-center pl-3">
-                            <svg class="h-5 w-5 text-primary-500 group-hover:text-primary-400" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 616 0z" clip-rule="evenodd" />
-                            </svg>
-                        </span>
-                        Jetzt anmelden
-                    </a>
-                </div>
-                
-            <?php else: ?>
-                <div class="rounded-md bg-red-50 p-4">
-                    <div class="flex">
-                        <div class="flex-shrink-0">
-                            <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
-                            </svg>
-                        </div>
-                        <div class="ml-3">
-                            <h3 class="text-sm font-medium text-red-800">
-                                <?= htmlspecialchars($error) ?>
-                            </h3>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="text-center space-y-4">
-                    <a href="/register" class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
-                        Erneut registrieren
-                    </a>
-                    
-                    <a href="/" class="group relative w-full flex justify-center py-2 px-4 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
-                        Zur Startseite
-                    </a>
-                </div>
-            <?php endif; ?>
+        <?php if ($weiter && ($purpose = loginPurpose($weiter))): ?>
+            <p class="mt-4 text-[15px]" style="color:var(--ds-muted)">Nach der Anmeldung geht es direkt weiter, <?= htmlspecialchars($purpose) ?>.</p>
+        <?php endif; ?>
+        <a href="/login<?= $weiter ? '?redirect=' . urlencode($weiter) : '' ?>" class="ds-btn ds-btn--navy w-full justify-center mt-6">Jetzt anmelden</a>
+    <?php else: ?>
+        <h2 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)"><?= $resent ? 'Neuer Link unterwegs' : 'Bestätigung fehlgeschlagen' ?></h2>
+        <div class="ds-alert <?= $resent ? 'ds-alert--info' : 'ds-alert--error' ?> mt-5" role="alert">
+            <i class="fas <?= $resent ? 'fa-envelope' : 'fa-circle-exclamation' ?> mt-1" aria-hidden="true"></i>
+            <span><?= htmlspecialchars($error) ?></span>
         </div>
+        <div class="grid sm:grid-cols-2 gap-3 mt-6">
+            <a href="/" class="ds-btn ds-btn--light justify-center">Zur Startseite</a>
+            <a href="/login<?= $weiter ? '?redirect=' . urlencode($weiter) : '' ?>" class="ds-btn ds-btn--navy justify-center">Zur Anmeldung</a>
+        </div>
+    <?php endif; ?>
     </div>
 <?php echo ds_auth_close(); ?>
 

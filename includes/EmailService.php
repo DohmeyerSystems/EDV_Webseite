@@ -21,9 +21,9 @@ class EmailService {
     /**
      * Send email verification email
      */
-    public function sendVerificationEmail($userId, $userEmail, $userName, $verificationToken) {
+    public function sendVerificationEmail($userId, $userEmail, $userName, $verificationToken, ?string $redirect = null) {
         $subject = 'E-Mail-Adresse bestätigen - Dohmeyer-Systems';
-        $message = $this->getVerificationEmailTemplate($userName, $verificationToken);
+        $message = $this->getVerificationEmailTemplate($userName, $verificationToken, $redirect);
         
         return $this->sendEmail($userId, $userEmail, $subject, $message, 'verification');
     }
@@ -699,8 +699,10 @@ class EmailService {
     /**
      * Email verification template
      */
-    private function getVerificationEmailTemplate($userName, $verificationToken) {
-        $verificationUrl = "https://" . $_SERVER['HTTP_HOST'] . "/verify-email?token=" . $verificationToken;
+    private function getVerificationEmailTemplate($userName, $verificationToken, ?string $redirect = null) {
+        // Ziel nach der Anmeldung (z. B. das Paket, das gebucht werden sollte) reist im Link mit
+        $verificationUrl = "https://" . $_SERVER['HTTP_HOST'] . "/verify-email?token=" . $verificationToken
+            . ($redirect ? '&weiter=' . rawurlencode($redirect) : '');
         
         return "
         <!DOCTYPE html>

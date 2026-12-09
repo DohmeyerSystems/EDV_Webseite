@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$serviceOther && !in_array($serviceId, $serviceIds, true)) {
         $fieldErrors['service-' . ($serviceIds[0] ?? 0)] = t('order.error_service');
     }
-    foreach (['projectTitle' => $projectTitle, 'firstName' => $customerInfo['firstName'], 'lastName' => $customerInfo['lastName'],
+    foreach (['projectTitle' => $projectTitle, 'projectDescription' => $projectDescription, 'firstName' => $customerInfo['firstName'], 'lastName' => $customerInfo['lastName'],
               'email' => $customerInfo['email']] as $field => $value) {
         if (trim($value) === '') {
             $fieldErrors[$field] = t('order.error_required');
@@ -156,7 +156,7 @@ ob_start();
                     <p class="font-semibold"><?php echo t('order.error_summary'); ?></p>
                     <ul class="mt-1 list-disc pl-5">
                         <?php foreach ($fieldErrors as $id => $msg):
-                            $label = ['projectTitle' => t('order.project_name'), 'firstName' => t('order.first_name'), 'lastName' => t('order.last_name'),
+                            $label = ['projectTitle' => t('order.project_name'), 'projectDescription' => t('order.project_description'), 'firstName' => t('order.first_name'), 'lastName' => t('order.last_name'),
                                       'email' => t('order.email')][$id] ?? t('order.service_title'); ?>
                             <li><a href="#<?php echo $id; ?>" class="underline underline-offset-2"><?php echo htmlspecialchars($label); ?></a>: <?php echo htmlspecialchars($msg); ?></li>
                         <?php endforeach; ?>
@@ -202,6 +202,7 @@ ob_start();
                                     <label class="ds-choice" for="<?php echo $sid; ?>">
                                         <input type="radio" id="<?php echo $sid; ?>" name="serviceId" value="<?php echo (int) $service['id']; ?>" required
                                                data-name="<?php echo htmlspecialchars($service['name']); ?>"
+                                               data-category="<?php echo htmlspecialchars($category); ?>"
                                                data-price="<?php echo htmlspecialchars(trim($p['prefix'] . ' ' . $p['amount'] . ' ' . $p['suffix'])); ?>"
                                                <?php echo $selectedId === (int) $service['id'] ? 'checked' : ''; ?><?php echo $invalid($sid); ?>>
                                         <span class="min-w-0">
@@ -226,6 +227,7 @@ ob_start();
                     <?php echo $fieldError('service-' . ($serviceIds[0] ?? 0)); ?>
                 </div>
             </details>
+            <p class="ds-hint mt-3"><?php echo sprintf(t('order.price_note'), htmlspecialchars(priceTaxNote(true))); ?></p>
         </section>
 
         <!-- Vorhaben -->
@@ -239,9 +241,21 @@ ob_start();
                 <?php echo $fieldError('projectTitle'); ?>
             </div>
             <div>
-                <label for="projectDescription" class="ds-label"><?php echo t('order.project_description'); ?></label>
-                <p id="projectDescription-hint" class="ds-hint"><?php echo t('order.project_description_hint'); ?></p>
-                <textarea id="projectDescription" name="projectDescription" rows="6" aria-describedby="projectDescription-hint"><?php echo $val('projectDescription'); ?></textarea>
+                <?php
+                $selectedCategory = $selectedServiceRow['category'] ?? '';
+                $descHints = [
+                    ''                     => t('order.project_description_hint'),
+                    'Web Development'      => t('order.description_hint_web'),
+                    'Minecraft Plugin'     => t('order.description_hint_minecraft'),
+                    'Consulting & Support' => t('order.description_hint_consulting'),
+                ];
+                ?>
+                <label for="projectDescription" class="ds-label"><?php echo t('order.project_description'); ?> <span aria-hidden="true">*</span></label>
+                <p id="projectDescription-hint" class="ds-hint" data-hints="<?php echo htmlspecialchars(json_encode($descHints, JSON_UNESCAPED_UNICODE)); ?>"><?php echo htmlspecialchars($descHints[$selectedCategory] ?? $descHints['']); ?></p>
+                <textarea id="projectDescription" name="projectDescription" rows="6" required
+                          aria-describedby="projectDescription-hint<?php echo isset($fieldErrors['projectDescription']) ? ' projectDescription-error' : ''; ?>"
+                          <?php echo isset($fieldErrors['projectDescription']) ? 'aria-invalid="true"' : ''; ?>><?php echo $val('projectDescription'); ?></textarea>
+                <?php echo $fieldError('projectDescription'); ?>
             </div>
             <div>
                 <label for="budget" class="ds-label"><?php echo t('order.project_budget'); ?></label>
@@ -347,9 +361,24 @@ ob_start();
 </div>
 
 <script>
-// Gewählte Leistung in der Zusammenfassung zeigen und die Liste schließen
+// Gewählte Leistung in der Zusammenfassung zeigen, die Fragen zur Beschreibung anpassen
+// und nach einem Klick die Liste schließen und zum Titel springen. Mit den Pfeiltasten
+// bleibt die Liste offen, sonst wäre der Fokus beim Durchblättern weg.
+var pickedByPointer = false;
+document.querySelectorAll('.ds-picker').forEach(function (picker) {
+    picker.addEventListener('pointerdown', function () { pickedByPointer = true; });
+    picker.addEventListener('keydown', function () { pickedByPointer = false; });
+});
+var descHint = document.getElementById('projectDescription-hint');
+var descHints = descHint ? JSON.parse(descHint.dataset.hints) : {};
 document.querySelectorAll('.ds-picker input[name="serviceId"]').forEach(function (radio) {
     radio.addEventListener('change', function () {
+        if (descHint) descHint.textContent = descHints[radio.dataset.category || ''] || descHints[''];
+        if (pickedByPointer) {
+            radio.closest('.ds-picker').open = false;
+            document.getElementById('projectTitle').focus({ preventScroll: true });
+            document.getElementById('order-project-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
         var picker = radio.closest('.ds-picker');
         var summary = picker.querySelector('.ds-picker__summary');
         summary.innerHTML = '<span class="min-w-0"><span class="block text-xs" style="color:var(--ds-muted)"></span>'

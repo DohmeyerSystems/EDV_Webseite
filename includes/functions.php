@@ -181,7 +181,7 @@ function completeTwoFactorLogin($twoFactorCode) {
     return 'invalid_2fa';
 }
 
-function register($firstName, $lastName, $email, $password, $addressData = []) {
+function register($firstName, $lastName, $email, $password, $addressData = [], ?string $redirect = null) {
     $db = getDB();
 
     $db->beginTransaction();
@@ -227,7 +227,7 @@ function register($firstName, $lastName, $email, $password, $addressData = []) {
             require_once 'includes/EmailService.php';
             $emailService = new EmailService($db->getPDO());
             $userName = trim($firstName . ' ' . $lastName);
-            $emailService->sendVerificationEmail($userId, $email, $userName, $verificationToken);
+            $emailService->sendVerificationEmail($userId, $email, $userName, $verificationToken, loginRedirectPath($redirect));
         } catch (Exception $e) {
             error_log("Verification email failed for " . $email . ": " . $e->getMessage());
         }
@@ -798,22 +798,46 @@ function loginRedirectPath($path): ?string
 }
 
 /**
- * Ein Satz über dem Login-Formular, warum die Anmeldung gerade nötig ist.
+ * Wozu die Anmeldung gerade nötig ist, als Nebensatz („um … zu buchen“), oder null ohne bekanntes Ziel.
+ * Beim Monatspaket mit Name und Preis, damit niemand sich merken muss, was er buchen wollte.
  */
-function loginContextText(?string $path): ?string
+function loginPurpose(?string $path): ?string
 {
     if ($path === null) return null;
-    $map = [
-        '~^/service-abo~'                               => 'Melden Sie sich an, um das Monatspaket zu buchen.',
-        '~^/(accept-quote|dashboard/orders)~'           => 'Melden Sie sich an, um Ihr Angebot anzusehen und anzunehmen.',
-        '~^/(checkout|payment/invoice|dashboard/invoices)~' => 'Melden Sie sich an, um Ihre Rechnung zu bezahlen.',
-        '~^/(domains|domain-checkout)~'                 => 'Melden Sie sich an, um die Domain zu bestellen.',
-        '~^/dashboard/(webspaces|discord-bots)/order~'  => 'Melden Sie sich an, um die Bestellung fortzusetzen.',
-    ];
-    foreach ($map as $re => $text) {
-        if (preg_match($re, $path)) return $text;
+    if (preg_match('~^/service-abo\?service=(\d+)~', $path, $m)) {
+        require_once __DIR__ . '/service-catalog.php';
+        $service = getService((int) $m[1]);
+        if ($service && serviceIsMonthly($service)) {
+            $p = servicePriceParts($service);
+            return sprintf('um „%s“ für %s %s zu buchen', $service['name'], $p['amount'], $p['suffix']);
+        }
+        return 'um das Monatspaket zu buchen';
     }
-    return 'Nach der Anmeldung geht es dort weiter, wo Sie waren.';
+    $map = [
+        '~^/(accept-quote|dashboard/orders)~'              => 'um Ihr Angebot anzusehen und anzunehmen',
+        '~^/(checkout|payment/invoice|dashboard/invoices)~' => 'um Ihre Rechnung zu bezahlen',
+        '~^/(domains|domain-checkout)~'                    => 'um die Domain zu bestellen',
+        '~^/dashboard/(webspaces|discord-bots)/order~'     => 'um die Bestellung fortzusetzen',
+    ];
+    foreach ($map as $re => $purpose) {
+        if (preg_match($re, $path)) return $purpose;
+    }
+    return null;
+}
+
+/**
+ * Ein Satz über dem Login- oder Registrierungsformular, warum es gerade nötig ist und wohin es danach geht.
+ */
+function loginContextText(?string $path, string $mode = 'login'): ?string
+{
+    if ($path === null) return null;
+    $purpose = loginPurpose($path);
+    if ($mode === 'register') {
+        return ($purpose ? 'Legen Sie ein Kundenkonto an, ' . $purpose . '. ' : '')
+            . 'Nach der Bestätigung Ihrer E-Mail-Adresse geht es ' . ($purpose ? 'direkt dort' : 'dort') . ' weiter'
+            . ($purpose ? '.' : ', wo Sie waren.');
+    }
+    return $purpose ? 'Melden Sie sich an, ' . $purpose . '.' : 'Nach der Anmeldung geht es dort weiter, wo Sie waren.';
 }
 
 /**

@@ -21,6 +21,7 @@ if (!isLoggedIn()) {
 $db      = getDB();
 $userId  = $_SESSION['user_id'];
 $error   = '';
+$fieldErrors = [];   // Häkchen, die fehlen: eigener Feldfehler statt Browser-Blase
 $billing = $db->fetch("SELECT * FROM user_billing_addresses WHERE user_id = ?", [$userId]);
 // Ohne Anschrift kann Haben die Rechnung nicht festschreiben
 $hasAddress = $billing && trim((string) $billing['street']) !== '' && trim((string) $billing['zip']) !== '' && trim((string) $billing['city']) !== '';
@@ -32,7 +33,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$running) {
     if (!$hasAddress) {
         $error = 'Bitte hinterlegen Sie zuerst Ihre Rechnungsanschrift im Profil.';
     } elseif (empty($_POST['accept_terms']) || empty($_POST['accept_start'])) {
-        $error = 'Bitte bestätigen Sie AGB und Datenschutz sowie den Beginn vor Ablauf der Widerrufsfrist.';
+        if (empty($_POST['accept_terms'])) $fieldErrors['accept_terms'] = 'Bitte stimmen Sie den AGB zu.';
+        if (empty($_POST['accept_start'])) $fieldErrors['accept_start'] = 'Ohne diese Bestätigung kann ich erst nach 14 Tagen anfangen. Bitte bestätigen Sie den früheren Beginn.';
     } elseif (mb_strlen($note) > 1000) {
         $error = 'Der Hinweis ist zu lang (höchstens 1.000 Zeichen).';
     } elseif (!stripeConfigured()) {
@@ -106,32 +108,60 @@ ob_start();
                             <span>Für die Rechnung brauche ich Ihre Anschrift. <a href="/dashboard/profile?return=<?= rawurlencode($target) ?>#rechnungsanschrift" class="font-semibold underline">Anschrift ergänzen</a>, danach kommen Sie hierher zurück.</span>
                         </div>
                     <?php endif; ?>
-                    <form method="POST" class="ds-form flex flex-col gap-4">
+                    <form method="POST" class="ds-form flex flex-col gap-4" novalidate data-consent-form>
                         <div>
-                            <label for="note" class="block text-sm font-semibold mb-1.5">Hinweis für mich <span class="font-normal" style="color:var(--ds-muted)">(optional)</span></label>
+                            <label for="note" class="block text-sm font-semibold mb-1.5">Was soll ich vor dem Start wissen? <span class="font-normal" style="color:var(--ds-muted)">(optional)</span></label>
                             <textarea id="note" name="note" rows="4" maxlength="1000"
                                       placeholder="z. B. Adresse der Website oder des Servers, Ansprechpartner, besondere Wünsche"><?= htmlspecialchars($_POST['note'] ?? '') ?></textarea>
                         </div>
-                        <label class="flex gap-2.5 items-start text-sm">
-                            <input type="checkbox" name="accept_terms" value="1" required class="mt-1" <?= !empty($_POST['accept_terms']) ? 'checked' : '' ?>>
-                            <span>Ich akzeptiere die <a href="/agb" target="_blank" class="underline">AGB</a> und habe die <a href="/datenschutz" target="_blank" class="underline">Datenschutzerklärung</a> gelesen.</span>
-                        </label>
-                        <label class="flex gap-2.5 items-start text-sm">
-                            <input type="checkbox" name="accept_start" value="1" required class="mt-1" <?= !empty($_POST['accept_start']) ? 'checked' : '' ?>>
-                            <span>Ich verlange ausdrücklich, dass Dohmeyer Systems vor Ende der <a href="/widerruf" target="_blank" class="underline">Widerrufsfrist</a> mit der Leistung beginnt.
-                                Mir ist bekannt, dass ich bei einem Widerruf für die bis dahin erbrachten Leistungen anteilig Wertersatz leiste.</span>
-                        </label>
+                        <?php foreach ([
+                            'accept_terms' => 'Ich akzeptiere die <a href="/agb" target="_blank" class="underline">AGB</a> und habe die <a href="/datenschutz" target="_blank" class="underline">Datenschutzerklärung</a> gelesen.',
+                            'accept_start' => 'Ich verlange ausdrücklich, dass Dohmeyer Systems vor Ende der <a href="/widerruf" target="_blank" class="underline">Widerrufsfrist</a> mit der Leistung beginnt.
+                                Mir ist bekannt, dass ich bei einem Widerruf für die bis dahin erbrachten Leistungen anteilig Wertersatz leiste.',
+                        ] as $name => $text): $err = $fieldErrors[$name] ?? ''; ?>
+                            <div>
+                                <label class="flex gap-2.5 items-start text-sm">
+                                    <input type="checkbox" name="<?= $name ?>" value="1" required class="mt-1" aria-describedby="<?= $name ?>-error"
+                                           <?= $err ? 'aria-invalid="true"' : '' ?> <?= !empty($_POST[$name]) ? 'checked' : '' ?>>
+                                    <span><?= $text ?></span>
+                                </label>
+                                <p id="<?= $name ?>-error" class="ds-field-error ml-[30px]" <?= $err ? '' : 'hidden' ?>><i class="fas fa-circle-exclamation text-xs" aria-hidden="true"></i><span><?= htmlspecialchars($err ?: ($name === 'accept_terms' ? 'Bitte stimmen Sie den AGB zu.' : 'Ohne diese Bestätigung kann ich erst nach 14 Tagen anfangen. Bitte bestätigen Sie den früheren Beginn.')) ?></span></p>
+                            </div>
+                        <?php endforeach; ?>
                         <button type="submit" class="ds-btn ds-btn--gold justify-center" <?= $hasAddress ? '' : 'disabled' ?>>
                             Zahlungspflichtig buchen – weiter zu Stripe <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
                         </button>
-                        <p class="text-xs" style="color:var(--ds-muted)">Bezahlung über Stripe (Karte, SEPA-Lastschrift u. a.). Die erste Abbuchung erfolgt sofort, danach monatlich.
-                            Kündigen können Sie jederzeit zum Ende des laufenden Monats im Kundenbereich.</p>
+                        <div class="text-sm leading-relaxed flex flex-col gap-1" style="color:var(--ds-muted)">
+                            <p><strong style="color:var(--ds-ink)">Erste Abbuchung heute: <?= $price['amount'] ?></strong>, danach jeden Monat im Voraus.</p>
+                            <p>Kündbar jederzeit zum Ende des laufenden Monats, im Kundenbereich. Bezahlung über Stripe (Karte, SEPA-Lastschrift u. a.).</p>
+                        </div>
                     </form>
                 <?php endif; ?>
             </div>
         </div>
     </div>
 </section>
+
+<script>
+// Fehlende Häkchen: Fehler unter dem Häkchen zeigen und dorthin springen, statt der Browser-Blase
+document.querySelectorAll('[data-consent-form]').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+        var first = null;
+        form.querySelectorAll('input[type="checkbox"][required]').forEach(function (box) {
+            var msg = document.getElementById(box.getAttribute('aria-describedby'));
+            var missing = !box.checked;
+            msg.hidden = !missing;
+            if (missing) { box.setAttribute('aria-invalid', 'true'); first = first || box; } else { box.removeAttribute('aria-invalid'); }
+        });
+        if (first) { e.preventDefault(); first.focus(); }
+    });
+    form.querySelectorAll('input[type="checkbox"][required]').forEach(function (box) {
+        box.addEventListener('change', function () {
+            if (box.checked) { document.getElementById(box.getAttribute('aria-describedby')).hidden = true; box.removeAttribute('aria-invalid'); }
+        });
+    });
+});
+</script>
 
 <?php
 $content = ob_get_clean();

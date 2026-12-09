@@ -79,7 +79,7 @@ $extraHead = defined('TURNSTILE_SITE_KEY') && !empty(TURNSTILE_SITE_KEY)
 ob_start();
 ?>
 
-<?php echo ds_auth_open('Kundenkonto', 'Willkommen zurück.'); ?>
+<?php echo ds_auth_open('Kundenkonto', $redirect ? 'Anmelden oder Konto anlegen.' : 'Willkommen zurück.'); ?>
     <div class="ds-card max-w-md w-full p-7 md:p-9">
         <h2 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)"><?php echo t('login.title'); ?></h2>
         <?php if ($context = loginContextText($redirect)): ?>
@@ -170,7 +170,7 @@ ob_start();
         <?php if (!$require2FA): ?>
             <div class="mt-7 pt-6 border-t" style="border-color:var(--ds-border)">
                 <p class="text-[15px] mb-3" style="color:var(--ds-muted)"><?php echo t('login.no_account'); ?></p>
-                <a href="/register" class="ds-btn ds-btn--light w-full justify-center"><?php echo t('login.register_link'); ?></a>
+                <a href="/register<?php echo $redirect ? '?redirect=' . urlencode($redirect) : ''; ?>" class="ds-btn ds-btn--light w-full justify-center"><?php echo t('login.register_link'); ?></a>
             </div>
         <?php endif; ?>
     </div>
