@@ -47,7 +47,7 @@ function showPaymentError($title, $message, $details = null) {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Zahlungsfehler - Dohmeyer Systems</title>
-        <script src="https://cdn.tailwindcss.com"></script>
+        <link rel="stylesheet" href="/assets/css/tailwind.css">
     </head>
     <body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
         <div class="bg-white rounded-lg shadow-lg max-w-md w-full p-6">

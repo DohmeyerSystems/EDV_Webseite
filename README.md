@@ -38,6 +38,18 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 - PHP-Erweiterungen: `pdo_mysql`, `curl`, `openssl`, `mbstring`
 - Mitgeliefert: PHPMailer (`includes/PHPMailer/`)
 - Frontend: serverseitig gerenderte Templates (`templates/`), eigenes CSS/JS in `assets/`
+- **Tailwind CSS** vorab gebaut nach `assets/css/tailwind.css` (eingecheckt, der Server braucht kein Node).
+  Konfiguration mit den Navy-&-Gold-Farben in `tools/tailwind/tailwind.config.js`. Nach neuen oder geänderten
+  Klassen in PHP/JS neu bauen, sonst fehlen sie auf der Seite:
+
+  ```bash
+  npm install            # einmalig, nur Tailwind
+  npm run build:css      # baut assets/css/tailwind.css
+  npm run check:css      # meldet, ob die eingecheckte Datei veraltet ist
+  ```
+
+  Klassen, die PHP aus Variablen zusammensetzt (`text-<?= $color ?>-600`), stehen in der `safelist` der Konfiguration.
+  Admin, Projektverwaltung und Statusseite laden noch das Play-CDN mit eigenem Farbschema.
 
 ### Routing
 

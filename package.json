@@ -1,0 +1,13 @@
+{
+  "name": "dohmeyer-systems-website",
+  "private": true,
+  "description": "Nur für den CSS-Build: Tailwind für öffentliche Seiten und Kundenbereich",
+  "scripts": {
+    "build:css": "tailwindcss -c tools/tailwind/tailwind.config.js -i tools/tailwind/input.css -o assets/css/tailwind.css --minify",
+    "check:css": "node tools/tailwind/check.js",
+    "watch:css": "tailwindcss -c tools/tailwind/tailwind.config.js -i tools/tailwind/input.css -o assets/css/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}
