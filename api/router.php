@@ -1310,7 +1310,9 @@ try {
             $licenseKey  = trim($input['license_key']  ?? '');
             $productSlug = trim($input['product_slug'] ?? '');
             $domain      = trim($input['domain']       ?? ($_SERVER['HTTP_HOST'] ?? ''));
-            $ip          = trim($input['server_ip']    ?? ($_SERVER['REMOTE_ADDR'] ?? ''));
+            // Nur die tatsächliche Absender-Adresse zählt: eine vom Client gesendete IP
+            // (früher server_ip) ließe sich frei wählen und höbe die IP-Bindung auf.
+            $ip          = $_SERVER['REMOTE_ADDR'] ?? '';
             $clientInfo  = trim($input['client_info']  ?? '');
 
             if (!$licenseKey || !$productSlug) sendErrorResponse('license_key und product_slug erforderlich', 400);
@@ -1342,7 +1344,9 @@ try {
             $licenseKey  = trim($input['license_key']     ?? '');
             $productSlug = trim($input['product_slug']    ?? '');
             $domain      = trim($input['domain']          ?? ($_SERVER['HTTP_HOST'] ?? ''));
-            $ip          = trim($input['server_ip']       ?? ($_SERVER['REMOTE_ADDR'] ?? ''));
+            // Nur die tatsächliche Absender-Adresse zählt: eine vom Client gesendete IP
+            // (früher server_ip) ließe sich frei wählen und höbe die IP-Bindung auf.
+            $ip          = $_SERVER['REMOTE_ADDR'] ?? '';
             $current     = trim($input['current_version'] ?? '');
             if (!$licenseKey || !$productSlug) sendErrorResponse('license_key und product_slug erforderlich', 400);
             [$status, $body] = licenseUpdateCheck($licenseKey, $productSlug, $domain ?: null, $ip ?: null, $current);

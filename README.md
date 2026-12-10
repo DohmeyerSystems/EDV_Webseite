@@ -325,7 +325,7 @@ Die Software bindet `client/dohmeyer-license.php` ein (Produkt-Slug `statuspage`
 
 | Anfrage | Antwort |
 | --- | --- |
-| `POST /api/licenses/validate` mit `license_key`, `product_slug`, `domain`, optional `server_ip` | `valid`, `expires_at`, `offline_token` (RSA-signiert, höchstens 7 Tage, nie über den Ablauf hinaus) |
+| `POST /api/licenses/validate` mit `license_key`, `product_slug`, `domain`; geprüft wird die IP des Absenders (`REMOTE_ADDR`), ein gesendetes `server_ip` zählt nicht | `valid`, `expires_at`, `offline_token` (RSA-signiert, höchstens 7 Tage, nie über den Ablauf hinaus) |
 | `POST /api/licenses/update-check` mit denselben Feldern und `current_version` | ohne gültige Lizenz 403; sonst `update_available`, `latest_version`, `changelog`, `sha256`, `size`, `download_url` (15 Minuten gültig) |
 | `GET /api/licenses/download?token=…` | die Datei; prüft beim Abruf noch einmal, ob die Lizenz gilt |
 
