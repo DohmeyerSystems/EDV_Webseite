@@ -222,6 +222,10 @@ Lexware Office ist vollständig ersetzt durch **Haben**, die eigene Buchhaltung 
 
 Kann Haben eine Rechnung nicht festschreiben (Kundenanschrift fehlt, Kleinunternehmergrenze zu bestätigen, Firmendaten unvollständig), bleibt sie dort als **Entwurf**; der Admin bekommt einen Hinweis im Log und per Discord. Nach dem Ergänzen in Haben festschreiben; ein erneuter Aufruf mit derselben Referenz schreibt ebenfalls fest.
 
+**Rechnungen im Kundenbereich:** Übersicht und `/dashboard/invoices` holen die Liste aus einer Funktion, `customerInvoices()` in `includes/customer-invoices.php`. Die Liste von Haben enthält keine Positionen; den Titel und das Zahlungsdatum ergänzt der lokale Datensatz zur Rechnung. Entwürfe erscheinen nicht. Bezahlte Posten ohne Rechnung aus Haben (Haben war beim Bezahlen nicht erreichbar) stehen mit „Rechnung anfordern“ in der Liste, damit „Bezahlt insgesamt“ stimmt.
+
+**Firma:** Die Firma aus Registrierung und Profil steht in `user_billing_addresses.company` und geht als Kontaktname nach Haben. Die Spalte legt sich beim ersten Aufruf selbst an (`billingEnsureCompanyColumn()`).
+
 **Altbestand:** Rechnungen aus Lexware bleiben nur als lokale Datensätze (`lexware_*`-Spalten) sichtbar, ohne PDF. Für die Bücher übernimmt Haben die Lexware-Daten mit seinem Import (Doku im Buchhaltungs-Repo: `docs/lexoffice.md`).
 
 ### Angebote per Mail

@@ -17,61 +17,12 @@ try {
     )->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) { $activeOrders = []; }
 
-// All orders for stats
-try {
-    $allOrders = $db->query("SELECT * FROM orders WHERE user_id = ?", [$_SESSION['user_id']])->fetchAll(PDO::FETCH_ASSOC);
-} catch (Exception $e) { $allOrders = []; }
+// Offene Rechnungen: dieselbe Quelle wie /dashboard/invoices, damit beide Seiten das Gleiche zeigen
+require_once __DIR__ . '/../../includes/customer-invoices.php';
+$pendingInvoices = array_values(array_filter(customerInvoices((string) $_SESSION['user_id'])['invoices'], fn($i) => $i['status'] === 'pending'));
 
-// Ausgaben: nur bezahlte Aufträge, mit dem angenommenen Angebotspreis (total_amount ist bei Anfragen nur der Budgetrahmen)
-$totalSpent = array_sum(array_map(
-    fn($o) => (float) (!empty($o['quoted_amount']) ? $o['quoted_amount'] : $o['total_amount']),
-    array_filter($allOrders, fn($o) => in_array($o['status'], ['paid', 'processing', 'completed'], true))
-));
-
-// Abo-Zahlungen zählen mit (sie kommen über Stripe, nicht über Aufträge)
-try {
-    $totalSpent += (float) ($db->fetch("SELECT COALESCE(SUM(p.amount), 0) AS s FROM service_subscription_payments p
-                                        JOIN service_subscriptions s ON s.id = p.subscription_id WHERE s.user_id = ? AND p.status = 'paid'", [$_SESSION['user_id']])['s'] ?? 0);
-} catch (Exception $e) {}
-
-// Pending invoices
-$pendingInvoices = [];
-try {
-    $pendingInvoices = $db->query(
-        "SELECT i.*, o.project_title FROM invoices i JOIN orders o ON i.order_id = o.id
-         WHERE o.user_id = ? AND i.status NOT IN ('paid','cancelled') ORDER BY i.created_at DESC",
-        [$_SESSION['user_id']]
-    )->fetchAll(PDO::FETCH_ASSOC);
-
-    $pendingOrders = $db->query(
-        "SELECT o.id, o.project_title, o.total_amount as amount, o.created_at, CONCAT('ORD-',o.order_id) as invoice_number
-         FROM orders o LEFT JOIN invoices i ON o.id = i.order_id
-         WHERE o.user_id = ? AND o.status IN ('pending','pending_payment','payment_pending','awaiting_payment') AND i.id IS NULL
-         ORDER BY o.created_at DESC",
-        [$_SESSION['user_id']]
-    )->fetchAll(PDO::FETCH_ASSOC);
-
-    foreach ($pendingOrders as $po) {
-        $pendingInvoices[] = ['id' => null, 'order_id' => $po['id'], 'invoice_number' => $po['invoice_number'],
-            'project_title' => $po['project_title'], 'amount' => $po['amount'],
-            'created_at' => $po['created_at'], 'status' => 'pending', 'is_order' => true];
-    }
-} catch (Exception $e) { error_log('Dashboard invoices: '.$e->getMessage()); }
-
-try {
-    $userEmail = $db->fetch("SELECT email FROM users WHERE id = ?", [$_SESSION['user_id']])['email'] ?? null;
-    if ($userEmail) {
-        foreach ($db->fetchAll(
-            "SELECT total_amount as amount, COALESCE(haben_invoice_number, lexware_voucher_number) as invoice_number, title as project_title, created_at
-             FROM manual_invoices WHERE (user_id = ? OR customer_email = ?) AND status = 'open'",
-            [$_SESSION['user_id'], $userEmail]
-        ) as $mi) {
-            $pendingInvoices[] = ['id' => null, 'invoice_number' => $mi['invoice_number'] ?? '–',
-                'project_title' => $mi['project_title'] ?? 'Manuelle Rechnung',
-                'amount' => $mi['amount'], 'created_at' => $mi['created_at'], 'status' => 'pending', 'is_manual' => true];
-        }
-    }
-} catch (Exception $e) {}
+// Aufträge, die auf die Zahlung warten (Kauf ohne Rechnung, z. B. abgebrochener Checkout)
+$awaitingPayment = array_values(array_filter($activeOrders, fn($o) => in_array($o['status'], ['pending_payment', 'payment_pending', 'awaiting_payment'], true)));
 
 // Overdue Discord bots
 $overdueDiscordBots = [];
@@ -87,19 +38,6 @@ try {
         [$_SESSION['user_id']]
     )->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {}
-
-// Aktive Leistungen: jede Art einzeln zählen, damit eine fehlende Tabelle nicht alles auf 0 setzt
-$activeServices = 0;
-$uid = $_SESSION['user_id'];
-foreach ([
-    "SELECT COUNT(*) AS c FROM webspace_subscriptions WHERE user_id = ? AND status = 'active'",
-    "SELECT COUNT(*) AS c FROM discord_bot_servers dbs JOIN discord_bot_subscriptions s ON dbs.subscription_id = s.id WHERE dbs.user_id = ? AND s.status = 'active'",
-    "SELECT COUNT(*) AS c FROM domain_orders WHERE user_id = ? AND status = 'active'",
-    "SELECT COUNT(*) AS c FROM service_subscriptions WHERE user_id = ? AND status IN ('active', 'past_due')",
-    "SELECT COUNT(*) AS c FROM licenses WHERE user_id = ? AND status = 'active'",
-] as $countSql) {
-    try { $activeServices += (int) ($db->fetch($countSql, [$uid])['c'] ?? 0); } catch (Exception $e) {}
-}
 
 $firstName = htmlspecialchars($user['first_name'] ?? 'Nutzer');
 $hour = (int)date('H');
@@ -118,11 +56,11 @@ ob_start();
 $wd = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][(int) date('w')];
 $mo = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][(int) date('n') - 1];
 $dateDe = $wd . ', ' . date('j') . '. ' . $mo . ' ' . date('Y');
-$badgeStyle = function (string $st): string {
-    if (in_array($st, ['pending', 'pending_payment', 'payment_pending', 'awaiting_payment', 'quote_sent'], true)) return 'background:var(--ds-gold-tint);color:var(--ds-gold-ink)';
-    if ($st === 'completed') return 'background:var(--ds-success-bg);color:var(--ds-success)';
-    if ($st === 'cancelled') return 'background:var(--ds-surface-muted);color:var(--ds-muted)';
-    return 'background:var(--ds-navy-tint);color:var(--ds-navy-700)';
+$badgeClass = function (string $st): string {
+    if (in_array($st, ['pending', 'pending_payment', 'payment_pending', 'awaiting_payment', 'quote_sent'], true)) return 'ds-status--open';
+    if ($st === 'completed') return 'ds-status--ok';
+    if ($st === 'cancelled') return 'ds-status--muted';
+    return '';
 };
 ?>
 
@@ -160,36 +98,29 @@ $badgeStyle = function (string $st): string {
 </div>
 <?php endif; ?>
 
-<?php if (!empty($pendingInvoices)): ?>
+<?php if ($pendingInvoices || $awaitingPayment):
+    $openCount = count($pendingInvoices) + count($awaitingPayment);
+    $openSum   = array_sum(array_column($pendingInvoices, 'amount')) + array_sum(array_map(fn($o) => (float) $o['total_amount'], $awaitingPayment));
+    $overdue   = count(array_filter($pendingInvoices, fn($i) => $i['display_status'] === 'overdue'));
+?>
 <div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="status" style="background:var(--ds-note-bg);border:1px solid var(--ds-note-border)">
     <div class="flex items-start gap-3 flex-1 min-w-0">
         <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas fa-file-invoice" aria-hidden="true"></i></span>
         <div class="flex-1 min-w-0">
-            <p class="font-semibold text-sm" style="color:var(--ds-note-ink)"><?= count($pendingInvoices) ?> offene <?= count($pendingInvoices) === 1 ? 'Rechnung' : 'Rechnungen' ?></p>
+            <p class="font-semibold text-sm" style="color:var(--ds-note-ink)"><?= $openCount === 1 ? 'Eine Zahlung ist offen' : $openCount . ' Zahlungen sind offen' ?> (<span class="whitespace-nowrap tabular-nums"><?= formatPrice($openSum) ?></span>)<?= $overdue ? ', davon ' . $overdue . ' überfällig' : '' ?></p>
             <p class="text-xs mt-0.5" style="color:var(--ds-gold-ink)">Bitte prüfen Sie Ihre Rechnungen und begleichen Sie offene Beträge.</p>
         </div>
     </div>
-    <a href="/dashboard/invoices" class="self-start sm:self-center ds-btn <?= empty($openQuotes) ? 'ds-btn--gold' : 'ds-btn--navy' ?> ds-btn--sm">Rechnungen ansehen</a>
+    <a href="<?= $pendingInvoices ? '/dashboard/invoices?status=pending' : '/dashboard/orders' ?>" class="self-start sm:self-center ds-btn <?= empty($openQuotes) ? 'ds-btn--gold' : 'ds-btn--navy' ?> ds-btn--sm"><?= $pendingInvoices ? 'Offene Rechnungen' : 'Zu den Aufträgen' ?></a>
 </div>
 <?php endif; ?>
 
-<!-- Kennzahlen -->
-<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-6">
-    <?php foreach ([
-        ['Anfragen & Aufträge',   count($activeOrders),      'fa-bag-shopping', '/dashboard/orders'],
-        ['Offene Rechnungen', count($pendingInvoices),   'fa-file-invoice', '/dashboard/invoices'],
-        ['Aktive Leistungen', $activeServices,           'fa-server',       '#h-services'],
-        ['Bezahlt (Projekte & Abos)', formatPrice($totalSpent), 'fa-euro-sign', '/dashboard/invoices'],
-    ] as [$label, $val, $icon, $link]): ?>
-    <a href="<?= $link ?>" class="ds-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-        <span class="w-11 h-11 rounded-lg grid place-items-center flex-shrink-0" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas <?= $icon ?>" aria-hidden="true"></i></span>
-        <span class="min-w-0">
-            <span class="block font-display font-extrabold text-2xl leading-none"><?= $val ?></span>
-            <span class="block text-sm mt-1 leading-snug" style="color:var(--ds-muted)"><?= $label ?></span>
-        </span>
-    </a>
-    <?php endforeach; ?>
-</div>
+<?php if (!$overdueDiscordBots && !$openQuotes && !$pendingInvoices && !$awaitingPayment): ?>
+<p class="ds-card px-5 py-4 mb-6 flex items-center gap-3 text-[15px]" role="status">
+    <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:var(--ds-success-bg);color:var(--ds-success)"><i class="fas fa-check" aria-hidden="true"></i></span>
+    <span><strong class="font-semibold">Alles erledigt.</strong> <span style="color:var(--ds-muted)">Gerade wartet nichts auf Sie.</span></span>
+</p>
+<?php endif; ?>
 
 <!-- Services -->
 <?php
@@ -250,7 +181,7 @@ $usedProducts = array_values(array_filter([
                     <?php else: ?>
                     <span class="text-sm font-semibold tabular-nums"><?= htmlspecialchars(formatPrice(!empty($order['quoted_amount']) ? $order['quoted_amount'] : $order['total_amount'])) ?></span>
                     <?php endif; ?>
-                    <span class="text-xs px-2 py-1 rounded-full font-semibold" style="<?= $badgeStyle($st) ?>"><?= htmlspecialchars($statusLabel($st)) ?></span>
+                    <span class="ds-status <?= $badgeClass($st) ?>"><?= htmlspecialchars($statusLabel($st)) ?></span>
                 </div>
             </li>
             <?php endforeach; ?>
@@ -272,17 +203,19 @@ $usedProducts = array_values(array_filter([
         <?php else: ?>
         <ul>
             <?php foreach (array_slice($pendingInvoices, 0, 5) as $inv):
-                $isOrder = !empty($inv['is_order']);
-                $payUrl  = $isOrder ? '/dashboard/orders?pay=' . $inv['order_id'] : (!empty($inv['id']) ? '/api/invoices/' . $inv['id'] . '/pay' : '/dashboard/invoices');
+                $payUrl = !empty($inv['is_haben']) ? '/checkout?invoice=' . urlencode($inv['id']) : null;
             ?>
             <li class="flex items-center justify-between gap-3 px-5 py-3.5" style="border-top:1px solid var(--ds-surface-muted)">
                 <div class="min-w-0">
                     <p class="text-sm font-semibold truncate"><?= htmlspecialchars($inv['project_title']) ?></p>
-                    <p class="text-xs mt-0.5" style="color:var(--ds-muted)"><?= htmlspecialchars($inv['invoice_number']) ?> · <?= date('d.m.Y', strtotime($inv['created_at'])) ?></p>
+                    <p class="text-xs mt-0.5" style="color:var(--ds-muted)"><?= implode(' · ', array_filter([
+                        $inv['invoice_number'] !== '' ? 'Nr. ' . htmlspecialchars($inv['invoice_number']) : '',
+                        $inv['display_status'] === 'overdue' ? 'überfällig' : ($inv['due_date'] ? 'fällig am ' . date('d.m.Y', strtotime($inv['due_date'])) : ''),
+                    ])) ?></p>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
-                    <span class="text-sm font-semibold"><?= formatPrice($inv['amount']) ?></span>
-                    <a href="<?= htmlspecialchars($payUrl) ?>" class="ds-btn ds-btn--navy ds-btn--sm">Bezahlen</a>
+                    <span class="text-sm font-semibold tabular-nums whitespace-nowrap"><?= formatPrice($inv['amount']) ?></span>
+                    <?php if ($payUrl): ?><a href="<?= htmlspecialchars($payUrl) ?>" class="ds-btn ds-btn--navy ds-btn--sm">Bezahlen</a><?php endif; ?>
                 </div>
             </li>
             <?php endforeach; ?>

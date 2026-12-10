@@ -293,7 +293,7 @@ ob_start();
                 </div>
                 <div>
                     <label for="company" class="ds-label"><?php echo t('order.company'); ?></label>
-                    <input type="text" id="company" name="company" autocomplete="organization" value="<?php echo $val('company'); ?>">
+                    <input type="text" id="company" name="company" autocomplete="organization" value="<?php echo $val('company', $userBillingAddress['company'] ?? ''); ?>">
                 </div>
                 <div>
                     <label for="phone" class="ds-label"><?php echo t('order.phone'); ?></label>

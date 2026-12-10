@@ -86,7 +86,7 @@ return [
         'title' => 'Create customer account',
         'address_section' => 'Billing address (optional)',
         'address_hint' => 'Only needed for invoices. You can also add it later in your profile.',
-        'password_hint' => 'At least 8 characters.',
+        'password_hint' => 'At least :min characters.',
         'terms_text' => 'I accept the %1$s and have read the %2$s.',
         'terms_link_text' => 'terms and conditions',
         'register_button' => 'Create customer account',

@@ -10,7 +10,7 @@ return [
         'home' => 'Home',
         'services' => 'Services',
         'projects' => 'Projects',
-        'dashboard' => 'Dashboard',
+        'dashboard' => 'Customer area',
         'admin' => 'Admin',
         'login' => 'Login',
         'register' => 'Register',
@@ -221,7 +221,7 @@ return [
         'email_label' => 'Email Address',
         'email_placeholder' => 'Email Address',
         'password_label' => 'Password',
-        'password_placeholder' => 'Password (min. 8 characters)',
+        'password_placeholder' => 'Password (at least 10 characters)',
         'password_confirm_label' => 'Confirm Password',
         'password_confirm_placeholder' => 'Confirm Password',
         'terms_prefix' => 'I agree to the',
@@ -233,7 +233,7 @@ return [
 
         // Error Messages
         'error_invalid_email' => 'Please enter a valid email address.',
-        'error_password_short' => 'The password must be at least 8 characters long.',
+        'error_password_short' => 'The password must be at least :min characters long.',
         'error_passwords_mismatch' => 'The passwords do not match.',
         'error_email_exists' => 'Registration failed. This email address is already in use.',
 
@@ -856,48 +856,14 @@ return [
     'invoices' => [
         'page_title' => 'My Invoices',
         'page_description' => 'Overview of all your invoices and payments.',
-        'title' => 'My Invoices',
-        'subtitle' => 'Overview of all your invoices and payments',
-        'back_to_dashboard' => 'Back to Dashboard',
-
-        // Statistics
-        'stats_total' => 'Total Invoices',
-        'stats_paid' => 'Paid',
-        'stats_pending' => 'Payment Pending',
-        'stats_total_amount' => 'Total Amount',
 
         // Filter
-        'search' => 'Search',
-        'search_placeholder' => 'Invoice number, project...',
         'status' => 'Status',
-        'all_status' => 'All Status',
-        'status_pending' => 'Payment Pending',
-        'status_paid' => 'Paid',
-        'status_overdue' => 'Overdue',
-        'status_cancelled' => 'Cancelled',
-        'filter' => 'Filter',
-        'reset' => 'Reset',
-
-        // Empty state
-        'no_invoices' => 'No invoices found',
-        'no_invoices_desc' => 'You have no invoices yet or none match the filter criteria.',
-        'new_order' => 'Request a project',
-
-        // Table
-        'invoice' => 'Invoice',
-        'created' => 'Created:',
-        'due' => 'Due:',
-        'view_pdf' => 'View PDF',
-        'pay_now' => 'Pay Now',
-        'overdue_warning' => 'Overdue!',
 
         // Errors
         'error_loading' => 'Error loading invoices:',
         'error_unknown' => 'Unknown error',
-        'error_lexware' => 'Error loading invoices from the accounting system:',
-        'manage_payment_methods' => 'Manage payment methods and subscriptions (Stripe)',
         'portal_error' => 'The Stripe customer portal is currently unavailable. Please try again later.',
-        'error_no_contact' => 'There are no invoices for your account yet.',
         'error_api_not_configured' => 'The accounting system is currently unavailable. Invoices for subscriptions and licenses are still shown.',
     ],
 
@@ -1024,19 +990,13 @@ return [
     'profile' => [
         'page_title' => 'Edit Profile',
         'page_description' => 'Manage your personal information and settings.',
-        'title' => 'Edit Profile',
-        'subtitle' => 'Manage your personal information and settings',
-        'back_to_dashboard' => 'Back to Dashboard',
 
         // Personal Information
-        'personal_info' => 'Personal Information',
         'first_name' => 'First Name',
         'last_name' => 'Last Name',
         'email' => 'Email Address',
-        'update_profile' => 'Update Profile',
 
         // Billing Address
-        'billing_address' => 'Billing Address',
         'street' => 'Street and House Number',
         'zip' => 'ZIP Code',
         'city' => 'City',
@@ -1045,32 +1005,15 @@ return [
         'country_at' => 'Austria',
         'country_ch' => 'Switzerland',
         'country_lu' => 'Luxembourg',
-        'update_address' => 'Update Address',
 
         // Password
-        'change_password' => 'Change Password',
         'current_password' => 'Current Password',
         'new_password' => 'New Password',
         'confirm_password' => 'Confirm Password',
-        'min_chars' => 'At least 6 characters',
+        'min_chars' => 'At least :min characters',
 
         // Security
-        'security_settings' => 'Security Settings',
         'two_factor_auth' => 'Two-Factor Authentication',
-        'enabled' => 'Enabled',
-        'disabled' => 'Disabled',
-        '2fa_description' => 'Increase your account security with an additional protection factor',
-        'manage_2fa' => 'Manage 2FA',
-        'email_notifications' => 'Email Notifications',
-        'email_notifications_desc' => 'Receive emails for orders, project updates and security events',
-        'order_confirmations' => 'Order confirmations',
-        'project_completion' => 'Project completion',
-        'security_alerts' => 'Security alerts',
-        'security_tips' => 'Security Tips',
-        'tip_strong_password' => 'Use a strong, unique password',
-        'tip_enable_2fa' => 'Enable Two-Factor Authentication',
-        'tip_logout' => 'Regularly log out from unknown devices',
-        'tip_no_sharing' => 'Never share your login credentials with others',
 
         // Messages
         'fields_required' => 'All fields are required.',
@@ -1081,7 +1024,7 @@ return [
         'address_error' => 'Error updating address:',
         'password_fields_required' => 'All password fields are required.',
         'passwords_no_match' => 'The new passwords do not match.',
-        'password_too_short' => 'The new password must be at least 6 characters long.',
+        'password_too_short' => 'The new password must be at least :min characters long.',
         'current_password_wrong' => 'The current password is incorrect.',
         'password_changed' => 'Password changed successfully.',
         'password_error' => 'Error changing password:',

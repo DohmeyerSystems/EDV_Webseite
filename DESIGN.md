@@ -67,11 +67,27 @@ typography:
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.625
+  body-small:
+    fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.5
   label:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 600
     lineHeight: 1.4
+  caption:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: 1.3
+  overline:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 700
+    lineHeight: 1.3
+    letterSpacing: "0.1em"
   mono:
     fontFamily: "JetBrains Mono, ui-monospace, monospace"
     fontSize: "14px"
@@ -261,6 +277,9 @@ lesbar. Mono ist Inhalt, nie Dekoration.
 - **Title** (700, 21px, 1.3): Titel in Karten und Dialogen.
 - **Body** (400, 16px, 1.625): Fließtext. Beschreibungen in Karten 15px. Fließtext aus der Datenbank höchstens 72ch breit.
 - **Label** (600, 14px): Feldbeschriftungen, Button-Text (15px, ab `ds-btn--sm` 14px) und Navigation.
+- **Body Small** (400, 15px): Beschreibungen unter Überschriften und in Karten, Titel in Listenzeilen (dann 600).
+- **Caption** (600, 13px): Chips und Status-Chips.
+- **Overline** (700, 11px, Versalien, 0.1em): nur die Gruppenlabels der Seitenleiste auf Marineblau Nacht.
 
 ### Named Rules
 **Die Keine-Dachzeilen-Regel.** Über Überschriften steht kein Versal-Label (Eyebrow). Die Überschrift trägt selbst.
@@ -361,6 +380,11 @@ Griffig und direkt.
 - Filter (`.ds-filter`) sind eigene Knöpfe: Pillenform, 44px hoch, an über `aria-pressed` (dann Marineblau mit Weiß).
   Jeder Filter zeigt seine Trefferzahl, eine `aria-live`-Zeile sagt das Ergebnis an, der Bereich steht in der URL
   (`/services?bereich=minecraft`), Links auf einen Bereich nutzen das.
+- Lädt der Filter die Seite neu (Kundenbereich, z. B. `/dashboard/invoices?status=paid`), ist er ein Link mit
+  `.ds-filter`, an über `aria-current="true"`. Filter mit 0 Treffern fallen weg, „Alle“ bleibt.
+- **Status-Chip (`.ds-status`):** Pillenform, 13px/600, Text sagt den Zustand („Offen“, „Bezahlt“), die Farbe hilft
+  nur. `--open` Champagner-Tönung, `--ok` Erfolg, `--danger` Fehler, `--warn` Warnung, `--muted` grau, ohne Zusatz
+  Marineblau-Tönung.
 
 ### Navigation
 - **Leiste:**
@@ -380,8 +404,14 @@ Griffig und direkt.
   - Footer-Links stehen auf dem Handy ohne Abstand, dafür 44px hoch (`.ds-footer-links`).
 - **Seitenleiste aktiv:** Tönung in Champagner, Text Champagner Hell, halbfett. Kein Strich an der Seite.
 - **Kundenbereich:** Navigation und Übersicht zeigen nur Produktarten, die der Kunde nutzt (`customerProductUsage()`).
-  Die Seitenleiste hat vier Gruppen (Übersicht, Meine Leistungen, Konto, Weitere); Abmelden ist neutral, nicht rot.
-  Die Übersicht beginnt mit einer Zeile Begrüßung, darunter stehen die Hinweise als nächster Schritt.
+  Die Seitenleiste hat vier Gruppen; die erste ohne Label, ihr erster Eintrag heißt „Übersicht“, danach Meine
+  Leistungen, Konto, Weitere. Abmelden ist neutral, nicht rot. Auf der Website heißt der Link „Kundenbereich“.
+  Die Übersicht beginnt mit einer Zeile Begrüßung, darunter stehen die Hinweise als nächster Schritt. Kennzahl-Kacheln
+  gibt es nicht; ist nichts offen, sagt eine Zeile „Alles erledigt.“
+- **Kundenbereich, Seiten:** kein „Zurück zum Dashboard“ (die Seitenleiste ist immer da). Listen sind eine Karte mit
+  Zeilen: Titel und Status-Chip oben, darunter Nummer und Datum, rechts Betrag (`whitespace-nowrap`) und Aktionen als
+  `ds-btn--sm`. Formulare stehen in Karten ohne innere Karte; der Knopf sitzt links unter den Feldern, nicht über die
+  volle Breite.
 - **Externe Ziele:** Links auf eigene andere Websites (Reseller) tragen das Icon `fa-arrow-up-right-from-square` und für
   Screenreader „(eigene Website: Domain)“.
 - **Seitentitel:** „Seite – Bereich – Dohmeyer Systems“ mit Halbgeviertstrich. `formatPageTitle()` in den Layouts

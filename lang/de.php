@@ -10,7 +10,7 @@ return [
         'home' => 'Home',
         'services' => 'Leistungen',
         'projects' => 'Projekte',
-        'dashboard' => 'Dashboard',
+        'dashboard' => 'Kundenbereich',
         'admin' => 'Admin',
         'login' => 'Anmelden',
         'register' => 'Registrieren',
@@ -221,7 +221,7 @@ return [
         'email_label' => 'E-Mail-Adresse',
         'email_placeholder' => 'E-Mail-Adresse',
         'password_label' => 'Passwort',
-        'password_placeholder' => 'Passwort (min. 8 Zeichen)',
+        'password_placeholder' => 'Passwort (mindestens 10 Zeichen)',
         'password_confirm_label' => 'Passwort bestätigen',
         'password_confirm_placeholder' => 'Passwort bestätigen',
         'terms_prefix' => 'Ich stimme den',
@@ -233,7 +233,7 @@ return [
 
         // Error Messages
         'error_invalid_email' => 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
-        'error_password_short' => 'Das Passwort muss mindestens 8 Zeichen lang sein.',
+        'error_password_short' => 'Das Passwort muss mindestens :min Zeichen lang sein.',
         'error_passwords_mismatch' => 'Die Passwörter stimmen nicht überein.',
         'error_email_exists' => 'Registrierung fehlgeschlagen. Diese E-Mail-Adresse wird bereits verwendet.',
 
@@ -861,50 +861,16 @@ return [
 
     // Invoices Page
     'invoices' => [
-        'page_title' => 'Meine Rechnungen',
+        'page_title' => 'Rechnungen',
         'page_description' => 'Übersicht über alle Ihre Rechnungen und Zahlungen.',
-        'title' => 'Meine Rechnungen',
-        'subtitle' => 'Übersicht über alle Ihre Rechnungen und Zahlungen',
-        'back_to_dashboard' => 'Zurück zum Dashboard',
-
-        // Statistics
-        'stats_total' => 'Rechnungen gesamt',
-        'stats_paid' => 'Bezahlt',
-        'stats_pending' => 'Zahlung ausstehend',
-        'stats_total_amount' => 'Gesamtbetrag',
 
         // Filter
-        'search' => 'Suche',
-        'search_placeholder' => 'Rechnungsnummer, Projekt...',
         'status' => 'Status',
-        'all_status' => 'Alle Status',
-        'status_pending' => 'Zahlung ausstehend',
-        'status_paid' => 'Bezahlt',
-        'status_overdue' => 'Überfällig',
-        'status_cancelled' => 'Storniert',
-        'filter' => 'Filtern',
-        'reset' => 'Zurücksetzen',
-
-        // Empty state
-        'no_invoices' => 'Keine Rechnungen gefunden',
-        'no_invoices_desc' => 'Sie haben noch keine Rechnungen oder keine entsprechen den Filterkriterien.',
-        'new_order' => 'Projekt anfragen',
-
-        // Table
-        'invoice' => 'Rechnung',
-        'created' => 'Erstellt:',
-        'due' => 'Fällig:',
-        'view_pdf' => 'PDF Ansehen',
-        'pay_now' => 'Jetzt bezahlen',
-        'overdue_warning' => 'Überfällig!',
 
         // Errors
         'error_loading' => 'Fehler beim Laden der Rechnungen:',
         'error_unknown' => 'Unbekannter Fehler',
-        'error_lexware' => 'Fehler beim Laden der Rechnungen aus der Buchhaltung:',
-        'manage_payment_methods' => 'Zahlungsmethoden und Abos verwalten (Stripe)',
-        'portal_error' => 'Das Kundenportal von Stripe ist gerade nicht erreichbar. Bitte versuche es später erneut.',
-        'error_no_contact' => 'Zu Ihrem Konto gibt es noch keine Rechnungen.',
+        'portal_error' => 'Das Kundenportal von Stripe ist gerade nicht erreichbar. Bitte versuchen Sie es später noch einmal.',
         'error_api_not_configured' => 'Die Buchhaltung ist derzeit nicht erreichbar. Rechnungen aus Abos und Lizenzen werden trotzdem angezeigt.',
     ],
 
@@ -1031,53 +997,30 @@ return [
     'profile' => [
         'page_title' => 'Profil bearbeiten',
         'page_description' => 'Verwalten Sie Ihre persönlichen Informationen und Einstellungen.',
-        'title' => 'Profil bearbeiten',
-        'subtitle' => 'Verwalten Sie Ihre persönlichen Informationen und Einstellungen',
-        'back_to_dashboard' => 'Zurück zum Dashboard',
 
         // Personal Information
-        'personal_info' => 'Persönliche Informationen',
         'first_name' => 'Vorname',
         'last_name' => 'Nachname',
         'email' => 'E-Mail-Adresse',
-        'update_profile' => 'Profil aktualisieren',
 
         // Billing Address
-        'billing_address' => 'Rechnungsadresse',
         'street' => 'Straße und Hausnummer',
         'zip' => 'PLZ',
-        'city' => 'Stadt',
+        'city' => 'Ort',
         'country' => 'Land',
         'country_de' => 'Deutschland',
         'country_at' => 'Österreich',
         'country_ch' => 'Schweiz',
         'country_lu' => 'Luxemburg',
-        'update_address' => 'Adresse aktualisieren',
 
         // Password
-        'change_password' => 'Passwort ändern',
         'current_password' => 'Aktuelles Passwort',
         'new_password' => 'Neues Passwort',
         'confirm_password' => 'Passwort bestätigen',
-        'min_chars' => 'Mindestens 6 Zeichen',
+        'min_chars' => 'Mindestens :min Zeichen',
 
         // Security
-        'security_settings' => 'Sicherheitseinstellungen',
         'two_factor_auth' => 'Zwei-Faktor-Authentifizierung',
-        'enabled' => 'Aktiviert',
-        'disabled' => 'Deaktiviert',
-        '2fa_description' => 'Erhöhen Sie die Sicherheit Ihres Kontos mit einem zusätzlichen Schutzfaktor',
-        'manage_2fa' => '2FA verwalten',
-        'email_notifications' => 'E-Mail-Benachrichtigungen',
-        'email_notifications_desc' => 'Erhalten Sie E-Mails für Bestellungen, Projektupdates und Sicherheitsereignisse',
-        'order_confirmations' => 'Bestellbestätigungen',
-        'project_completion' => 'Projektabschluss',
-        'security_alerts' => 'Sicherheitsmeldungen',
-        'security_tips' => 'Sicherheitstipps',
-        'tip_strong_password' => 'Verwenden Sie ein starkes, einzigartiges Passwort',
-        'tip_enable_2fa' => 'Aktivieren Sie die Zwei-Faktor-Authentifizierung',
-        'tip_logout' => 'Loggen Sie sich regelmäßig aus fremden Geräten aus',
-        'tip_no_sharing' => 'Teilen Sie niemals Ihre Login-Daten mit anderen',
 
         // Messages
         'fields_required' => 'Alle Felder sind erforderlich.',
@@ -1088,7 +1031,7 @@ return [
         'address_error' => 'Fehler beim Aktualisieren der Adresse:',
         'password_fields_required' => 'Alle Passwort-Felder sind erforderlich.',
         'passwords_no_match' => 'Die neuen Passwörter stimmen nicht überein.',
-        'password_too_short' => 'Das neue Passwort muss mindestens 6 Zeichen lang sein.',
+        'password_too_short' => 'Das neue Passwort muss mindestens :min Zeichen lang sein.',
         'current_password_wrong' => 'Das aktuelle Passwort ist falsch.',
         'password_changed' => 'Passwort erfolgreich geändert.',
         'password_error' => 'Fehler beim Ändern des Passworts:',

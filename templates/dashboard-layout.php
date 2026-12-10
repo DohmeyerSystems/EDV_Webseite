@@ -75,10 +75,11 @@
         ['/dashboard/licenses', 'fas fa-key', 'Lizenzen', false],
         ['/dashboard/abos', 'fas fa-rotate', 'Service-Abos', false],
     ], fn($item) => ($usage[basename($item[0])] ?? 0) > 0 || navActive($item[0], false)));
-    // Vier Gruppen: Übersicht mit Aufträgen und Rechnungen, genutzte Leistungen, Konto, Weitere (unten)
+    // Vier Gruppen: Übersicht mit Aufträgen und Rechnungen, genutzte Leistungen, Konto, Weitere (unten).
+    // Die erste Gruppe trägt kein Label: ihr erster Eintrag heißt schon „Übersicht“
     $navItems = [
-        'Übersicht'      => [
-            ['/dashboard', 'fas fa-house', 'Dashboard', true],
+        ''               => [
+            ['/dashboard', 'fas fa-house', 'Übersicht', true],
             ['/dashboard/orders', 'fas fa-bag-shopping', 'Anfragen & Aufträge', false],
             ['/dashboard/projects', 'fas fa-folder-open', 'Meine Projekte', false],
             ['/dashboard/invoices', 'fas fa-file-invoice', 'Rechnungen', false],
@@ -124,7 +125,7 @@
     <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto px-3 pt-1 pb-4">
         <?php foreach (array_filter($navItems) as $section => $items): ?>
-            <div class="sidebar-section-label"><?= $section ?></div>
+            <?php if ($section !== ''): ?><div class="sidebar-section-label"><?= $section ?></div><?php else: ?><div class="h-3" aria-hidden="true"></div><?php endif; ?>
             <?php foreach ($items as [$href, $icon, $label, $exact]): ?>
                 <a href="<?= $href ?>" class="nav-item <?= navActive($href, $exact) ?>"<?= navCurrent($href, $exact) ?>>
                     <i class="icon <?= $icon ?>" aria-hidden="true"></i> <?= $label ?>
@@ -204,7 +205,7 @@
 
     <!-- Page content -->
     <div id="page-content" class="ds-form flex-1 p-4 sm:p-7 lg:p-8 max-w-7xl w-full mx-auto">
-        <?php echo $content; ?>
+        <?php echo ds_tight_punctuation($content); ?>
     </div>
 </main>
 

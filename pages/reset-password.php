@@ -38,8 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $validToken) {
 
     if (empty($password) || empty($confirmPassword)) {
         $error = 'Bitte füllen Sie alle Felder aus.';
-    } elseif (strlen($password) < 8) {
-        $error = 'Das Passwort muss mindestens 8 Zeichen lang sein.';
+    } elseif (mb_strlen($password) < PASSWORD_MIN_LENGTH) {
+        $error = 'Das Passwort muss mindestens ' . PASSWORD_MIN_LENGTH . ' Zeichen lang sein.';
     } elseif ($password !== $confirmPassword) {
         $error = 'Die Passwörter stimmen nicht überein.';
     } else {
@@ -131,16 +131,16 @@ ob_start();
                         <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
                             Neues Passwort
                         </label>
-                        <input id="password" name="password" type="password" required minlength="8"
+                        <input id="password" name="password" type="password" required minlength="<?php echo PASSWORD_MIN_LENGTH; ?>"
                                class="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-primary-500 focus:border-primary-500 focus:z-10 sm:text-sm"
-                               placeholder="Mindestens 8 Zeichen">
+                               placeholder="Mindestens <?php echo PASSWORD_MIN_LENGTH; ?> Zeichen">
                     </div>
 
                     <div>
                         <label for="confirm_password" class="block text-sm font-medium text-gray-700 mb-2">
                             Passwort bestätigen
                         </label>
-                        <input id="confirm_password" name="confirm_password" type="password" required minlength="8"
+                        <input id="confirm_password" name="confirm_password" type="password" required minlength="<?php echo PASSWORD_MIN_LENGTH; ?>"
                                class="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-primary-500 focus:border-primary-500 focus:z-10 sm:text-sm"
                                placeholder="Passwort wiederholen">
                     </div>
@@ -159,7 +159,7 @@ ob_start();
                             </h3>
                             <div class="mt-2 text-sm text-blue-700">
                                 <ul class="list-disc list-inside space-y-1">
-                                    <li>Mindestens 8 Zeichen lang</li>
+                                    <li>Mindestens <?php echo PASSWORD_MIN_LENGTH; ?> Zeichen lang</li>
                                     <li>Verwenden Sie eine Kombination aus Buchstaben und Zahlen</li>
                                     <li>Vermeiden Sie leicht zu erratende Passwörter</li>
                                 </ul>

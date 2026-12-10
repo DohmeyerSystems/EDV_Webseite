@@ -36,8 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Bitte füllen Sie alle Pflichtfelder aus: ' . implode(', ', $errors);
     } elseif (!validateEmail($email)) {
         $error = t('register.error_invalid_email');
-    } elseif (strlen($password) < 8) {
-        $error = t('register.error_password_short');
+    } elseif (mb_strlen($password) < PASSWORD_MIN_LENGTH) {
+        $error = t('register.error_password_short', ['min' => PASSWORD_MIN_LENGTH]);
     } elseif ($password !== $confirmPassword) {
         $error = t('register.error_passwords_mismatch');
     } else {
@@ -119,12 +119,12 @@ ob_start();
             </div>
             <div>
                 <label for="password" class="ds-label"><?php echo t('register.password_label'); ?></label>
-                <p id="password-hint" class="ds-hint"><?php echo t('register.password_hint'); ?></p>
-                <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="password-hint">
+                <p id="password-hint" class="ds-hint"><?php echo t('register.password_hint', ['min' => PASSWORD_MIN_LENGTH]); ?></p>
+                <input id="password" name="password" type="password" autocomplete="new-password" minlength="<?php echo PASSWORD_MIN_LENGTH; ?>" required aria-describedby="password-hint">
             </div>
             <div>
                 <label for="confirmPassword" class="ds-label"><?php echo t('register.password_confirm_label'); ?></label>
-                <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+                <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="<?php echo PASSWORD_MIN_LENGTH; ?>" required>
             </div>
 
             <details class="ds-disclosure" <?php echo !empty($_POST['street']) ? 'open' : ''; ?>>

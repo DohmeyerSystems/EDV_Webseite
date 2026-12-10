@@ -35,10 +35,11 @@ function habenEnsureUserContact($userId, array $override = []): ?string
     if (!$user) {
         return null;
     }
-    $address = $db->fetch("SELECT street, zip, city, country FROM user_billing_addresses WHERE user_id = ?", [$userId]) ?: [];
+    $address = $db->fetch("SELECT * FROM user_billing_addresses WHERE user_id = ?", [$userId]) ?: [];
     $data = array_merge([
         'first_name' => $user['first_name'] ?? '',
         'last_name'  => $user['last_name'] ?? '',
+        'company'    => $address['company'] ?? '',
         'email'      => $user['email'] ?? '',
         'street'     => $address['street'] ?? '',
         'zip'        => $address['zip'] ?? '',
@@ -71,6 +72,7 @@ function syncUserToHaben($userId): bool
     $data = [
         'first_name' => $user['first_name'] ?? '',
         'last_name'  => $user['last_name'] ?? '',
+        'company'    => $address['company'] ?? '',
         'email'      => $user['email'] ?? '',
         'street'     => $address['street'] ?? '',
         'zip'        => $address['zip'] ?? '',

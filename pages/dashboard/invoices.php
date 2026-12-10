@@ -4,7 +4,7 @@ if (!isLoggedIn()) {
     exit;
 }
 
-require_once __DIR__ . '/../../includes/haben.php';
+require_once __DIR__ . '/../../includes/customer-invoices.php';
 
 $pageTitle = t('invoices.page_title');
 $pageDescription = t('invoices.page_description');
@@ -13,21 +13,8 @@ $pageDescription = t('invoices.page_description');
 $statusFilter = $_GET['status'] ?? '';
 $search = $_GET['search'] ?? '';
 
-$db = getDB();
-$uid = $_SESSION['user_id'];
-$invoices = [];
-$accountingError = null;
-
-// haben_contact_id fehlt, solange scripts/run-haben-migration.php nicht gelaufen ist –
-// dann ohne Buchhaltungs-Kontakt weitermachen statt mit Fehler 500 abzubrechen.
-try {
-    $user = $db->fetch("SELECT haben_contact_id, email FROM users WHERE id = ?", [$uid]);
-} catch (\Throwable $e) {
-    error_log('Dashboard invoices: users.haben_contact_id fehlt – Migration ausführen (php scripts/run-haben-migration.php). ' . $e->getMessage());
-    $user = $db->fetch("SELECT email FROM users WHERE id = ?", [$uid]);
-}
-$habenContactId   = $user['haben_contact_id'] ?? null;
-$currentUserEmail = $user['email'] ?? null;
+$uid = (string) $_SESSION['user_id'];
+['invoices' => $invoices, 'error' => $accountingError] = customerInvoices($uid);
 
 /** Filter und Suche der Seite auf einen Eintrag anwenden */
 $passesFilter = function (array $row) use ($statusFilter, $search): bool {
@@ -43,466 +30,142 @@ $passesFilter = function (array $row) use ($statusFilter, $search): bool {
     return true;
 };
 
-/** Eine Abfrage, die auf einer älteren Installation an einer fehlenden Spalte scheitern darf */
-$safeFetchAll = function (string $sql, array $params) use ($db): array {
-    try {
-        return $db->fetchAll($sql, $params) ?: [];
-    } catch (\Exception $e) {
-        error_log('Dashboard invoices: ' . $e->getMessage());
-        return [];
-    }
+// Zahlen für Kopfzeile und Filter (immer über alle Rechnungen, nicht nur die gefilterten)
+$countBy   = fn(callable $f) => count(array_filter($invoices, $f));
+$openRows  = array_filter($invoices, fn($i) => $i['status'] === 'pending');
+$openSum   = array_sum(array_column($openRows, 'amount'));
+$paidSum   = array_sum(array_column(array_filter($invoices, fn($i) => $i['status'] === 'paid'), 'amount'));
+$overdueCount = $countBy(fn($i) => $i['display_status'] === 'overdue');
+$filters = array_filter([
+    ''          => ['Alle', count($invoices)],
+    'pending'   => ['Offen', count($openRows)],
+    'paid'      => ['Bezahlt', $countBy(fn($i) => $i['status'] === 'paid')],
+    'cancelled' => ['Storniert', $countBy(fn($i) => $i['status'] === 'cancelled')],
+], fn($f, $key) => $key === '' || $f[1] > 0 || $key === $statusFilter, ARRAY_FILTER_USE_BOTH);
+$shown = array_values(array_filter($invoices, $passesFilter));
+$filterUrl = function (string $status) use ($search): string {
+    $q = array_filter(['status' => $status, 'search' => $search], fn($v) => $v !== '');
+    return '/dashboard/invoices' . ($q ? '?' . http_build_query($q) : '');
 };
-
-// ── Lokaler Stand je Haben-Rechnung ──────────────────────────────────────────
-// Haben sieht eine Stripe-Zahlung erst nach dem Bankabgleich; der lokale Stand zeigt sie sofort als bezahlt.
-$localPaid = [];
-$paidRows = array_merge(
-    $safeFetchAll("SELECT haben_invoice_id AS id, status, payment_status FROM orders
-                   WHERE user_id = ? AND haben_invoice_id IS NOT NULL", [$uid]),
-    $safeFetchAll("SELECT p.haben_invoice_id AS id, p.status, p.status AS payment_status FROM discord_bot_payments p
-                   JOIN discord_bot_subscriptions s ON p.subscription_id = s.id
-                   WHERE s.user_id = ? AND p.haben_invoice_id IS NOT NULL", [$uid]),
-    $safeFetchAll("SELECT haben_invoice_id AS id, status, status AS payment_status FROM webspace_payments
-                   WHERE user_id = ? AND haben_invoice_id IS NOT NULL", [$uid]),
-    $safeFetchAll("SELECT haben_invoice_id AS id, status, status AS payment_status FROM service_subscription_payments
-                   WHERE user_id = ? AND haben_invoice_id IS NOT NULL", [$uid]),
-    $safeFetchAll("SELECT haben_invoice_id AS id, status, status AS payment_status FROM manual_invoices
-                   WHERE (user_id = ? OR customer_email = ?) AND haben_invoice_id IS NOT NULL", [$uid, $currentUserEmail])
-);
-foreach ($paidRows as $row) {
-    if ($row['status'] === 'paid' || $row['payment_status'] === 'paid') {
-        $localPaid[$row['id']] = true;
-    }
-}
-
-// HostDesk- und Lizenz-Rechnungen haben eigene Blöcke (mit Lizenzschlüssel); dort nicht doppelt zeigen
-$hdPayments = $currentUserEmail ? $safeFetchAll("
-    SELECT hp.id, hp.amount, hp.status,
-           hp.haben_invoice_id, hp.haben_invoice_number, hp.lexware_voucher_number, hp.pdf_url, hp.paid_at, hp.created_at,
-           hs.domain, hs.license_key
-    FROM hostdesk_payments hp
-    JOIN hostdesk_subscriptions hs ON hs.id = hp.subscription_id
-    WHERE hs.user_id = ? OR hs.email = ?
-    ORDER BY hp.created_at DESC
-", [$uid, $currentUserEmail]) : [];
-$subInvoices = $safeFetchAll("
-    SELECT i.id AS local_id, i.invoice_number, i.amount, i.status, i.billing_period, i.due_date, i.created_at,
-           i.haben_invoice_id, lp.name AS product_name, l.license_key
-    FROM   invoices i
-    JOIN   licenses l   ON l.id  = i.license_id
-    JOIN   license_products lp ON lp.id = l.product_id
-    WHERE  l.user_id = ? AND i.license_id IS NOT NULL
-    ORDER  BY i.created_at DESC
-", [$uid]);
-$ownBlockIds = array_filter(array_merge(array_column($hdPayments, 'haben_invoice_id'), array_column($subInvoices, 'haben_invoice_id')));
-
-// ── Rechnungen aus der Buchhaltung (Haben) ───────────────────────────────────
-if (!habenConfigured()) {
-    $accountingError = t('invoices.error_api_not_configured');
-} elseif ($habenContactId) try {
-    $result = haben()->getContactInvoices($habenContactId);
-    if (!$result['success']) {
-        $accountingError = t('invoices.error_loading') . ' ' . ($result['error'] ?? t('invoices.error_unknown'));
-    }
-    foreach ($result['invoices'] ?? [] as $habenInvoice) {
-        if (in_array($habenInvoice['id'], $ownBlockIds, true) || $habenInvoice['kind'] !== 'rechnung') {
-            continue;
-        }
-        $display = HabenService::displayStatus($habenInvoice);
-        if (isset($localPaid[$habenInvoice['id']])) {
-            $display = 'paid';
-        }
-        $row = [
-            'id'             => $habenInvoice['id'],
-            'invoice_number' => $habenInvoice['number'] ?? '',
-            'amount'         => $habenInvoice['gross'],
-            'status'         => match ($display) { 'paid' => 'paid', 'cancelled' => 'cancelled', default => 'pending' },
-            'display_status' => $display,
-            'created_at'     => $habenInvoice['issue_date'] ?? '',
-            'due_date'       => $habenInvoice['due_date'] ?? '',
-            'project_title'  => $habenInvoice['title'] ?? 'Rechnung',
-            'is_haben'       => true,
-            'receipt_link'   => habenPdfLink('invoice', $habenInvoice['id']),
-        ];
-        if ($passesFilter($row)) {
-            $invoices[] = $row;
-        }
-    }
-} catch (\Throwable $e) {
-    // Unerwartete Antwort der Buchhaltung: Seite trotzdem anzeigen, Ursache ins Fehlerprotokoll
-    error_log('Dashboard invoices (Haben): ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-    $accountingError = t('invoices.error_loading') . ' ' . t('invoices.error_unknown');
-}
-
-// ── HostDesk-Abo ─────────────────────────────────────────────────────────────
-foreach ($hdPayments as $hdp) {
-    $localStatus = match ($hdp['status']) {
-        'paid'      => 'paid',
-        'failed',
-        'cancelled' => 'cancelled',
-        default     => 'pending',
+$fmtDate = fn($d) => $d ? date('d.m.Y', strtotime($d)) : '';
+$statusChip = function (array $inv): array {
+    return match (true) {
+        $inv['display_status'] === 'overdue' => ['ds-status--danger', 'Überfällig'],
+        $inv['status'] === 'pending'         => ['ds-status--open', 'Offen'],
+        $inv['status'] === 'paid'            => ['ds-status--ok', 'Bezahlt'],
+        $inv['status'] === 'cancelled'       => ['ds-status--muted', 'Storniert'],
+        default                              => ['ds-status--muted', ucfirst($inv['status'])],
     };
-    $row = [
-        'id'             => 'hd-' . $hdp['id'],
-        'invoice_number' => $hdp['haben_invoice_number'] ?: ($hdp['lexware_voucher_number'] ?: ('HD-' . str_pad($hdp['id'], 5, '0', STR_PAD_LEFT))),
-        'amount'         => (float) $hdp['amount'],
-        'status'         => $localStatus,
-        'display_status' => $localStatus === 'paid' ? 'paid' : 'open',
-        'created_at'     => $hdp['paid_at'] ?: $hdp['created_at'],
-        'due_date'       => '',
-        'project_title'  => 'HostDesk Lizenz – ' . $hdp['domain'],
-        'is_hostdesk'    => true,
-        'license_key'    => $hdp['license_key'],
-        'receipt_link'   => !empty($hdp['haben_invoice_id']) ? habenPdfLink('invoice', $hdp['haben_invoice_id'])
-                                                             : usableReceiptLink($hdp['pdf_url'] ?? null),
-    ];
-    if ($passesFilter($row)) {
-        $invoices[] = $row;
-    }
-}
-
-// ── Lizenz-Abos (lokale Tabelle invoices, auch wenn Haben beim Abrechnen nicht erreichbar war) ──
-$months = ['01'=>'Jan','02'=>'Feb','03'=>'Mär','04'=>'Apr','05'=>'Mai','06'=>'Jun',
-           '07'=>'Jul','08'=>'Aug','09'=>'Sep','10'=>'Okt','11'=>'Nov','12'=>'Dez'];
-foreach ($subInvoices as $si) {
-    $localStatus = match ($si['status']) {
-        'paid'      => 'paid',
-        'cancelled' => 'cancelled',
-        default     => 'pending',
-    };
-    $title = $si['product_name'];
-    if (!empty($si['billing_period'])) {
-        [$yr, $mo] = explode('-', $si['billing_period'] . '-00');
-        $title .= ' – ' . ($months[$mo] ?? $mo) . ' ' . $yr;
-    }
-    $row = [
-        'id'             => 'sub-' . $si['local_id'],
-        'invoice_number' => $si['invoice_number'],
-        'amount'         => (float) $si['amount'],
-        'status'         => $localStatus,
-        'display_status' => $localStatus === 'paid' ? 'paid' : 'open',
-        'created_at'     => $si['created_at'],
-        'due_date'       => $si['due_date'] ?? '',
-        'project_title'  => $title,
-        'is_subscription'=> true,
-        'license_key'    => $si['license_key'],
-        'receipt_link'   => habenPdfLink('invoice', $si['haben_invoice_id'] ?? null),
-    ];
-    if ($passesFilter($row)) {
-        $invoices[] = $row;
-    }
-}
-
-// ── Altbestand aus Lexware Office: nur noch die lokalen Daten, ohne PDF ──────
-$legacyRows = array_merge(
-    $safeFetchAll("SELECT id, project_title AS title, total_amount AS amount, status, payment_status, updated_at AS created_at
-                   FROM orders WHERE user_id = ? AND lexware_invoice_id IS NOT NULL AND haben_invoice_id IS NULL", [$uid]),
-    $safeFetchAll("SELECT id, COALESCE(title, 'Rechnung') AS title, total_amount AS amount, status, status AS payment_status, created_at,
-                          lexware_voucher_number AS number
-                   FROM manual_invoices WHERE (user_id = ? OR customer_email = ?) AND lexware_invoice_id IS NOT NULL AND haben_invoice_id IS NULL",
-                  [$uid, $currentUserEmail])
-);
-foreach ($legacyRows as $legacy) {
-    $paid = $legacy['status'] === 'paid' || $legacy['payment_status'] === 'paid';
-    $row = [
-        'id'             => 'legacy-' . $legacy['id'],
-        'invoice_number' => $legacy['number'] ?? ('#' . $legacy['id']),
-        'amount'         => (float) $legacy['amount'],
-        'status'         => $paid ? 'paid' : ($legacy['status'] === 'cancelled' ? 'cancelled' : 'pending'),
-        'display_status' => $paid ? 'paid' : 'open',
-        'created_at'     => $legacy['created_at'],
-        'due_date'       => '',
-        'project_title'  => $legacy['title'] ?: 'Rechnung',
-        'is_legacy'      => true,
-        'receipt_link'   => null,
-    ];
-    if ($passesFilter($row)) {
-        $invoices[] = $row;
-    }
-}
-
-// Sort by date descending
-usort($invoices, function($a, $b) {
-    return strtotime($b['created_at']) - strtotime($a['created_at']);
-});
-
-// Calculate statistics
-$totalInvoices = count($invoices);
-$paidInvoices = count(array_filter($invoices, fn($inv) => $inv['status'] === 'paid'));
-$pendingInvoices = count(array_filter($invoices, fn($inv) => $inv['status'] === 'pending'));
-$overdueInvoices = count(array_filter($invoices, fn($inv) => $inv['display_status'] === 'overdue'));
-$totalAmount = array_sum(array_column($invoices, 'amount'));
+};
+$stripePortal = defined('STRIPE_SECRET_KEY') && STRIPE_SECRET_KEY !== '';
 
 ob_start();
 ?>
 
-<div class="min-h-screen bg-gray-50 py-8">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Header -->
-        <div class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-900"><?php echo t('invoices.title'); ?></h1>
-            <p class="text-gray-600 mt-2"><?php echo t('invoices.subtitle'); ?></p>
-            <?php if (defined('STRIPE_SECRET_KEY') && STRIPE_SECRET_KEY !== ''): ?>
-            <a href="/api/stripe-portal.php" class="inline-flex items-center mt-3 text-sm text-primary-600 hover:text-primary-700">
-                <i class="fas fa-credit-card mr-2"></i><?php echo t('invoices.manage_payment_methods'); ?>
-            </a>
-            <?php if (($_GET['portal'] ?? '') === 'error'): ?>
-            <p class="text-sm text-red-600 mt-1"><?php echo t('invoices.portal_error'); ?></p>
+<header class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div>
+        <h1 class="font-display font-extrabold text-3xl">Rechnungen</h1>
+        <?php if ($invoices): ?>
+        <p class="text-[15px] mt-1" style="color:var(--ds-muted)">
+            <?php if ($openRows): ?>
+            <?= count($openRows) === 1 ? 'Eine Rechnung ist offen' : count($openRows) . ' Rechnungen sind offen' ?> (<span class="whitespace-nowrap tabular-nums"><?= formatPrice($openSum) ?></span>)<?= $overdueCount ? ', davon ' . $overdueCount . ' überfällig' : '' ?>.
+            <?php else: ?>
+            Alles bezahlt.
             <?php endif; ?>
-            <?php endif; ?>
-        </div>
-
-        <!-- Back to Dashboard -->
-        <div class="mb-6">
-            <a href="/dashboard" class="text-primary-600 hover:text-primary-700 flex items-center">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                </svg>
-                <?php echo t('invoices.back_to_dashboard'); ?>
-            </a>
-        </div>
-
-        <!-- Statistics Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-            <div class="bg-white overflow-hidden shadow rounded-lg">
-                <div class="p-5">
-                    <div class="flex items-center">
-                        <div class="flex-shrink-0">
-                            <svg class="h-6 w-6 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                        </div>
-                        <div class="ml-5 w-0 flex-1">
-                            <dl>
-                                <dt class="text-sm font-medium text-gray-500 truncate"><?php echo t('invoices.stats_total'); ?></dt>
-                                <dd class="text-lg font-medium text-gray-900"><?php echo $totalInvoices; ?></dd>
-                            </dl>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white overflow-hidden shadow rounded-lg">
-                <div class="p-5">
-                    <div class="flex items-center">
-                        <div class="flex-shrink-0">
-                            <svg class="h-6 w-6 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                        </div>
-                        <div class="ml-5 w-0 flex-1">
-                            <dl>
-                                <dt class="text-sm font-medium text-gray-500 truncate"><?php echo t('invoices.stats_paid'); ?></dt>
-                                <dd class="text-lg font-medium text-gray-900"><?php echo $paidInvoices; ?></dd>
-                            </dl>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white overflow-hidden shadow rounded-lg">
-                <div class="p-5">
-                    <div class="flex items-center">
-                        <div class="flex-shrink-0">
-                            <svg class="h-6 w-6 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                        </div>
-                        <div class="ml-5 w-0 flex-1">
-                            <dl>
-                                <dt class="text-sm font-medium text-gray-500 truncate"><?php echo t('invoices.stats_pending'); ?></dt>
-                                <dd class="text-lg font-medium text-gray-900"><?php echo $pendingInvoices; ?></dd>
-                            </dl>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white overflow-hidden shadow rounded-lg">
-                <div class="p-5">
-                    <div class="flex items-center">
-                        <div class="flex-shrink-0">
-                            <svg class="h-6 w-6 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-                            </svg>
-                        </div>
-                        <div class="ml-5 w-0 flex-1">
-                            <dl>
-                                <dt class="text-sm font-medium text-gray-500 truncate"><?php echo t('invoices.stats_total_amount'); ?></dt>
-                                <dd class="text-lg font-medium text-gray-900"><?php echo formatPrice($totalAmount); ?></dd>
-                            </dl>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <?php if ($accountingError): ?>
-        <div class="mb-6 rounded-md bg-yellow-50 p-4">
-            <div class="text-sm text-yellow-800"><?php echo htmlspecialchars($accountingError); ?></div>
-        </div>
-        <?php endif; ?>
-
-        <!-- Filters and Search -->
-        <div class="bg-white shadow rounded-lg p-6 mb-8">
-            <form method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label for="search" class="block text-sm font-medium text-gray-700"><?php echo t('invoices.search'); ?></label>
-                    <input type="text" id="search" name="search" value="<?php echo htmlspecialchars($search); ?>"
-                           placeholder="<?php echo t('invoices.search_placeholder'); ?>"
-                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
-                </div>
-
-                <div>
-                    <label for="status" class="block text-sm font-medium text-gray-700"><?php echo t('invoices.status'); ?></label>
-                    <select id="status" name="status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
-                        <option value=""><?php echo t('invoices.all_status'); ?></option>
-                        <option value="pending" <?php echo $statusFilter === 'pending' ? 'selected' : ''; ?>><?php echo t('invoices.status_pending'); ?></option>
-                        <option value="paid" <?php echo $statusFilter === 'paid' ? 'selected' : ''; ?>><?php echo t('invoices.status_paid'); ?></option>
-                        <option value="overdue" <?php echo $statusFilter === 'overdue' ? 'selected' : ''; ?>><?php echo t('invoices.status_overdue'); ?></option>
-                        <option value="cancelled" <?php echo $statusFilter === 'cancelled' ? 'selected' : ''; ?>><?php echo t('invoices.status_cancelled'); ?></option>
-                    </select>
-                </div>
-
-                <div class="flex items-end space-x-2">
-                    <button type="submit" class="bg-primary-600 text-white px-4 py-2 rounded-md hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500">
-                        <?php echo t('invoices.filter'); ?>
-                    </button>
-                    <a href="/invoices" class="bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500">
-                        <?php echo t('invoices.reset'); ?>
-                    </a>
-                </div>
-            </form>
-        </div>
-
-        <!-- Invoices Table -->
-        <?php if (empty($invoices)): ?>
-            <div class="bg-white rounded-lg shadow p-6 text-center">
-                <div class="text-gray-500 mb-4">
-                    <svg class="mx-auto h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                </div>
-                <h3 class="text-lg font-medium text-gray-900 mb-2"><?php echo t('invoices.no_invoices'); ?></h3>
-                <p class="text-gray-500 mb-4"><?php echo t('invoices.no_invoices_desc'); ?></p>
-                <a href="/order" class="ds-btn ds-btn--navy ds-btn--sm">
-                    <?php echo t('invoices.new_order'); ?>
-                </a>
-            </div>
-        <?php else: ?>
-            <div class="bg-white shadow overflow-hidden sm:rounded-md">
-                <ul class="divide-y divide-gray-200">
-                    <?php foreach ($invoices as $invoice): ?>
-                        <?php
-                        $displayStatus = $invoice['display_status'] ?? $invoice['status'];
-                        $statusColors = [
-                            'pending' => 'bg-yellow-100 text-yellow-800',
-                            'paid' => 'bg-green-100 text-green-800',
-                            'cancelled' => 'bg-gray-100 text-gray-800'
-                        ];
-                        // Overdue gets special treatment
-                        if ($displayStatus === 'overdue') {
-                            $statusClass = 'bg-red-100 text-red-800';
-                            $statusText = t('invoices.status_overdue');
-                        } else {
-                            $statusClass = $statusColors[$invoice['status']] ?? 'bg-gray-100 text-gray-800';
-                            $statusText = match($invoice['status']) {
-                                'pending' => t('invoices.status_pending'),
-                                'paid' => t('invoices.status_paid'),
-                                'cancelled' => t('invoices.status_cancelled'),
-                                default => ucfirst($invoice['status'])
-                            };
-                        }
-                        ?>
-                        <li class="px-6 py-4">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center">
-                                    <div class="flex-shrink-0">
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium <?php echo $statusClass; ?>">
-                                            <?php echo $statusText; ?>
-                                        </span>
-                                    </div>
-                                    <div class="ml-4">
-                                        <div class="text-sm font-medium text-gray-900">
-                                            <?php echo t('invoices.invoice'); ?> <?php echo htmlspecialchars($invoice['invoice_number']); ?>
-                                        </div>
-                                        <div class="text-sm text-gray-500 flex items-center gap-2">
-                                            <?php echo htmlspecialchars($invoice['project_title']); ?>
-                                            <?php if (!empty($invoice['is_hostdesk'])): ?>
-                                                <span class="text-xs bg-sky-100 text-sky-700 px-1.5 py-0.5 rounded font-medium">HostDesk</span>
-                                            <?php endif; ?>
-                                            <?php if (!empty($invoice['is_subscription'])): ?>
-                                                <span class="text-xs bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-medium">Lizenz-Abo</span>
-                                            <?php endif; ?>
-                                        </div>
-                                        <?php if ((!empty($invoice['is_hostdesk']) || !empty($invoice['is_subscription'])) && !empty($invoice['license_key'])): ?>
-                                        <div class="text-xs text-gray-500 mt-0.5 font-mono bg-gray-50 border border-gray-200 rounded px-2 py-0.5 inline-block">
-                                            🔑 <?php echo htmlspecialchars($invoice['license_key']); ?>
-                                        </div>
-                                        <?php endif; ?>
-                                        <div class="text-sm text-gray-500">
-                                            <?php echo t('invoices.created'); ?> <?php echo date('d.m.Y', strtotime($invoice['created_at'])); ?>
-                                            <?php if (!empty($invoice['due_date'])): ?>
-                                                • <?php echo t('invoices.due'); ?> <?php echo date('d.m.Y', strtotime($invoice['due_date'])); ?>
-                                            <?php endif; ?>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="flex items-center space-x-4">
-                                    <div class="text-right">
-                                        <div class="text-sm font-medium text-gray-900">
-                                            <?php echo formatPrice($invoice['amount']); ?>
-                                        </div>
-                                        <?php if ($invoice['status'] === 'pending'): ?>
-                                            <div class="text-xs text-yellow-600"><?php echo t('invoices.status_pending'); ?></div>
-                                        <?php elseif ($invoice['status'] === 'paid'): ?>
-                                            <div class="text-xs text-green-500"><?php echo t('invoices.status_paid'); ?></div>
-                                        <?php elseif ($displayStatus === 'overdue'): ?>
-                                            <div class="text-xs text-red-600 font-semibold"><?php echo t('invoices.overdue_warning'); ?></div>
-                                        <?php endif; ?>
-                                    </div>
-                                    <div class="flex space-x-2">
-                                        <?php
-                                        // PDF nur für Rechnungen aus Haben; der Lexware-Altbestand hat keins mehr
-                                        $pdfViewUrl = $invoice['receipt_link'] ?? null;
-                                        ?>
-                                        <?php if (!empty($invoice['is_legacy'])): ?>
-                                        <span class="inline-flex items-center px-3 py-1 border border-gray-200 text-xs rounded text-gray-400 bg-gray-50" title="Rechnung aus Lexware Office (Altbestand); PDF auf Anfrage">Altbestand</span>
-                                        <?php elseif (!$pdfViewUrl): ?>
-                                        <span class="inline-flex items-center px-3 py-1 border border-gray-200 text-xs rounded text-gray-400 bg-gray-50 cursor-not-allowed" title="Rechnung wird nach Verarbeitung verfügbar">PDF folgt</span>
-                                        <?php else: ?>
-                                        <a href="<?php echo htmlspecialchars($pdfViewUrl); ?>"
-                                           class="inline-flex items-center px-3 py-1 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50"
-                                           target="_blank">
-                                            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                            </svg>
-                                            <?php echo t('invoices.view_pdf'); ?>
-                                        </a>
-                                        <?php endif; /* end !$isHostdeskNoPdf */ ?>
-                                        <?php if (empty($invoice['is_haben'])): ?>
-                                            <?php /* Online bezahlen nur für offene Rechnungen aus Haben; Abos laufen über Mandat */ ?>
-                                        <?php elseif ($invoice['status'] === 'pending' || $displayStatus === 'overdue'): ?>
-                                        <a href="/checkout?invoice=<?php echo urlencode($invoice['id']); ?>"
-                                           class="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded text-white bg-green-600 hover:bg-green-700">
-                                            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
-                                            </svg>
-                                            <?php echo t('invoices.pay_now'); ?>
-                                        </a>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-                            </div>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
+            Bezahlt insgesamt <span class="whitespace-nowrap tabular-nums font-semibold" style="color:var(--ds-ink)"><?= formatPrice($paidSum) ?></span>.
+        </p>
         <?php endif; ?>
     </div>
+    <?php if ($stripePortal): ?>
+    <a href="/api/stripe-portal.php" class="ds-btn ds-btn--light ds-btn--sm self-start sm:self-auto"><i class="fas fa-credit-card text-xs" aria-hidden="true"></i> Zahlungsmethoden verwalten</a>
+    <?php endif; ?>
+</header>
+
+<?php if ($stripePortal && ($_GET['portal'] ?? '') === 'error'): ?>
+<div class="ds-alert ds-alert--error mb-5" role="alert"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span><?= t('invoices.portal_error') ?></span></div>
+<?php endif; ?>
+<?php if ($accountingError): ?>
+<div class="ds-alert ds-alert--info mb-5" role="status"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i><span><?= htmlspecialchars($accountingError) ?></span></div>
+<?php endif; ?>
+
+<?php if (!$invoices): ?>
+<div class="ds-card p-10 md:p-14 text-center">
+    <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas fa-file-invoice text-xl" aria-hidden="true"></i></span>
+    <h2 class="font-display font-bold text-[21px]">Noch keine Rechnungen</h2>
+    <p class="text-[15px] mt-2 max-w-md mx-auto" style="color:var(--ds-muted)">Sobald Sie ein Angebot annehmen oder ein Monatspaket buchen, finden Sie die Rechnung hier und per E-Mail.</p>
+    <a href="/order" class="ds-btn ds-btn--navy mt-6">Projekt anfragen</a>
 </div>
+<?php else: ?>
+
+<?php if (count($invoices) > 1): ?>
+<nav class="flex flex-wrap items-center gap-2 mb-4" aria-label="Rechnungen filtern">
+    <?php foreach ($filters as $key => [$label, $count]): ?>
+    <a href="<?= htmlspecialchars($filterUrl($key)) ?>" class="ds-filter"<?= $statusFilter === $key ? ' aria-current="true"' : '' ?>><?= $label ?> <span class="ds-filter__count"><?= $count ?></span></a>
+    <?php endforeach; ?>
+    <?php if (count($invoices) > 8 || $search !== ''): ?>
+    <form method="GET" action="/dashboard/invoices" class="w-full sm:w-auto sm:ml-auto" role="search">
+        <?php if ($statusFilter !== ''): ?><input type="hidden" name="status" value="<?= htmlspecialchars($statusFilter) ?>"><?php endif; ?>
+        <label for="search" class="sr-only">Rechnungen durchsuchen</label>
+        <input type="search" id="search" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="Nummer oder Titel" class="sm:w-64">
+    </form>
+    <?php endif; ?>
+</nav>
+<?php endif; ?>
+
+<?php if (!$shown): ?>
+<div class="ds-card px-6 py-10 text-center">
+    <p class="text-[15px]" style="color:var(--ds-muted)">Keine Rechnungen<?= $search !== '' ? ' zu „' . htmlspecialchars($search) . '“' : '' ?><?= isset($filters[$statusFilter]) && $statusFilter !== '' ? ' mit dem Status „' . $filters[$statusFilter][0] . '“' : '' ?>.</p>
+    <a href="/dashboard/invoices" class="ds-btn ds-btn--light ds-btn--sm mt-4">Alle Rechnungen zeigen</a>
+</div>
+<?php else: ?>
+<ul class="ds-card divide-y overflow-hidden" style="border-color:var(--ds-border)" aria-label="Rechnungen">
+    <?php foreach ($shown as $inv):
+        [$chipClass, $chipText] = $statusChip($inv);
+        $pdf = $inv['receipt_link'] ?? null;
+        $isOpen = $inv['status'] === 'pending';
+        $meta = array_filter([
+            $inv['invoice_number'] !== '' ? 'Nr. ' . htmlspecialchars($inv['invoice_number']) : '',
+            !empty($inv['is_hostdesk']) ? 'HostDesk' : (!empty($inv['is_subscription']) ? 'Lizenz-Abo' : ''),
+            $isOpen && $inv['due_date'] ? 'fällig am ' . $fmtDate($inv['due_date'])
+                : ($inv['status'] === 'paid' && !empty($inv['paid_at']) ? 'bezahlt am ' . $fmtDate($inv['paid_at'])
+                : ($inv['created_at'] ? 'vom ' . $fmtDate($inv['created_at']) : '')),
+        ]);
+    ?>
+    <li class="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6" style="border-color:var(--ds-border)">
+        <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <p class="font-semibold text-[15px]"><?= htmlspecialchars($inv['project_title']) ?></p>
+                <span class="ds-status <?= $chipClass ?>"><?= $chipText ?></span>
+            </div>
+            <p class="text-sm mt-1" style="color:var(--ds-muted)"><?= implode(' · ', $meta) ?></p>
+            <?php if (!empty($inv['license_key'])): ?>
+            <p class="text-xs mt-1.5 font-mono break-all" style="color:var(--ds-muted)">Lizenz <?= htmlspecialchars($inv['license_key']) ?></p>
+            <?php endif; ?>
+        </div>
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-x-4 gap-y-2 flex-shrink-0">
+            <span class="font-semibold text-[15px] tabular-nums whitespace-nowrap"><?= formatPrice($inv['amount']) ?></span>
+            <div class="flex items-center gap-2">
+                <?php if (!empty($inv['is_legacy'])): ?>
+                <span class="text-sm" style="color:var(--ds-muted)">PDF auf Anfrage</span>
+                <?php elseif (!empty($inv['is_unbilled'])): ?>
+                <?php if ($pdf): ?><a href="<?= htmlspecialchars($pdf) ?>" class="ds-btn ds-btn--light ds-btn--sm" target="_blank" rel="noopener">Zahlungsbeleg</a><?php endif; ?>
+                <a href="/ticket" class="text-sm font-semibold underline underline-offset-2" style="color:var(--ds-navy-600)">Rechnung anfordern</a>
+                <?php elseif ($pdf): ?>
+                <a href="<?= htmlspecialchars($pdf) ?>" class="ds-btn ds-btn--light ds-btn--sm" target="_blank" rel="noopener" aria-label="<?= htmlspecialchars(trim('PDF ansehen: ' . $inv['project_title'] . ' ' . $inv['invoice_number'])) ?>"><i class="fas fa-file-pdf text-xs" aria-hidden="true"></i> PDF ansehen</a>
+                <?php else: ?>
+                <span class="text-sm" style="color:var(--ds-muted)">PDF folgt</span>
+                <?php endif; ?>
+                <?php if (!empty($inv['is_haben']) && $isOpen): // Online bezahlen nur für offene Rechnungen aus Haben; Abos laufen über das Mandat ?>
+                <a href="/checkout?invoice=<?= urlencode($inv['id']) ?>" class="ds-btn ds-btn--navy ds-btn--sm">Jetzt bezahlen</a>
+                <?php endif; ?>
+            </div>
+        </div>
+    </li>
+    <?php endforeach; ?>
+</ul>
+<?php endif; ?>
+<?php endif; ?>
 
 <?php
 $content = ob_get_clean();
 include __DIR__ . '/../../templates/dashboard-layout.php';
-?>

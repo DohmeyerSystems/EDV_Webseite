@@ -185,8 +185,34 @@ function completeTwoFactorLogin($twoFactorCode) {
     return 'invalid_2fa';
 }
 
+/** Mindestlänge für Passwörter: Registrierung, Profil und „Passwort vergessen“ */
+const PASSWORD_MIN_LENGTH = 10;
+
+/**
+ * Firma zur Rechnungsanschrift (user_billing_addresses.company). Die Spalte legt sich beim ersten Mal selbst an,
+ * wie orders.quote_items (quoteEnsureItemsColumn). Vor einer Transaktion aufrufen: ALTER TABLE beendet sie.
+ */
+function billingEnsureCompanyColumn(): bool
+{
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    try {
+        $db = getDB();
+        $has = $db->fetch("SELECT 1 AS x FROM INFORMATION_SCHEMA.COLUMNS
+                           WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_billing_addresses' AND COLUMN_NAME = 'company'");
+        if (!$has) {
+            $db->execute("ALTER TABLE user_billing_addresses ADD COLUMN company VARCHAR(255) NULL AFTER user_id");
+        }
+        return $ok = true;
+    } catch (Throwable $e) {
+        error_log('user_billing_addresses.company fehlt und ließ sich nicht anlegen: ' . $e->getMessage());
+        return $ok = false;
+    }
+}
+
 function register($firstName, $lastName, $email, $password, $addressData = [], ?string $redirect = null) {
     $db = getDB();
+    $withCompany = billingEnsureCompanyColumn() && !empty($addressData['company']);
 
     $db->beginTransaction();
     try {
@@ -211,9 +237,10 @@ function register($firstName, $lastName, $email, $password, $addressData = [], ?
         // Save billing address if provided
         if (!empty($addressData)) {
             $db->execute(
-                "INSERT INTO user_billing_addresses (user_id, street, zip, city, country, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, NOW(), NOW())",
-                [$userId, $addressData['street'] ?? '', $addressData['zip'] ?? '', $addressData['city'] ?? '', $addressData['country'] ?? 'DE']
+                "INSERT INTO user_billing_addresses (user_id, " . ($withCompany ? 'company, ' : '') . "street, zip, city, country, created_at, updated_at)
+                 VALUES (?, " . ($withCompany ? '?, ' : '') . "?, ?, ?, ?, NOW(), NOW())",
+                array_merge([$userId], $withCompany ? [$addressData['company']] : [],
+                            [$addressData['street'] ?? '', $addressData['zip'] ?? '', $addressData['city'] ?? '', $addressData['country'] ?? 'DE'])
             );
         }
         
