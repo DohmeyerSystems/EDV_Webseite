@@ -201,6 +201,9 @@ function licenseUpdateCheck(string $key, string $slug, ?string $domain, ?string 
         'file_name'        => $release['file_name'],
         'size'             => (int) $release['file_size'],
         'sha256'           => $release['sha256'],
+        // Signiert mit dem Lizenzschlüssel: Die Software installiert nur, was hierzu passt (Version, Größe, Summe)
+        'release_token'    => LicenseCrypto::sign(['purpose' => 'release', 'product' => $slug, 'version' => $release['version'],
+                                                   'size' => (int) $release['file_size'], 'sha256' => $release['sha256'], 'issued_at' => time()]),
         'download_url'     => SITE_URL . '/api/licenses/download?token=' . rawurlencode(licenseDownloadToken((int) $license['id'], (int) $release['id'])),
         'download_expires' => date('c', time() + LICENSE_DOWNLOAD_TOKEN_TTL),
         'expires_at'       => $license['expires_at'],
