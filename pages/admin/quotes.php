@@ -18,6 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 require_once __DIR__ . '/../../includes/quote-items.php';
                 $parsed = quoteItemsFromInput($_POST['items'] ?? null);
                 $items  = $parsed['items'];
+                $quoteNote = trim(mb_substr((string) ($_POST['quote_note'] ?? ''), 0, 1000));
                 // Was der Kunde zahlt; nach dem Festschreiben gilt der Betrag aus Haben
                 $quotedAmount = quoteItemsGross($items);
 
@@ -25,6 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     $error = implode(' ', $parsed['errors']);
                 } elseif ($quotedAmount <= 0) {
                     $error = 'Die Summe des Angebots muss größer als 0 sein.';
+                } elseif ($quoteNote === '' && quoteRateDeviates($items)) {
+                    $error = 'Der Stundensatz weicht vom Listenpreis (' . number_format(quoteHourlyRate(), 2, ',', '.') . ' €) ab. Bitte im Hinweis für den Kunden begründen.';
                 } else {
                     // Get order details
                     $order = $db->fetch(
@@ -59,6 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                     'items'           => quoteItemsForHaben($items, (string) ($order['project_description'] ?? '')),
                                     'expiration_date' => date('Y-m-d', strtotime('+30 days')),
                                     'order_reference' => 'Auftrag ' . $orderId,
+                                    'remark'          => $quoteNote,
                                 ]);
 
                                 if ($quoteResult['success'] && !empty($quoteResult['finalized'])) {
@@ -92,6 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
                         // Positionen am Auftrag: der Kunde sieht sie im Kundenbereich vor der Annahme
                         quoteItemsStore((int) $orderId, $items);
+                        quoteNoteStore((int) $orderId, $quoteNote);
 
                         // Angebot an den Kunden: über Haben (Vorlage, PDF, Mail-Protokoll am Angebot) mit dem Link zum
                         // Annehmen im Kundenbereich, sonst als Mail der Website mit dem PDF
@@ -318,6 +323,15 @@ ob_start();
                         Die Projektbeschreibung steht unter der ersten Position.</p>
                 </fieldset>
 
+                <div class="mb-4">
+                    <label for="quote_note" class="block text-sm font-medium text-gray-700 mb-1">Hinweis für den Kunden (optional)</label>
+                    <textarea id="quote_note" name="quote_note" rows="2" maxlength="1000" aria-describedby="quote_note_hint"
+                              class="block w-full border-gray-300 rounded-md shadow-sm focus:ring-primary-500 focus:border-primary-500 text-sm"
+                              placeholder="z. B. Eilauftrag: Umsetzung am Wochenende, daher 85 €/Std. statt 60 €/Std."></textarea>
+                    <p id="quote_note_hint" class="mt-1 text-xs text-gray-500">Steht im Kundenbereich unter den Positionen und als Bemerkung im PDF.
+                        <strong id="quote_note_required" class="text-amber-700" hidden>Der Stundensatz weicht vom Listenpreis ab: hier bitte begründen.</strong></p>
+                </div>
+
                 <div class="flex justify-end space-x-3 mt-6">
                     <button type="button" onclick="closeQuoteModal()"
                             class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
@@ -413,14 +427,18 @@ function addQuoteItem(values = {}) {
 }
 function updateQuoteTotal() {
     let cents = 0;
+    let deviates = false;   // Stundensatz ≠ Listenpreis: Hinweis wird Pflicht (wie auf dem Server)
     document.querySelectorAll('#quoteItems tr').forEach((tr) => {
         const c = lineCents(parseNumber(tr.querySelector('[name$="[quantity]"]').value), parseNumber(tr.querySelector('[name$="[price]"]').value));
         tr.querySelector('[data-line]').textContent = euro(c / 100);
+        if (tr.querySelector('select').value === 'Std.' && QUOTE_HOURLY_RATE > 0 && Math.abs(parseNumber(tr.querySelector('[name$="[price]"]').value) - QUOTE_HOURLY_RATE) >= 0.005) deviates = true;
         cents += c;
     });
     document.getElementById('quoteTotal').textContent = euro(cents / 100);
     const gross = document.getElementById('quoteGross');
     if (gross) gross.textContent = euro((QUOTE_NETTO ? cents + Math.round(cents * QUOTE_TAX_RATE / 10000) : cents) / 100);
+    const req = document.getElementById('quote_note_required');
+    if (req) { req.hidden = !deviates; document.getElementById('quote_note').required = deviates; }
 }
 
 // Close modal on outside click

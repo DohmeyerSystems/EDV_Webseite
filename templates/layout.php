@@ -97,14 +97,16 @@
                         <!-- User Dropdown (Dashboard + Admin inside) -->
                         <div class="relative" id="userDropdown">
                             <?php
-                                $userName  = trim((string) ($_SESSION['user_name'] ?? '')) ?: 'Mein Konto';
-                                $firstName = explode(' ', $userName)[0];
-                                $initial   = strtoupper(mb_substr($firstName, 0, 1));
+                                // Name aus der Sitzung, sonst aus dem Konto; ohne Namen „Konto“ mit Personen-Icon (nicht „M Mein“)
+                                $userName  = trim((string) ($_SESSION['user_name'] ?? ''));
+                                if ($userName === '' && ($navUser = getCurrentUser())) $userName = trim(($navUser['first_name'] ?? '') . ' ' . ($navUser['last_name'] ?? ''));
+                                $firstName = $userName !== '' ? explode(' ', $userName)[0] : 'Konto';
+                                $initial   = $userName !== '' ? strtoupper(mb_substr($firstName, 0, 1)) : '';
                             ?>
                             <button type="button" onclick="toggleUserMenu()" aria-haspopup="true" aria-expanded="false" aria-controls="userMenu"
                                     class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-lg text-sm font-medium text-white transition-colors" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);">
                                 <span class="w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs flex-shrink-0" style="background:var(--ds-gold);color:var(--ds-ink);">
-                                    <?php echo htmlspecialchars($initial); ?>
+                                    <?php echo $initial !== '' ? htmlspecialchars($initial) : '<i class="fas fa-user text-[11px]" aria-hidden="true"></i>'; ?>
                                 </span>
                                 <span><?php echo htmlspecialchars($firstName); ?></span>
                                 <i class="fas fa-chevron-down text-[10px]" style="color:var(--ds-muted-dark)" aria-hidden="true"></i>
@@ -168,7 +170,7 @@
 
                 <div class="mt-2 pt-3 flex flex-col gap-2" style="border-top:1px solid rgba(255,255,255,.08)">
                 <?php if (isLoggedIn()): ?>
-                    <div class="px-3 text-xs font-medium uppercase tracking-wider" style="color:var(--ds-muted-dark)"><?php echo htmlspecialchars(trim((string) ($_SESSION['user_name'] ?? '')) ?: 'Mein Konto'); ?></div>
+                    <div class="px-3 text-xs font-medium uppercase tracking-wider" style="color:var(--ds-muted-dark)"><?php echo htmlspecialchars(($userName ?? '') ?: 'Mein Konto'); ?></div>
                     <a href="/dashboard" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5"><i class="fas fa-th-large w-4 text-gold-400" aria-hidden="true"></i> Dashboard</a>
                     <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
                     <a href="/admin" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5"><i class="fas fa-shield-alt w-4 text-gold-400" aria-hidden="true"></i> Admin-Panel</a>

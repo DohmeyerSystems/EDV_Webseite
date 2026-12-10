@@ -7,7 +7,7 @@ return [
     'home' => [
         'eyebrow'          => 'Webentwicklung · Minecraft · Hosting · IT-Service',
         'hero_title'       => 'Ich baue Software, <span class="text-gold-300">die funktioniert.</span>',
-        'hero_subtitle'    => 'Sie sprechen direkt mit dem Entwickler – vom ersten Code bis zum Go-Live. Für Unternehmen, Communitys und Privatkunden. Ohne Agentur, ohne Outsourcing.',
+        'hero_subtitle'    => 'Sie sprechen direkt mit mir, dem Entwickler – von der Anfrage bis zum Go-Live. Ich programmiere selbst, nichts wird ausgelagert. Für Firmen, Vereine, Communitys und Privatleute.',
         'hero_note'        => 'Kostenlos und unverbindlich – Sie bekommen ein schriftliches Angebot.',
         'hero_code_comment' => '// sauber, dokumentiert, getestet',
 
@@ -15,10 +15,10 @@ return [
         'trust_1_text'  => 'Kein Vertrieb dazwischen, kurze Wege.',
         'trust_2_title' => 'Preis vor Start',
         'trust_2_text'  => 'Schriftlich: Umfang, Zeitplan, Festpreis oder Stundensatz.',
-        'trust_3_title' => 'Sauberer Code',
-        'trust_3_text'  => 'Dokumentiert, wartbar, 100 % Eigenentwicklung.',
-        'trust_4_title' => 'Made in Germany',
-        'trust_4_text'  => 'Volle Kostentransparenz, deutscher Support.',
+        'trust_3_title' => 'Selbst programmiert',
+        'trust_3_text'  => 'Jede Zeile von mir, nichts zugekauft oder ausgelagert.',
+        'trust_4_title' => 'Aus Deutschland',
+        'trust_4_text'  => 'Vertrag, Rechnung und Support auf Deutsch.',
 
         'services_eyebrow' => 'Leistungen',
         'services_title'   => 'Entwicklung, die man anfassen kann.',
@@ -33,7 +33,7 @@ return [
         'stat_4_value' => '3',
         'stat_4_label' => 'Werktage bis zum<br>Festpreis-Angebot',
 
-        'audience_title' => 'Für Unternehmen, Communitys und Privatkunden',
+        'audience_title' => 'Für Firmen, Vereine und Communitys',
         'audience_text'  => 'Ob Webanwendung für Ihr Unternehmen oder Plugin für Ihren Server – Sie bekommen eine Lösung, die genau so viel kann, wie Sie brauchen.',
         'biz_title' => 'Für Unternehmen',
         'biz_text'  => 'Individuelle Software und Infrastruktur, die mit Ihrem Geschäft wächst.',
@@ -42,7 +42,7 @@ return [
         'biz_3' => 'Webspace-Reselling unter eigener Marke',
         'biz_4' => 'HostDesk – Hosting-Panel für Anbieter',
         'biz_cta' => 'Projekt anfragen',
-        'priv_title' => 'Für Communitys &amp; Privatkunden',
+        'priv_title' => 'Für Vereine, Communitys &amp; Privatleute',
         'priv_text'  => 'Unkompliziert, verständlich und fair bepreist – mit festen Paketen.',
         'priv_1' => 'Minecraft-Plugins nach Maß',
         'priv_2' => 'Discord-Bot- &amp; Webspace-Hosting',

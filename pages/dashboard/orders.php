@@ -426,6 +426,9 @@ ob_start();
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
+            <?php if (trim((string) ($order['quote_note'] ?? '')) !== ''): ?>
+                <p class="text-[15px] mb-3 rounded-lg px-4 py-3" style="background:var(--ds-info-bg);color:var(--ds-line-navy)"><strong>Hinweis zum Angebot:</strong> <?php echo nl2br(htmlspecialchars($order['quote_note'])); ?></p>
+            <?php endif; ?>
             <?php if ($pdf): ?>
                 <a href="<?php echo htmlspecialchars($pdf); ?>" class="inline-flex items-center gap-2 font-semibold text-[15px] min-h-[44px]" style="color:var(--ds-navy-600)"><i class="fas fa-file-pdf" aria-hidden="true"></i> Angebot als PDF ansehen</a>
             <?php endif; ?>

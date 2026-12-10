@@ -129,6 +129,34 @@ function quoteItemsStore(int $orderId, array $items): void
     }
 }
 
+/**
+ * Weicht ein Stundensatz im Angebot vom Listenpreis (QUOTE_HOURLY_RATE, wie auf /services) ab? Dann braucht das
+ * Angebot einen Hinweis für den Kunden, warum.
+ */
+function quoteRateDeviates(array $items): bool
+{
+    $rate = quoteHourlyRate();
+    if ($rate <= 0) return false;
+    foreach ($items as $item) {
+        if (($item['unit'] ?? '') === 'Std.' && abs((float) $item['price'] - $rate) >= 0.005) return true;
+    }
+    return false;
+}
+
+/** Hinweis für den Kunden am Auftrag ablegen (Spalte quote_note legt sich beim ersten Mal selbst an) */
+function quoteNoteStore(int $orderId, string $note): void
+{
+    try {
+        $db = getDB();
+        if (!$db->fetch("SELECT 1 AS x FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'quote_note'")) {
+            $db->execute("ALTER TABLE orders ADD COLUMN quote_note TEXT NULL");
+        }
+        $db->execute("UPDATE orders SET quote_note = ? WHERE id = ?", [$note !== '' ? $note : null, $orderId]);
+    } catch (Throwable $e) {
+        error_log("quote_note für Auftrag $orderId nicht gespeichert: " . $e->getMessage());
+    }
+}
+
 /** Gespeicherte Positionen eines Auftrags (leer bei älteren Angeboten oder kaputtem JSON) */
 function quoteItemsOf(array $order): array
 {

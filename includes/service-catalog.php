@@ -144,7 +144,7 @@ function servicePriceParts(array $service): array
     $en = function_exists('getCurrentLanguage') && getCurrentLanguage() !== 'de';
     return match ($service['price_model'] ?? 'project') {
         'fixed'   => ['prefix' => $en ? 'Fixed price' : 'Festpreis', 'amount' => $amount, 'suffix' => ''],
-        'hourly'  => ['prefix' => $en ? 'from' : 'ab', 'amount' => $amount, 'suffix' => $en ? '/ hour' : '/ Std.'],
+        'hourly'  => ['prefix' => $en ? 'Hourly rate' : 'Stundensatz', 'amount' => $amount, 'suffix' => $en ? '/ hour' : '/ Std.'],
         'monthly' => ['prefix' => $en ? 'Subscription' : 'Abo', 'amount' => $amount, 'suffix' => $en ? '/ month' : '/ Monat'],
         default   => ['prefix' => $en ? 'from' : 'ab', 'amount' => $amount, 'suffix' => ''],
     };

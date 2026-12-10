@@ -7,7 +7,7 @@ return [
     'home' => [
         'eyebrow'          => 'Web development · Minecraft · Hosting · IT service',
         'hero_title'       => 'I build software <span class="text-gold-300">that works.</span>',
-        'hero_subtitle'    => 'You talk directly to the developer – from the first line of code to go-live. For businesses, communities and private customers. No agency, no outsourcing.',
+        'hero_subtitle'    => 'You talk directly to me, the developer – from the first request to go-live. I write the code myself, nothing is outsourced. For businesses, clubs, communities and individuals.',
         'hero_note'        => 'Free and without obligation – you get a written quote.',
         'hero_code_comment' => '// clean, documented, tested',
 
@@ -15,10 +15,10 @@ return [
         'trust_1_text'  => 'No sales layer in between.',
         'trust_2_title' => 'Price upfront',
         'trust_2_text'  => 'In writing: scope, timeline, fixed price or hourly rate.',
-        'trust_3_title' => 'Clean code',
-        'trust_3_text'  => 'Documented, maintainable, built in-house.',
-        'trust_4_title' => 'Made in Germany',
-        'trust_4_text'  => 'Transparent costs, German support.',
+        'trust_3_title' => 'Written by me',
+        'trust_3_text'  => 'Every line is mine, nothing bought in or outsourced.',
+        'trust_4_title' => 'Based in Germany',
+        'trust_4_text'  => 'Contract, invoice and support in German.',
 
         'services_eyebrow' => 'Services',
         'services_title'   => 'Development you can actually use.',
@@ -33,7 +33,7 @@ return [
         'stat_4_value' => '3',
         'stat_4_label' => 'business days to a<br>fixed-price quote',
 
-        'audience_title' => 'For businesses, communities and private customers',
+        'audience_title' => 'For businesses, clubs and communities',
         'audience_text'  => 'A web app for your business or a plugin for your server – you get a solution that does exactly what you need.',
         'biz_title' => 'For businesses',
         'biz_text'  => 'Custom software and infrastructure that grows with your business.',
@@ -42,7 +42,7 @@ return [
         'biz_3' => 'Webspace reselling under your own brand',
         'biz_4' => 'HostDesk – hosting panel for providers',
         'biz_cta' => 'Request a project',
-        'priv_title' => 'For communities &amp; private customers',
+        'priv_title' => 'For clubs, communities &amp; individuals',
         'priv_text'  => 'Simple, understandable and fairly priced – with fixed packages.',
         'priv_1' => 'Custom Minecraft plugins',
         'priv_2' => 'Discord bot &amp; webspace hosting',

@@ -660,7 +660,7 @@ function priceTaxNote(bool $short = true): string
     $de   = !function_exists('getCurrentLanguage') || getCurrentLanguage() === 'de';
     if ($rate <= 0) {
         if ($short) return $de ? 'ohne USt. (§ 19 UStG)' : 'no VAT (§ 19 UStG)';
-        return $de ? 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.' : 'No VAT is charged under § 19 UStG (small business).';
+        return $de ? 'Alle Preise ohne USt. (§ 19 UStG).' : 'All prices without VAT (§ 19 UStG).';
     }
     $percent = rtrim(rtrim(number_format($rate / 100, 2, ',', '.'), '0'), ',');
     $gross   = defined('HABEN_PRICE_MODE') && HABEN_PRICE_MODE === 'brutto';

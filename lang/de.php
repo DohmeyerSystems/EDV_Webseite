@@ -297,6 +297,7 @@ return [
         'block_packages_text' => 'Direkt buchen, monatlich kündbar. Betreuung, Wartung und Entwicklung zum festen Monatspreis.',
         'book_package' => 'Paket buchen',
         'request_fixed' => 'Festpreis anfragen',
+        'fixed_note' => 'Vorher prüfe ich kurz, ob das Paket zu Ihrem Vorhaben passt. Passt es, kommt das Angebot zum Festpreis.',
         'request_consulting' => 'Beratung anfragen',
         'features_more' => '%d weitere Punkte zeigen',
         'features_more_one' => '1 weiteren Punkt zeigen',

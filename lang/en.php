@@ -297,6 +297,7 @@ return [
         'block_packages_text' => 'Book directly, cancel monthly. Support, maintenance and development at a fixed monthly price.',
         'book_package' => 'Book package',
         'request_fixed' => 'Request fixed price',
+        'fixed_note' => 'I first check briefly whether the package fits your project. If it does, you get a fixed-price quote.',
         'request_consulting' => 'Request consulting',
         'features_more' => 'Show %d more',
         'features_more_one' => 'Show 1 more',

@@ -93,6 +93,9 @@ echo ds_hero([
                                     <?php echo $action; ?> <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
                                 </a>
                             </div>
+                            <?php if (($service['price_model'] ?? '') === 'fixed'): // F36: warum anfragen statt direkt buchen ?>
+                                <p class="text-sm -mt-1" style="color:var(--ds-muted)"><?php echo t('services.fixed_note'); ?></p>
+                            <?php endif; ?>
                         </article>
                     <?php endforeach; ?>
                 </div>

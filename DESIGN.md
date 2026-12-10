@@ -407,8 +407,13 @@ Griffig und direkt.
   wie Paper oder Spigot bleiben, die Zielgruppe kennt sie.
 
 ### Preis
-- `priceTaxNote()` gibt den einen Steuerhinweis aus: „ohne USt. (§ 19 UStG)“.
-- Preise stehen mit Einheit da (€, € / Monat, € / Std.), „ab“ nur bei Projekten.
+- `priceTaxNote()` gibt den einen Steuerhinweis aus: „ohne USt. (§ 19 UStG)“ am Preis, als Satz unter einer
+  Preisliste „Alle Preise ohne USt. (§ 19 UStG).“
+- Preise stehen mit Einheit da (€, € / Monat, € / Std.), „ab“ nur bei Projekten. Stundenpreise tragen „Stundensatz“,
+  Pakete „Festpreis“, Abos „Abo“.
+- Ein Festpreis-Paket, das erst angefragt wird, sagt darunter, warum: erst prüfen, dann Angebot zum Festpreis.
+- Weicht ein Angebot vom Listen-Stundensatz ab, steht die Begründung als „Hinweis zum Angebot“ beim Kunden und im
+  Beleg; ohne Begründung lässt der Admin das Angebot nicht raus.
 
 ## Do's and Don'ts
 
