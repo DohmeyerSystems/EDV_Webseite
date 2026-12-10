@@ -120,7 +120,7 @@ echo ds_hero([
 <section class="pt-16 md:pt-20">
     <div class="ds-container">
         <?php echo ds_section_head(t('services.faq_badge'), t('services.faq_title'), t('services.faq_subtitle'), true); ?>
-        <?php echo ds_faq(array_map(fn($n) => ['q' => t("services.faq_q{$n}"), 'a' => t("services.faq_a{$n}")], [1, 2, 3, 4])); ?>
+        <?php echo ds_faq(array_map(fn($n) => ['q' => t("services.faq_q{$n}"), 'a' => t("services.faq_a{$n}")], [2, 3, 4, 1]))   // Käuferfragen zuerst, Technik zuletzt; ?>
     </div>
 </section>
 

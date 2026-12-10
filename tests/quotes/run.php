@@ -54,5 +54,8 @@ $lines = HabenService::lines(['items' => $forHaben]);
 check('Haben bekommt Stunden in Tausendsteln, Preis in Cent, Einheit Std.', $lines[0]['quantity'] === 12500 && $lines[0]['unitPrice'] === 8500
     && $lines[0]['unit'] === 'Std.' && $lines[1]['unit'] === 'Psch.' && $lines[0]['detail'] === 'Shop mit Zahlungsanbindung', json_encode($lines));
 
+check('Kunde liest „Pauschal“ statt „Psch.“, Stunden mit Komma', quoteQuantityLabel(['quantity' => 1, 'unit' => 'Psch.']) === 'Pauschal'
+    && quoteQuantityLabel(['quantity' => 2, 'unit' => 'Psch.']) === '2 × pauschal' && quoteQuantityLabel(['quantity' => 12.5, 'unit' => 'Std.']) === '12,5 Std.');
+
 echo "\n$passed bestanden, $failures fehlgeschlagen\n";
 exit($failures ? 1 : 0);

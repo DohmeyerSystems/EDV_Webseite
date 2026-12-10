@@ -169,5 +169,8 @@ function quoteItemsOf(array $order): array
 function quoteQuantityLabel(array $item): string
 {
     $q = rtrim(rtrim(number_format((float) $item['quantity'], 3, ',', '.'), '0'), ',');
+    if ($item['unit'] === 'Psch.') {
+        return $q === '1' ? 'Pauschal' : $q . ' × pauschal';   // „Psch.“ ist Buchhaltungskürzel, Kunden lesen das Wort
+    }
     return $q . ' ' . $item['unit'];
 }

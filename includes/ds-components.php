@@ -36,7 +36,7 @@ function ds_hero(array $o): string
         $chips = '<ul class="flex flex-wrap gap-2 mt-2' . ($center ? ' justify-center' : '') . '">';
         foreach ($o['chips'] as $c) {
             $icon = !empty($c['icon']) ? '<i class="' . $c['icon'] . '" aria-hidden="true" style="color:var(--ds-gold-light)"></i>' : '';
-            $chips .= '<li class="ds-chip" style="font-family:Inter,sans-serif;font-size:13px;color:var(--ds-nav-text)">' . $icon . $c['label'] . '</li>';
+            $chips .= '<li class="ds-chip" style="font-size:13px;color:var(--ds-nav-text)">' . $icon . $c['label'] . '</li>';
         }
         $chips .= '</ul>';
     }
@@ -200,7 +200,8 @@ function ds_auth_open(string $eyebrow = '', string $title = 'Alles an einem Ort.
     }
     return '<section class="ds-auth grid lg:grid-cols-2" style="min-height:calc(100vh - 72px)">'
         . '<aside class="ds-waves hidden lg:flex flex-col justify-center" style="background:var(--ds-navy-800)"><div class="px-12 xl:px-20 py-16 max-w-xl">'
-        . '<p class="font-display font-extrabold text-white text-4xl xl:text-5xl leading-tight mb-10">' . $title . '</p>'
+        . '<p class="font-display font-extrabold text-white text-4xl xl:text-5xl leading-tight mb-10">'
+        . preg_replace('~(?<=\p{L})([,.!?])~u', '<span class="ds-punct">$1</span>', $title) . '</p>'
         . '<ul class="flex flex-col gap-6">' . $list . '</ul></div></aside>'
         . '<div class="flex items-center justify-center px-4 py-12 md:px-10">';
 }

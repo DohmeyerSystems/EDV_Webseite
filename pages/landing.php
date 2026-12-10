@@ -40,11 +40,11 @@ $fmt = fn($v) => number_format((float) $v, 2, ',', '.') . ' €';
 ob_start();
 ?>
 
-<!-- Hero -->
+<!-- Hero: ohne Einblenden, der erste Bildschirm steht sofort da -->
 <section class="ds-waves text-white" style="background:var(--ds-navy-800);">
     <div class="ds-container py-16 md:py-24">
         <div class="grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-16 items-center">
-            <div class="flex flex-col gap-6 min-w-0" data-reveal>
+            <div class="flex flex-col gap-6 min-w-0">
                 <h1 class="font-display font-extrabold leading-[1.04] tracking-tight" style="font-size:clamp(34px,5.4vw,68px);">
                     <?php echo t('home.hero_title'); ?>
                 </h1>
@@ -78,7 +78,7 @@ ob_start();
 
             <!-- Hero-Visual: echtes Projekt im Browserrahmen, sonst das Code-Fenster -->
             <?php if ($heroProject && $heroImage): ?>
-            <a href="/projekt/<?php echo htmlspecialchars($heroProject['slug']); ?>" class="ds-hero-shot relative hidden sm:block pb-10 min-w-0" data-reveal data-reveal-delay="0.1">
+            <a href="/projekt/<?php echo htmlspecialchars($heroProject['slug']); ?>" class="ds-hero-shot relative hidden sm:block pb-10 min-w-0">
                 <span class="block rounded-[14px] overflow-hidden" style="background:var(--ds-navy-900);border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">
                     <span class="flex items-center gap-2 px-4 py-2.5" style="border-bottom:1px solid rgba(255,255,255,.08);">
                         <span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>
@@ -99,7 +99,7 @@ ob_start();
                 </span>
             </a>
             <?php else: ?>
-            <div class="relative hidden sm:block pb-10 min-w-0" data-reveal data-reveal-delay="0.1" aria-hidden="true">
+            <div class="relative hidden sm:block pb-10 min-w-0" aria-hidden="true">
                 <div class="rounded-[14px] overflow-hidden" style="background:var(--ds-navy-900);border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">
                     <div class="flex items-center gap-2 px-4 py-3" style="border-bottom:1px solid rgba(255,255,255,.08);">
                         <span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>

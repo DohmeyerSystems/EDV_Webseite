@@ -262,7 +262,7 @@ return [
         // Hero section
         'hero_title_1' => 'Leistungen',
         'hero_title_2' => 'mit klaren Preisen.',
-        'hero_subtitle' => 'Projekte und Festpreise fragen Sie unverbindlich an – Sie bekommen ein schriftliches Angebot. Monatspakete buchen Sie direkt und kündigen monatlich. Immer mit festem Ansprechpartner.',
+        'hero_subtitle' => 'Projekte und Festpreise fragen Sie unverbindlich an – Sie bekommen ein schriftliches Angebot. Monatspakete buchen Sie direkt und kündigen monatlich. Sie sprechen immer mit mir.',
         'hero_subtitle_1' => 'Klar definiert,',
         'hero_subtitle_2' => 'termingerecht umgesetzt,',
         'hero_subtitle_3' => 'sauber dokumentiert –',

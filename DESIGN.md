@@ -279,6 +279,11 @@ lesbar. Mono ist Inhalt, nie Dekoration.
 - **Label** (600, 14px): Feldbeschriftungen, Button-Text (15px, ab `ds-btn--sm` 14px) und Navigation.
 - **Body Small** (400, 15px): Beschreibungen unter Überschriften und in Karten, Titel in Listenzeilen (dann 600).
 - **Caption** (600, 13px): Chips und Status-Chips.
+- **Kleintext** (400, 12px, `text-xs`): Hilfszeilen unter Feldern, Metadaten in Listen, Fußnoten zum Preis.
+- **Abzeichen** (700, 11px, Großbuchstaben mit Laufweite): „LIVE“, „In Arbeit“, Hervorhebung an Karten. 10px nur für
+  Zähler in der Seitenleiste und kleine Pfeil-Icons. Kleiner als 10px gibt es nicht.
+- Die Stufen sind 16 / 15 / 14 / 13 / 12 / 11: Fließtext, Karte, Label, Chip, Kleintext, Abzeichen. Neue Größen
+  dazwischen nicht einführen.
 - **Overline** (700, 11px, Versalien, 0.1em): nur die Gruppenlabels der Seitenleiste auf Marineblau Nacht.
 
 ### Named Rules

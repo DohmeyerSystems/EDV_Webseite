@@ -208,7 +208,7 @@ Lexware Office ist vollständig ersetzt durch **Haben**, die eigene Buchhaltung 
 1. In Haben die **Firmendaten** vollständig pflegen (sonst lässt sich nichts festschreiben), Kleinunternehmer ja/nein wie bisher.
 2. **Einstellungen → KI-Assistenten und API**: Zugang einschalten, Token „Website“ mit den Rechten `kontakte:schreiben`, `rechnungen:festschreiben`, `angebote:festschreiben`, `angebote:versenden`, `rechnungen:versenden`; den Haken bei MCP entfernen.
    Unter **Einstellungen → E-Mail-Versand** den Mail-Zugang einrichten und die Vorlagen für Angebot und Rechnung prüfen: Mit ihnen schickt Haben Angebote und Rechnungen an die Kunden.
-3. In `.env`: `HABEN_API_URL=https://haben.…/api/v1`, `HABEN_API_TOKEN=hb_…`, `HABEN_TAX_RATE=0` (Kleinunternehmer) bzw. `1900`, `QUOTE_HOURLY_RATE=85` (Standard-Stundensatz für Angebote).
+3. In `.env`: `HABEN_API_URL=https://haben.…/api/v1`, `HABEN_API_TOKEN=hb_…`, `HABEN_TAX_RATE=0` (Kleinunternehmer) bzw. `1900`, `QUOTE_HOURLY_RATE=60` (Standard-Stundensatz für Angebote; derselbe Wert wie „ab 60 € / Std.“ im Service-Katalog, beide bei einer Preisänderung zusammen anpassen).
 4. **Stripe im Bankabgleich**: Haben holt die Stripe-Umsätze selbst ab. Unter **Bank** ein Konto der Art **Zahlungsdienstleister** mit Anbieter **Stripe** anlegen, dann unter **Einstellungen → Bank → Stripe** einen eingeschränkten Stripe-Schlüssel nur mit Lesezugriff auf Guthaben und Konto eintragen (Live-Modus; Testschlüssel nimmt Haben nicht an). Zahlungen, Gebühren und Auszahlungen kommen dann mit Geldtransit zum Bankkonto (Doku im Buchhaltungs-Repo: `docs/bank-zahlungsdienstleister.md`).
 5. `php scripts/run-haben-migration.php` (legt die Spalten `haben_*` an; `--dry-run` zeigt sie nur).
 
@@ -237,7 +237,7 @@ Kann Haben eine Rechnung nicht festschreiben (Kundenanschrift fehlt, Kleinuntern
 
 ### Angebote per Mail
 
-Im Formular unter `/admin/quotes` stehen die Positionen des Angebots: Bezeichnung, Menge, Einheit (Std., Pauschal, Stück, Tage, Monat) und Preis je Einheit, z. B. „Webentwicklung 12,5 Std. × 85 €“ und „Einrichtung 1 Pauschal × 199 €“. Bei Stunden ist der Standard-Stundensatz aus `QUOTE_HOURLY_RATE` vorbelegt und je Angebot änderbar. Jede Zeile wird eine Position in Haben, die Projektbeschreibung steht unter der ersten. Der Betrag am Auftrag ist die Summe, die Haben beim Festschreiben ausweist.
+Im Formular unter `/admin/quotes` stehen die Positionen des Angebots: Bezeichnung, Menge, Einheit (Std., Pauschal, Stück, Tage, Monat) und Preis je Einheit, z. B. „Webentwicklung 12,5 Std. × 60 €“ und „Einrichtung 1 Pauschal × 199 €“. Bei Stunden ist der Standard-Stundensatz aus `QUOTE_HOURLY_RATE` vorbelegt und je Angebot änderbar. Jede Zeile wird eine Position in Haben, die Projektbeschreibung steht unter der ersten. Der Betrag am Auftrag ist die Summe, die Haben beim Festschreiben ausweist.
 
 Haben sendet Angebot und Rechnung, nicht die Website: Betreff, Text und Signatur kommen aus den Mail-Vorlagen in Haben, das PDF hängt an, und der Versand steht im Mail-Protokoll am Beleg. Die Website gibt nur einen Absatz dazu, der vor der Grußformel steht: beim Angebot den Link in den Kundenbereich, bei der Rechnung den Zahlungslink. Kann Haben nicht senden (kein Mail-Zugang, Mailserver lehnt ab, Haben nicht erreichbar), geht die Mail der Website mit dem PDF aus Haben (`includes/quote-mail.php`).
 

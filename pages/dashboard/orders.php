@@ -301,7 +301,7 @@ ob_start();
                     <?php endif; ?>
                     <div class="flex flex-wrap gap-2">
                         <?php if ($isQuote): ?>
-                            <button type="button" class="ds-btn ds-btn--navy ds-btn--sm" onclick="document.getElementById('quote-<?php echo $id; ?>').showModal()">Angebot prüfen</button>
+                            <button type="button" class="ds-btn ds-btn--navy ds-btn--sm" onclick="document.getElementById('quote-<?php echo $id; ?>').showModal()">Prüfen und annehmen</button>
                         <?php endif; ?>
                         <?php if ($payUrl): ?>
                             <a href="<?php echo htmlspecialchars($payUrl); ?>" class="ds-btn ds-btn--navy ds-btn--sm"><?php echo t('orders.pay'); ?></a>

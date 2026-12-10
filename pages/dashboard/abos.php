@@ -75,6 +75,8 @@ ob_start();
         $ending = !$ended && !empty($abo['cancel_at_period_end']);
         // Beendet, ohne dass je eine Zahlung einging: die Buchung wurde nicht abgeschlossen
         $neverPaid = $ended && empty($payments[$abo['id']]);
+        // Ältere abgebrochene Buchungen sind erledigt und würden die Liste nur verlängern
+        if ($neverPaid && strtotime((string) $abo['created_at']) < strtotime('-30 days')) continue;
         if ($neverPaid): ?>
     <!-- Abgebrochene Buchung: kein Abo, nur ein Hinweis mit dem Weg zurück -->
     <div class="ds-card px-5 md:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -95,7 +97,7 @@ ob_start();
         <div class="flex flex-wrap items-center justify-between gap-3 px-5 md:px-6 py-4" style="<?= $ended ? 'background:var(--ds-info-bg);border-bottom:1px solid var(--ds-border)' : 'background:var(--ds-navy-800)' ?>">
             <div class="min-w-0">
                 <h2 id="abo-<?= (int) $abo['id'] ?>" class="font-display font-bold text-lg truncate" style="color:<?= $ended ? 'var(--ds-line-navy)' : '#fff' ?>"><?= htmlspecialchars($abo['service_name']) ?></h2>
-                <p class="text-xs" style="color:<?= $ended ? 'var(--ds-muted)' : 'var(--ds-muted-dark)' ?>"><?= $euro($abo['monthly_price']) ?> / Monat · seit <?= $date($abo['created_at']) ?></p>
+                <p class="text-xs" style="color:<?= $ended ? 'var(--ds-muted)' : 'var(--ds-muted-dark)' ?>"><?= $euro($abo['monthly_price']) ?> / Monat<?= $ended ? '' : ' · seit ' . $date($abo['created_at']) ?></p><?php /* beendet: Laufzeit und Ende stehen darunter */ ?>
             </div>
             <span class="text-xs font-semibold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5" style="<?= $stStyle ?>"><i class="fas <?= $stIcon ?>" aria-hidden="true"></i><?= $ending ? 'Gekündigt' : $stLabel ?></span>
         </div>
