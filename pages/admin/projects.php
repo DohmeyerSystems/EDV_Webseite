@@ -57,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             error_log("DEBUG AJAX: Received service_type: '" . $serviceType . "'");
             error_log("DEBUG AJAX: service_type length: " . strlen($serviceType));
             error_log("DEBUG AJAX: service_type is empty: " . (empty($serviceType) ? 'YES' : 'NO'));
-            error_log("DEBUG AJAX: POST data: " . json_encode($_POST));
+            error_log("DEBUG AJAX: POST data: " . json_encode(array_diff_key($_POST, ['csrf_token' => 1])));
 
             if (empty($serviceType)) {
                 error_log("DEBUG AJAX: ERROR - service_type is empty!");

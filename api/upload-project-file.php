@@ -34,6 +34,7 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
+csrf_protect(); // includes/csrf.php: schreibende Anfragen nur mit gültigem Token
 require_once __DIR__ . '/../includes/ProjectManager.php';
 
 // Check if user is logged in

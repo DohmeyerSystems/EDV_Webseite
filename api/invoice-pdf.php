@@ -4,6 +4,7 @@ session_start();
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
+csrf_protect(); // includes/csrf.php: schreibende Anfragen nur mit gültigem Token
 
 // Check authentication - allow both admin and customers for their own invoices
 if (!isset($_SESSION['user_id'])) {

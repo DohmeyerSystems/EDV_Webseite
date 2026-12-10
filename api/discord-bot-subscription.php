@@ -13,6 +13,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
+csrf_protect(); // includes/csrf.php: schreibende Anfragen nur mit gültigem Token
 require_once __DIR__ . '/../includes/subscriptions.php';
 
 // Check authentication

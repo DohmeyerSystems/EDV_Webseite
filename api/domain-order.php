@@ -35,6 +35,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/SkrimeService.php';
 session_start();
+csrf_protect(); // includes/csrf.php: schreibende Anfragen nur mit gültigem Token
 
 header('Content-Type: application/json');
 

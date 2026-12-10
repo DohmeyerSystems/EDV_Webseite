@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/haben.php';
+require_once __DIR__ . '/csrf.php';
 
 // Authentication functions
 function isLoggedIn() {
@@ -97,6 +98,7 @@ function login($email, $password, $twoFactorCode = null) {
                     $twoFactorAuth->verifyBackupCode($user['id'], $twoFactorCode)) {
                     // 2FA verified, complete login
                     session_regenerate_id(true);
+                    unset($_SESSION['csrf_token']); // neues CSRF-Token für die angemeldete Sitzung
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['user_email'] = $user['email'];
                     $_SESSION['user_role'] = $user['role'] ?? 'user';
@@ -113,6 +115,7 @@ function login($email, $password, $twoFactorCode = null) {
         } else {
             // No 2FA, complete login normally
             session_regenerate_id(true);
+            unset($_SESSION['csrf_token']); // neues CSRF-Token für die angemeldete Sitzung
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user_email'] = $user['email'];
             $_SESSION['user_role'] = $user['role'] ?? 'user';
@@ -170,6 +173,7 @@ function completeTwoFactorLogin($twoFactorCode) {
         $twoFactorAuth->verifyBackupCode($user['id'], $code)) {
         $clear();
         session_regenerate_id(true);
+        unset($_SESSION['csrf_token']); // neues CSRF-Token für die angemeldete Sitzung
         $_SESSION['user_id']    = $user['id'];
         $_SESSION['user_email'] = $user['email'];
         $_SESSION['user_role']  = $user['role'] ?? 'user';

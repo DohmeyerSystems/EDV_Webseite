@@ -271,16 +271,18 @@ if ($action === 'hd_status' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // ── Handle existing license actions ──────────────────────────────────────────
-if ($action === 'delete' && isset($_GET['id'])) {
-    $svc->deleteLicense((int)$_GET['id']);
+// Sperren und Löschen nur per POST: ein GET-Link liefe ohne CSRF-Token (includes/csrf.php prüft nur POST & Co.)
+$isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
+if ($isPost && $action === 'delete' && isset($_POST['id'])) {
+    $svc->deleteLicense((int)$_POST['id']);
     header('Location: /admin/licenses?deleted=1');
     exit;
 }
-if ($action === 'toggle' && isset($_GET['id'])) {
-    $lic = $svc->getLicenseById((int)$_GET['id']);
+if ($isPost && $action === 'toggle' && isset($_POST['id'])) {
+    $lic = $svc->getLicenseById((int)$_POST['id']);
     if ($lic) {
         $newStatus = $lic['status'] === 'active' ? 'suspended' : 'active';
-        $svc->updateLicense((int)$_GET['id'], ['status' => $newStatus]);
+        $svc->updateLicense((int)$_POST['id'], ['status' => $newStatus]);
     }
     header('Location: /admin/licenses');
     exit;
@@ -355,6 +357,7 @@ $prodTypeIcons = ['web'=>'🌐','minecraft_plugin'=>'🎮','software'=>'💻'];
 
 $pageTitle = 'Lizenzen – Admin';
 ?>
+<?php ob_start(); // Inhalt für admin-layout.php unten; fehlte, ohne lief ob_get_clean() ins Leere und die Seite lag hinter der Seitenleiste ?>
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -647,19 +650,26 @@ $pageTitle = 'Lizenzen – Admin';
                         <td class="px-4 py-3 text-xs text-gray-500"><?= date('d.m.Y', strtotime($lic['created_at'])) ?></td>
                         <td class="px-4 py-3">
                             <div class="flex gap-2">
-                                <a href="?action=toggle&id=<?= $lic['id'] ?>"
-                                   class="text-xs px-2 py-1 rounded border <?= $lic['status'] === 'active' ? 'border-orange-300 text-orange-600 hover:bg-orange-50' : 'border-green-300 text-green-600 hover:bg-green-50' ?>">
-                                    <?= $lic['status'] === 'active' ? 'Sperren' : 'Aktivieren' ?>
-                                </a>
+                                <form method="POST" class="contents">
+                                    <input type="hidden" name="action" value="toggle">
+                                    <input type="hidden" name="id" value="<?= (int)$lic['id'] ?>">
+                                    <button type="submit"
+                                       class="text-xs px-2 py-1 rounded border <?= $lic['status'] === 'active' ? 'border-orange-300 text-orange-600 hover:bg-orange-50' : 'border-green-300 text-green-600 hover:bg-green-50' ?>">
+                                        <?= $lic['status'] === 'active' ? 'Sperren' : 'Aktivieren' ?>
+                                    </button>
+                                </form>
                                 <button onclick="openEditModal(<?= htmlspecialchars(json_encode($lic)) ?>)"
                                         class="text-xs px-2 py-1 rounded border border-blue-300 text-blue-600 hover:bg-blue-50">
                                     Bearbeiten
                                 </button>
-                                <a href="?action=delete&id=<?= $lic['id'] ?>"
-                                   onclick="return confirm('Lizenz wirklich löschen?')"
-                                   class="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50">
-                                    Löschen
-                                </a>
+                                <form method="POST" class="contents" onsubmit="return confirm('Lizenz wirklich löschen?')">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="id" value="<?= (int)$lic['id'] ?>">
+                                    <button type="submit"
+                                       class="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50">
+                                        Löschen
+                                    </button>
+                                </form>
                             </div>
                         </td>
                     </tr>

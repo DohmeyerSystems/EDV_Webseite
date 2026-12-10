@@ -14,6 +14,7 @@ $publicKey = LicenseCrypto::getPublicKeyPem();
 
 $pageTitle = 'Lizenz-Produkte – Admin';
 ?>
+<?php ob_start(); // Inhalt für admin-layout.php unten; fehlte, ohne lief ob_get_clean() ins Leere und die Seite lag hinter der Seitenleiste ?>
 <!DOCTYPE html>
 <html lang="de">
 <head>

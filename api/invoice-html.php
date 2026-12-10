@@ -18,6 +18,7 @@ if (!$invoice_id) {
 // Database connection
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
+csrf_protect(); // includes/csrf.php: schreibende Anfragen nur mit gültigem Token
 
 try {
     $db = getDB();

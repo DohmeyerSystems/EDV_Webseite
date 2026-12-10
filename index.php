@@ -1,9 +1,15 @@
 <?php
-session_start();
+// Sitzung erst nach config.php starten: dort stehen die Cookie-Einstellungen (HttpOnly, Secure, SameSite)
 require_once 'config/database.php';
 require_once 'config/config.php';
 require_once 'includes/functions.php';
 require_once 'includes/language.php';
+session_start();
+
+// CSRF (includes/csrf.php): Token in HTML-Antworten einsetzen, schreibende Anfragen ohne gültiges Token abweisen.
+// Das Token entsteht hier, solange die Sitzung sicher noch offen ist.
+csrf_token();
+ob_start('csrf_output_filter');
 
 // Initialize language system
 initLanguage();
@@ -14,6 +20,8 @@ $path = parse_url($request, PHP_URL_PATH);
 
 // Entferne führende Slashes und query parameters
 $route = trim($path, '/');
+
+csrf_protect($route === 'login'); // includes/csrf.php; bei der Anmeldung auch ohne bestehende Anmeldung
 
 // API Routes
 if (strpos($route, 'api/') === 0) {

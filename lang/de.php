@@ -422,6 +422,13 @@ return [
         '403_title' => 'Zugriff verweigert',
         '403_message' => 'Sie haben keine Berechtigung, auf diese Seite zuzugreifen. Bitte melden Sie sich an oder wenden Sie sich an den Administrator.',
 
+        // Formular ohne gültiges CSRF-Token (includes/csrf.php)
+        'csrf_page_title' => 'Seite nicht mehr aktuell - Dohmeyer Systems',
+        'csrf_title' => 'Seite nicht mehr aktuell',
+        'csrf_message' => 'Es wurde nichts gespeichert. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.',
+        'csrf_too_large' => 'Die Datei ist zu groß. Es wurde nichts gespeichert.',
+        'csrf_reload' => 'Seite neu laden',
+
         // 500 Error
         '500_page_title' => 'Serverfehler - Dohmeyer Systems',
         '500_page_description' => 'Ein interner Serverfehler ist aufgetreten.',

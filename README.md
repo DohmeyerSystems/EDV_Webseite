@@ -61,6 +61,19 @@ Request ─▶ .htaccess ─▶ index.php
 
 Einzelne Endpunkte unter `api/*.php` und `api/webhook/*.php` werden direkt aufgerufen (Ausnahme in `.htaccess`).
 
+### CSRF-Schutz
+
+Schreibende Anfragen (POST, PUT, PATCH, DELETE) einer angemeldeten Person brauchen das Token ihrer Sitzung, sonst antwortet die Seite mit 403 („Seite nicht mehr aktuell“, bei JSON `{"code":"csrf"}`). Ohne Anmeldung wird nur die Anmeldung selbst (`/login`) geprüft; Webhooks und Cronjobs schicken kein Sitzungscookie. Nach der Anmeldung gibt es ein neues Token. Das Sitzungscookie hat zusätzlich `SameSite=Lax` und `HttpOnly`.
+
+Seiten müssen dafür nichts tun: `index.php` setzt das Token in jedes POST-Formular an die eigene Website und gibt `fetch()` den Header `X-CSRF-Token` mit (`includes/csrf.php`). Formulare an fremde Adressen (z. B. die Plesk-Anmeldung) bekommen kein Token.
+
+- Ändernde Aktionen nie hinter einen GET-Link legen (GET wird nicht geprüft); ein kleines POST-Formular nehmen.
+- Neue Datei unter `api/*.php`, die eine Sitzung startet: nach `session_start()` und `includes/functions.php` `csrf_protect();` aufrufen.
+- Eigene HTML-Ausgabe außerhalb von `index.php` mit Formular: `<input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">`.
+- `XMLHttpRequest` oder `navigator.sendBeacon` werden nicht ergänzt; dafür `fetch()` nehmen.
+
+Test: `php tests/csrf/run.php`.
+
 ---
 
 ## Verzeichnisstruktur
@@ -80,7 +93,7 @@ Einzelne Endpunkte unter `api/*.php` und `api/webhook/*.php` werden direkt aufge
 ├── pages/               # Seiten: öffentlich, dashboard/, admin/, pm/, status/, payment/, legal/
 ├── scripts/             # Einmalige Migrations-/Backfill-Skripte
 ├── templates/           # Layouts (öffentlich, Dashboard, Admin, PM, Status)
-├── tests/               # Tests der Anbindungen: tests/haben/run.php, tests/stripe/run.php
+├── tests/               # Tests: tests/haben, tests/quotes, tests/stripe, tests/csrf (je run.php)
 ├── uploads/             # Laufzeit-Uploads (nicht im Git)
 └── cache/               # Laufzeit-Cache (nicht im Git)
 ```
@@ -293,10 +306,9 @@ Per `.gitignore` ausgeschlossen (liegen weiterhin in `Dohmeyer-Systems.zip` bzw.
    `.sql`, `.log`, `.pem`, `.zip` u. a. Prüfen mit `bash tools/check-htaccess.sh https://<domain>`.
    Die Sperre greift nur unter Apache mit `AllowOverride` für mod_rewrite; unter nginx braucht es eigene Regeln.
 4. **Debug-/Testskripte**: `debug-query.php`, `debug-discord-bots.php`, `test-token.php` und `test_existing_sevdesk_order.php` sind aus dem Repository entfernt; auf dem Produktivserver ebenfalls löschen.
-5. **Kein CSRF-Schutz**: Formulare im Kundenbereich und im Admin (z. B. Angebot annehmen) prüfen kein CSRF-Token, und das Sitzungscookie setzt kein `SameSite`. Eine fremde Seite könnte so einen angemeldeten Kunden ein Angebot annehmen lassen. Empfehlung: `session.cookie_samesite=Lax` und ein Token je Formular.
 
 **Funktional**
 
-6. **Defekte Dateinamen**: `includes/BannerService.php#U200e` und `lang/de_webspace.php#U200e` – im Original-ZIP mit unsichtbarem Zeichen U+200E am Ende. Folge: die deutschen Webspace-Übersetzungen werden nicht geladen (`language.php` sucht `de_*.php`). `BannerService` ist zusätzlich in `includes/functions.php` definiert, dort also folgenlos.
-7. **Unvollständiges DB-Schema**: Basistabellen (`users`, `orders`, `services`, `invoices` …) fehlen als SQL. Ein Dump vom Produktivserver (`mysqldump --no-data`) sollte nach `database/` übernommen werden.
-8. **Altlasten**: sevDesk-Testskripte, `pages/legal/legals.zip`, `uploads/nova.zip`, leeres `attached_assets/`.
+5. **Defekte Dateinamen**: `includes/BannerService.php#U200e` und `lang/de_webspace.php#U200e` – im Original-ZIP mit unsichtbarem Zeichen U+200E am Ende. Folge: die deutschen Webspace-Übersetzungen werden nicht geladen (`language.php` sucht `de_*.php`). `BannerService` ist zusätzlich in `includes/functions.php` definiert, dort also folgenlos.
+6. **Unvollständiges DB-Schema**: Basistabellen (`users`, `orders`, `services`, `invoices` …) fehlen als SQL. Ein Dump vom Produktivserver (`mysqldump --no-data`) sollte nach `database/` übernommen werden.
+7. **Altlasten**: sevDesk-Testskripte, `pages/legal/legals.zip`, `uploads/nova.zip`, leeres `attached_assets/`.

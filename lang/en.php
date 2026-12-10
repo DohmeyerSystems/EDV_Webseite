@@ -422,6 +422,13 @@ return [
         '403_title' => 'Access Denied',
         '403_message' => 'You do not have permission to access this page. Please log in or contact the administrator.',
 
+        // Formular ohne gültiges CSRF-Token (includes/csrf.php)
+        'csrf_page_title' => 'Page out of date - Dohmeyer Systems',
+        'csrf_title' => 'Page out of date',
+        'csrf_message' => 'Nothing was saved. Please reload the page and try again.',
+        'csrf_too_large' => 'The file is too large. Nothing was saved.',
+        'csrf_reload' => 'Reload page',
+
         // 500 Error
         '500_page_title' => 'Server Error - Dohmeyer Systems',
         '500_page_description' => 'An internal server error has occurred.',

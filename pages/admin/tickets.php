@@ -61,6 +61,7 @@ $prioColors     = ['low'=>'bg-green-100 text-green-700','medium'=>'bg-blue-100 t
 $statusLabels   = ['open'=>'Offen','in_progress'=>'In Bearbeitung','waiting'=>'Wartet','resolved'=>'Gelöst','closed'=>'Geschlossen'];
 $statusColors   = ['open'=>'bg-blue-100 text-blue-700','in_progress'=>'bg-yellow-100 text-yellow-700','waiting'=>'bg-orange-100 text-orange-700','resolved'=>'bg-green-100 text-green-700','closed'=>'bg-gray-100 text-gray-600'];
 ?>
+<?php ob_start(); // Inhalt für admin-layout.php unten; fehlte, ohne lief ob_get_clean() ins Leere und die Seite lag hinter der Seitenleiste ?>
 <!DOCTYPE html>
 <html lang="de">
 <head>

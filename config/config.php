@@ -54,7 +54,6 @@ define('DB_PASS', $_ENV['MYSQL_PASSWORD'] ?? '');
 define('DB_PORT', $_ENV['MYSQL_PORT'] ?? '3306');
 
 // Session configuration
-define('SESSION_LIFETIME', 7 * 24 * 60 * 60); // 7 days
 define('SESSION_SECRET', $_ENV['SESSION_SECRET'] ?? '');
 
 // Stripe (ersetzt Mollie) – siehe includes/StripeService.php und includes/payments.php
@@ -145,11 +144,20 @@ if (DEBUG) {
 // Timezone
 date_default_timezone_set('Europe/Berlin');
 
-// Session settings (nur wenn keine Session aktiv ist)
-if (session_status() === PHP_SESSION_NONE) {
-    ini_set('session.cookie_lifetime', SESSION_LIFETIME);
+// Sitzungscookie (nur wenn noch keine Sitzung läuft, index.php startet sie deshalb erst nach dieser Datei).
+// Lebensdauer 0: Cookie endet mit dem Browser, wie bisher. Die früher hier gesetzten 7 Tage griffen nie, weil
+//   index.php die Sitzung vor dieser Datei startete; länger angemeldet zu bleiben wäre eine neue Entscheidung.
+// SameSite=Lax: Der Browser schickt das Cookie bei POST von fremden Seiten nicht mit (zusätzlich zum CSRF-Token).
+// Secure nur bei HTTPS, damit eine Anmeldung über http (Entwicklung) nicht stumm scheitert.
+if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    ini_set('session.cookie_lifetime', 0);
     ini_set('session.cookie_httponly', 1);
-    ini_set('session.cookie_secure', !DEBUG);
+    ini_set('session.cookie_secure', $isHttps ? 1 : 0);
+    ini_set('session.cookie_samesite', 'Lax');
     ini_set('session.use_strict_mode', 1);
+    ini_set('session.use_only_cookies', 1);
+    unset($isHttps);
 }
 ?>

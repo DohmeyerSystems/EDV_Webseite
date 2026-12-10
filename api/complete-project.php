@@ -6,6 +6,7 @@ require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/EmailService.php';
 
 session_start();
+csrf_protect(); // includes/csrf.php: schreibende Anfragen nur mit gültigem Token
 
 if (!isLoggedIn() || $_SESSION['user_role'] !== 'admin') {
     http_response_code(403);

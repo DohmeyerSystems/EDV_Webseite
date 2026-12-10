@@ -29,6 +29,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/SkrimeService.php';
 session_start();
+csrf_protect(); // includes/csrf.php: schreibende Anfragen nur mit gültigem Token
 ob_clean();
 
 // Check authentication
@@ -49,8 +50,9 @@ if (!$skrime->isConfigured()) {
 
 // Get request data
 $input = json_decode(file_get_contents('php://input'), true) ?? [];
-$action = $input['action'] ?? $_POST['action'] ?? $_GET['action'] ?? '';
-$orderId = intval($input['order_id'] ?? $_POST['order_id'] ?? $_GET['order_id'] ?? 0);
+// Nur aus dem POST-Body: per GET (Link von einer fremden Seite) prüft csrf_protect() kein Token
+$action = $input['action'] ?? $_POST['action'] ?? '';
+$orderId = intval($input['order_id'] ?? $_POST['order_id'] ?? 0);
 
 // Verify the user owns this domain order
 if ($orderId) {
