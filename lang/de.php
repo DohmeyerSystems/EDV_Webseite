@@ -241,17 +241,6 @@ return [
         'success' => 'Registrierung erfolgreich! Sie bekommen gleich eine E-Mail, um Ihre Adresse zu bestätigen. Bitte klicken Sie auf den Link darin.',
     ],
 
-    // Dashboard
-    'dashboard' => [
-        'title' => 'Dashboard',
-        'welcome' => 'Willkommen, :name!',
-        'my_projects' => 'Meine Projekte',
-        'my_orders' => 'Meine Bestellungen',
-        'profile' => 'Profil',
-        'settings' => 'Einstellungen',
-        'security' => 'Sicherheit',
-        'logout' => 'Abmelden',
-    ],
 
     // Services Page
     'services' => [
@@ -807,56 +796,6 @@ return [
     'dashboard' => [
         'page_title' => 'Dashboard - Dohmeyer Systems',
         'page_description' => 'Ihr persönliches Dashboard zur Verwaltung von Projekten, Bestellungen und Rechnungen.',
-        'welcome_back' => 'Willkommen zurück, :name!',
-        'activity_overview' => 'Hier ist eine Übersicht Ihrer Aktivitäten',
-        'new_project' => 'Neues Projekt',
-
-        // Navigation
-        'nav_overview' => 'Übersicht',
-        'nav_orders' => 'Anfragen & Aufträge',
-        'nav_invoices' => 'Rechnungen',
-        'nav_profile' => 'Profil',
-        'nav_security' => 'Sicherheit',
-
-        // Stats
-        'active_orders' => 'Aktive Bestellungen',
-        'active_projects' => 'Aktive Projekte',
-        'pending_invoices' => 'Offene Rechnungen',
-        'total_spent' => 'Gesamtumsatz',
-        'total_expenses' => 'Gesamtausgaben',
-
-        // Quick Actions
-        'quick_actions' => 'Schnellaktionen',
-        'new_project_action' => 'Neues Projekt beauftragen',
-        'new_project_desc' => 'Starten Sie ein neues Entwicklungsprojekt',
-        'view_invoices' => 'Rechnungen einsehen',
-        'view_invoices_desc' => 'Verwalten Sie Ihre Rechnungen und Zahlungen',
-        'edit_profile' => 'Profil bearbeiten',
-        'edit_profile_desc' => 'Persönliche Daten und Einstellungen',
-        'my_orders' => 'Meine Bestellungen',
-        'my_orders_desc' => 'Übersicht aller Projekte und Status',
-        'my_invoices' => 'Meine Rechnungen',
-        'my_invoices_desc' => 'Rechnungsübersicht und Zahlungen',
-
-        // Recent Orders
-        'recent_orders' => 'Letzte Bestellungen',
-        'current_projects' => 'Aktuelle Projekte',
-        'no_active_projects' => 'Noch keine aktiven Projekte vorhanden.',
-        'no_orders_yet' => 'Noch keine Bestellungen vorhanden.',
-        'start_new_project' => 'Projekt anfragen',
-        'unknown_service' => 'Unbekannter Service',
-        'view_all' => 'Alle anzeigen',
-
-        // Invoices
-        'pending_invoices_title' => 'Offene Rechnungen',
-        'no_pending_invoices' => 'Keine offenen Rechnungen vorhanden.',
-        'all_invoices_paid' => 'Alle Rechnungen sind beglichen',
-        'invoice' => 'Rechnung',
-        'order' => 'Bestellung',
-        'pay' => 'Bezahlen',
-
-        // User
-        'user' => 'Benutzer',
     ],
 
     // Invoices Page

@@ -1,12 +1,8 @@
 <?php
 /**
- * Discord Bot Subscription Management
- * View and manage subscription details, payments, etc.
+ * Discord-Bot verwalten: Abo, Panel-Zugang, Planwechsel und Zahlungen; Aktionen über api/discord-bot-subscription.php
  */
-
-require_once __DIR__ . '/../../config/config.php';
-require_once __DIR__ . '/../../config/database.php';
-require_once __DIR__ . '/../../includes/functions.php';
+require_once __DIR__ . '/../../includes/customer-bots.php';
 
 if (!isLoggedIn()) {
     header('Location: /login');
@@ -15,956 +11,306 @@ if (!isLoggedIn()) {
 
 $db = getDB();
 $userId = $_SESSION['user_id'];
-$serverId = (int)($_GET['id'] ?? 0);
+$serverId = (int) ($_GET['id'] ?? 0);
 
-if (!$serverId) {
-    header('Location: /dashboard/discord-bots');
-    exit;
-}
-
-// Get server with subscription details
-$server = $db->query("
-    SELECT
-        dbs.*,
-        dbp.name as plan_name,
-        dbp.ram_mb,
-        dbp.cpu_percent,
-        dbp.disk_mb,
-        dbp.monthly_price,
-        dbsub.id as subscription_id,
-        dbsub.status as subscription_status,
-        dbsub.current_period_start as start_date,
-        dbsub.next_billing_date,
-        dbsub.cancelled_at,
-        dbsub.stripe_subscription_id
+$server = $serverId ? $db->query("
+    SELECT dbs.*, dbp.name AS plan_name, dbp.ram_mb, dbp.cpu_percent, dbp.disk_mb, dbp.monthly_price,
+           dbsub.status AS subscription_status, dbsub.current_period_start AS start_date,
+           dbsub.next_billing_date, dbsub.cancelled_at, dbsub.stripe_subscription_id,
+           pp.name AS pending_plan_name, pp.monthly_price AS pending_plan_price
     FROM discord_bot_servers dbs
     JOIN discord_bot_plans dbp ON dbs.plan_id = dbp.id
     LEFT JOIN discord_bot_subscriptions dbsub ON dbs.subscription_id = dbsub.id
+    LEFT JOIN discord_bot_plans pp ON dbs.pending_plan_id = pp.id
     WHERE dbs.id = ? AND dbs.user_id = ?
-", [$serverId, $userId])->fetch(PDO::FETCH_ASSOC);
+", [$serverId, $userId])->fetch(PDO::FETCH_ASSOC) : null;
 
 if (!$server) {
     header('Location: /dashboard/discord-bots');
     exit;
 }
 
-// Get payment history
-$payments = $db->query("
-    SELECT * FROM discord_bot_payments
-    WHERE subscription_id = ?
-    ORDER BY created_at DESC
-    LIMIT 10
-", [$server['subscription_id']])->fetchAll(PDO::FETCH_ASSOC);
+$payments = $server['subscription_id'] ? $db->query("
+    SELECT amount, status, receipt_link, haben_invoice_number, COALESCE(paid_at, created_at) AS date
+    FROM discord_bot_payments WHERE subscription_id = ? ORDER BY created_at DESC LIMIT 12
+", [$server['subscription_id']])->fetchAll(PDO::FETCH_ASSOC) : [];
 
-// Get all available plans for upgrade/downgrade
-$allPlans = $db->query("
-    SELECT * FROM discord_bot_plans
-    WHERE is_active = 1
-    ORDER BY monthly_price ASC
-")->fetchAll(PDO::FETCH_ASSOC);
+$plans = $db->query("SELECT * FROM discord_bot_plans WHERE is_active = 1 ORDER BY monthly_price ASC")->fetchAll(PDO::FETCH_ASSOC);
 
-// Get Pterodactyl credentials
-$pterodactylCredentials = null;
-if ($server['pterodactyl_user_id']) {
-    $pterodactylCredentials = $db->query("
-        SELECT * FROM pterodactyl_users WHERE pterodactyl_user_id = ?
-    ", [$server['pterodactyl_user_id']])->fetch(PDO::FETCH_ASSOC);
+$credentials = $server['pterodactyl_user_id']
+    ? $db->query("SELECT pterodactyl_username, pterodactyl_password, password_visible FROM pterodactyl_users WHERE pterodactyl_user_id = ?", [$server['pterodactyl_user_id']])->fetch(PDO::FETCH_ASSOC)
+    : null;
+
+$overdue = botDaysOverdue($server['next_billing_date']);
+$status = $server['subscription_status'] ?? 'pending';
+$isActive = $status === 'active' && !$server['cancelled_at'];
+$isCancelled = (bool) $server['cancelled_at'];
+$identifier = $server['pterodactyl_server_identifier'];
+$nextDate = $server['next_billing_date'] ? formatDate($server['next_billing_date']) : null;
+$daysToBilling = $server['next_billing_date'] ? (int) floor((strtotime($server['next_billing_date']) - strtotime('today')) / 86400) : null;
+
+if ($overdue > 0) {
+    [$chipText, $chipTone] = ['Zahlung offen', 'ds-status--danger'];
+} elseif ($isCancelled) {
+    [$chipText, $chipTone] = [$nextDate ? 'Gekündigt zum ' . $nextDate : 'Gekündigt', 'ds-status--muted'];
+} else {
+    [$chipText, $chipTone] = ['active' => ['Aktiv', 'ds-status--ok'], 'pending' => ['Wird eingerichtet', 'ds-status--open'], 'expired' => ['Abgelaufen', 'ds-status--danger']][$status] ?? [ucfirst($status), 'ds-status--muted'];
 }
 
-// Calculate days until next billing
-$daysUntilBilling = null;
-$isServerLocked = false;
-if ($server['next_billing_date']) {
-    $nextBilling = new DateTime($server['next_billing_date']);
-    $now = new DateTime();
-    $daysUntilBilling = $now->diff($nextBilling)->days;
-    if ($nextBilling < $now) {
-        $daysUntilBilling = -$daysUntilBilling;
-        // Lock server if payment is more than 1 day overdue
-        if ($daysUntilBilling <= -1) {
-            $isServerLocked = true;
-        }
+/** Anteiliger Betrag beim Upgrade, nur als Schätzung: Stripe rechnet sekundengenau */
+$prorate = function (array $plan) use ($server): float {
+    if (!$server['next_billing_date'] || !$server['start_date']) {
+        return 0;
     }
-}
+    $total = max(1, (strtotime($server['next_billing_date']) - strtotime($server['start_date'])) / 86400);
+    $left = max(0, (strtotime($server['next_billing_date']) - time()) / 86400);
+    return round(max(0, ($plan['monthly_price'] - $server['monthly_price']) * min(1, $left / $total)), 2);
+};
 
-$pageTitle = $server['name'] . ' - Subscription - Dashboard';
+$pageTitle = $server['name'] . ' - Discord-Bots';
+$pageDescription = 'Abo, Panel-Zugang und Zahlungen Ihres Discord-Bots';
 
 ob_start();
 ?>
 
-<div class="min-h-screen bg-gray-50 py-8">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Back Button -->
-        <a href="/dashboard/discord-bots" class="inline-flex items-center text-gray-600 hover:text-gray-900 mb-6">
-            <i class="fas fa-arrow-left mr-2"></i> Zurück zur Übersicht
-        </a>
-
-        <!-- Bot Header -->
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-6">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-4">
-                    <div class="w-16 h-16 bg-indigo-100 rounded-xl flex items-center justify-center">
-                        <i class="fas fa-robot text-2xl text-indigo-600"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-2xl font-bold text-gray-900"><?= htmlspecialchars($server['name']) ?></h1>
-                        <p class="text-gray-500"><?= htmlspecialchars($server['plan_name']) ?> Plan</p>
-                    </div>
-                </div>
-                <?php if ($server['pterodactyl_server_identifier']): ?>
-                    <?php if ($isServerLocked): ?>
-                    <span class="inline-flex items-center px-4 py-2 bg-gray-400 text-white rounded-lg cursor-not-allowed" title="Zugang gesperrt wegen ausstehender Zahlung">
-                        <i class="fas fa-lock mr-2"></i> Server gesperrt
-                    </span>
-                    <?php else: ?>
-                    <a href="<?= rtrim(PTERODACTYL_PANEL_URL, '/') ?>/server/<?= $server['pterodactyl_server_identifier'] ?>"
-                       target="_blank"
-                       class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
-                        <i class="fas fa-external-link-alt mr-2"></i> Server verwalten
-                    </a>
-                    <?php endif; ?>
-                <?php endif; ?>
-            </div>
+<header class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 class="font-display font-extrabold text-3xl break-words"><?= htmlspecialchars($server['name']) ?></h1>
+            <span class="ds-status <?= $chipTone ?>"><?= htmlspecialchars($chipText) ?></span>
         </div>
+        <p class="text-[15px] mt-1" style="color:var(--ds-muted)">
+            <a href="/dashboard/discord-bots" class="underline" style="color:var(--ds-ink)">Discord-Bots</a> · <?= htmlspecialchars($server['plan_name'] . ' · ' . botLanguage($server['language'])) ?>
+        </p>
+    </div>
+    <?php if ($identifier && !$overdue && botPanelUrl()): ?>
+    <a href="<?= htmlspecialchars(botPanelUrl($identifier)) ?>" target="_blank" rel="noopener" class="ds-btn ds-btn--light ds-btn--sm self-start sm:self-auto">Im Panel öffnen <i class="fas fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></a>
+    <?php endif; ?>
+</header>
 
-        <?php if ($isServerLocked): ?>
-        <!-- Payment Overdue Warning -->
-        <div class="bg-red-50 border border-red-200 rounded-2xl p-6 mb-6">
-            <div class="flex items-start gap-4">
-                <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center flex-shrink-0">
-                    <i class="fas fa-exclamation-triangle text-xl text-red-600"></i>
-                </div>
-                <div class="flex-1">
-                    <h3 class="text-lg font-semibold text-red-800">Zugang gesperrt</h3>
-                    <p class="text-red-700 mt-1">
-                        Die Zahlung ist seit <?= abs($daysUntilBilling) ?> <?= abs($daysUntilBilling) === 1 ? 'Tag' : 'Tagen' ?> überfällig.
-                        Der Zugriff auf die Serververwaltung wurde gesperrt.
-                    </p>
-                    <div class="mt-4">
-                        <button onclick="renewSubscription()"
-                                class="inline-flex items-center px-6 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors">
-                            <i class="fas fa-credit-card mr-2"></i>
-                            Jetzt bezahlen (<?= number_format($server['monthly_price'], 2, ',', '.') ?> €)
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <?php endif; ?>
+<div id="bot-status" class="ds-alert mb-5" role="status" hidden><i class="fas mt-0.5" aria-hidden="true"></i><span></span></div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Subscription Status -->
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                    <i class="fas fa-credit-card text-indigo-500 mr-2"></i> Subscription
-                </h2>
+<?php if ($overdue > 0): ?>
+<div id="zahlung" class="ds-alert ds-alert--error mb-5 flex-col sm:flex-row sm:items-center" tabindex="-1">
+    <span class="flex gap-3 flex-1"><i class="fas fa-lock mt-1" aria-hidden="true"></i><span>Die Zahlung vom <?= $nextDate ?> ist offen. Bis sie da ist, sind Start, Stopp und Panel gesperrt; Ihre Dateien bleiben erhalten.</span></span>
+    <?php if ($server['stripe_subscription_id']): // Stripe versucht offene Rechnungen erneut; im Portal bezahlt der Kunde sie oder tauscht die Karte ?>
+    <a href="/api/stripe-portal.php?return=bots" class="ds-btn ds-btn--gold ds-btn--sm shrink-0">Jetzt bezahlen (<?= formatPrice($server['monthly_price']) ?>)</a>
+    <?php else: ?>
+    <button type="button" class="ds-btn ds-btn--gold ds-btn--sm shrink-0" data-action="renew">Jetzt bezahlen (<?= formatPrice($server['monthly_price']) ?>)</button>
+    <?php endif; ?>
+</div>
+<?php elseif ($isCancelled): ?>
+<div class="ds-alert ds-alert--info mb-5 flex-col sm:flex-row sm:items-center">
+    <span class="flex gap-3 flex-1"><i class="fas fa-circle-info mt-1" aria-hidden="true"></i><span>Sie haben gekündigt. Der Bot läuft <?= $nextDate ? 'bis zum ' . $nextDate : 'bis zum Ende des bezahlten Monats' ?>, danach schalte ich ihn ab.</span></span>
+    <button type="button" class="ds-btn ds-btn--light ds-btn--sm shrink-0" data-action="renew">Kündigung zurücknehmen</button>
+</div>
+<?php endif; ?>
+<?php if ($server['pending_plan_name'] && !$isCancelled): ?>
+<div class="ds-alert ds-alert--info mb-5"><i class="fas fa-calendar mt-0.5" aria-hidden="true"></i><span>Ab dem <?= $server['plan_change_at'] ? formatDate($server['plan_change_at']) : $nextDate ?> läuft der Bot im Plan <?= htmlspecialchars($server['pending_plan_name']) ?> für <?= formatPrice($server['pending_plan_price']) ?> im Monat.</span></div>
+<?php endif; ?>
 
-                <div class="space-y-4">
-                    <div class="flex justify-between items-center py-3 border-b border-gray-100">
-                        <span class="text-gray-600">Status</span>
-                        <?php
-                        $statusColors = [
-                            'active' => 'bg-green-100 text-green-800',
-                            'pending' => 'bg-yellow-100 text-yellow-800',
-                            'cancelled' => 'bg-red-100 text-red-800',
-                            'expired' => 'bg-gray-100 text-gray-800'
-                        ];
-                        $statusLabels = [
-                            'active' => 'Aktiv',
-                            'pending' => 'Ausstehend',
-                            'cancelled' => 'Gekündigt',
-                            'expired' => 'Abgelaufen'
-                        ];
-                        $status = $server['subscription_status'] ?? 'pending';
-                        ?>
-                        <span class="px-3 py-1 rounded-full text-sm font-medium <?= $statusColors[$status] ?? 'bg-gray-100 text-gray-800' ?>">
-                            <?= $statusLabels[$status] ?? ucfirst($status) ?>
-                        </span>
-                    </div>
-
-                    <div class="flex justify-between items-center py-3 border-b border-gray-100">
-                        <span class="text-gray-600">Monatlicher Preis</span>
-                        <span class="font-semibold text-gray-900"><?= number_format($server['monthly_price'], 2, ',', '.') ?> €</span>
-                    </div>
-
-                    <?php if ($server['start_date']): ?>
-                    <div class="flex justify-between items-center py-3 border-b border-gray-100">
-                        <span class="text-gray-600">Gestartet am</span>
-                        <span class="text-gray-900"><?= date('d.m.Y', strtotime($server['start_date'])) ?></span>
-                    </div>
-                    <?php endif; ?>
-
-                    <?php if ($server['next_billing_date']): ?>
-                    <div class="flex justify-between items-center py-3 border-b border-gray-100">
-                        <span class="text-gray-600">Nächste Zahlung</span>
-                        <div class="text-right">
-                            <span class="text-gray-900"><?= date('d.m.Y', strtotime($server['next_billing_date'])) ?></span>
-                            <?php if ($daysUntilBilling !== null): ?>
-                            <span class="block text-sm <?= $daysUntilBilling < 0 ? 'text-red-500' : ($daysUntilBilling <= 3 ? 'text-yellow-600' : 'text-gray-500') ?>">
-                                <?php if ($daysUntilBilling < 0): ?>
-                                    <?= abs($daysUntilBilling) ?> Tage überfällig
-                                <?php elseif ($daysUntilBilling === 0): ?>
-                                    Heute fällig
-                                <?php else: ?>
-                                    in <?= $daysUntilBilling ?> Tagen
-                                <?php endif; ?>
-                            </span>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                    <?php endif; ?>
-
-                    <?php if ($server['cancelled_at']): ?>
-                    <div class="flex justify-between items-center py-3 border-b border-gray-100">
-                        <span class="text-gray-600">Gekündigt am</span>
-                        <span class="text-red-600"><?= date('d.m.Y', strtotime($server['cancelled_at'])) ?></span>
-                    </div>
-                    <?php endif; ?>
-                </div>
-
-                <?php if ($status === 'active' && !$server['cancelled_at']): ?>
-                <div class="mt-6 pt-4 border-t border-gray-200">
-                    <button onclick="confirmCancel()" class="w-full px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors">
-                        <i class="fas fa-times-circle mr-2"></i> Subscription kündigen
-                    </button>
-                </div>
-                <?php endif; ?>
-            </div>
-
-            <!-- Pterodactyl Panel Access -->
-            <?php if ($pterodactylCredentials && $server['pterodactyl_server_identifier']): ?>
-            <div class="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl shadow-sm border-2 border-indigo-200 p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                    <i class="fas fa-key text-indigo-500 mr-2"></i> Panel-Zugangsdaten
-                </h2>
-
-                <div class="space-y-4">
-                    <div class="bg-white rounded-xl p-4 border border-indigo-100">
-                        <label class="text-sm text-gray-600 mb-1 block">Panel-URL</label>
-                        <div class="flex items-center gap-2">
-                            <input type="text"
-                                   value="<?= htmlspecialchars(rtrim(PTERODACTYL_PANEL_URL, '/')) ?>"
-                                   readonly
-                                   class="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg font-mono text-sm"
-                                   id="panelUrl">
-                            <button onclick="copyToClipboard('panelUrl', this)"
-                                    class="px-4 py-2 bg-indigo-100 text-indigo-700 rounded-lg hover:bg-indigo-200 transition-colors">
-                                <i class="fas fa-copy"></i>
-                            </button>
-                            <a href="<?= htmlspecialchars(rtrim(PTERODACTYL_PANEL_URL, '/')) ?>"
-                               target="_blank"
-                               class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
-                                <i class="fas fa-external-link-alt"></i>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="bg-white rounded-xl p-4 border border-indigo-100">
-                        <label class="text-sm text-gray-600 mb-1 block">Benutzername</label>
-                        <div class="flex items-center gap-2">
-                            <input type="text"
-                                   value="<?= htmlspecialchars($pterodactylCredentials['pterodactyl_username']) ?>"
-                                   readonly
-                                   class="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg font-mono text-sm"
-                                   id="username">
-                            <button onclick="copyToClipboard('username', this)"
-                                    class="px-4 py-2 bg-indigo-100 text-indigo-700 rounded-lg hover:bg-indigo-200 transition-colors">
-                                <i class="fas fa-copy"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <?php if (!empty($pterodactylCredentials['pterodactyl_password']) && ($pterodactylCredentials['password_visible'] ?? true)): ?>
-                    <div class="bg-white rounded-xl p-4 border border-indigo-100">
-                        <label class="text-sm text-gray-600 mb-1 block">Passwort</label>
-                        <div class="flex items-center gap-2">
-                            <input type="password"
-                                   value="<?= htmlspecialchars($pterodactylCredentials['pterodactyl_password']) ?>"
-                                   readonly
-                                   class="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg font-mono text-sm"
-                                   id="password">
-                            <button onclick="togglePasswordVisibility()"
-                                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
-                                    id="togglePasswordBtn">
-                                <i class="fas fa-eye" id="togglePasswordIcon"></i>
-                            </button>
-                            <button onclick="copyToClipboard('password', this)"
-                                    class="px-4 py-2 bg-indigo-100 text-indigo-700 rounded-lg hover:bg-indigo-200 transition-colors">
-                                <i class="fas fa-copy"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <?php endif; ?>
-
-                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
-                        <div class="flex items-start gap-3">
-                            <i class="fas fa-info-circle text-blue-600 mt-1"></i>
-                            <div class="text-sm text-blue-800">
-                                <p class="font-semibold mb-1">Wichtiger Hinweis:</p>
-                                <p>Mit diesen Zugangsdaten greifen Sie direkt auf Ihr Pterodactyl-Panel zu. Dort starten und stoppen Sie Ihren Bot, verwalten Dateien und sehen die Konsole.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<div class="grid gap-6 lg:grid-cols-2 items-start">
+    <section class="ds-card p-6 sm:p-7" aria-labelledby="abo-title">
+        <h2 id="abo-title" class="font-display font-bold text-[21px]">Abo</h2>
+        <dl class="mt-4 grid sm:grid-cols-[auto_minmax(0,1fr)] gap-x-6 sm:gap-y-3 text-[15px] [&>dt]:text-[13px] sm:[&>dt]:text-[15px] [&>dd]:mb-3 sm:[&>dd]:mb-0">
+            <dt style="color:var(--ds-muted)">Preis</dt>
+            <dd class="tabular-nums"><?= formatPrice($server['monthly_price']) ?> im Monat</dd>
+            <?php if ($nextDate): ?>
+            <dt style="color:var(--ds-muted)"><?= $overdue ? 'Offen seit' : ($isCancelled ? 'Läuft bis' : 'Nächste Abbuchung') ?></dt>
+            <dd class="tabular-nums"><?= $nextDate ?><?php if (!$overdue && $daysToBilling !== null && $daysToBilling >= 0): ?> <span style="color:var(--ds-muted)">(<?= $daysToBilling === 0 ? 'heute' : ($daysToBilling === 1 ? 'morgen' : 'in ' . $daysToBilling . ' Tagen') ?>)</span><?php endif; ?></dd>
             <?php endif; ?>
-
-            <!-- Server Resources -->
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                    <i class="fas fa-server text-indigo-500 mr-2"></i> Server-Ressourcen
-                </h2>
-
-                <div class="space-y-4">
-                    <div class="flex justify-between items-center py-3 border-b border-gray-100">
-                        <span class="text-gray-600"><i class="fas fa-microchip mr-2"></i> CPU</span>
-                        <span class="font-semibold text-gray-900"><?= $server['cpu_percent'] ?>%</span>
-                    </div>
-
-                    <div class="flex justify-between items-center py-3 border-b border-gray-100">
-                        <span class="text-gray-600"><i class="fas fa-memory mr-2"></i> RAM</span>
-                        <span class="font-semibold text-gray-900"><?= $server['ram_mb'] ?> MB</span>
-                    </div>
-
-                    <div class="flex justify-between items-center py-3 border-b border-gray-100">
-                        <span class="text-gray-600"><i class="fas fa-hdd mr-2"></i> Speicher</span>
-                        <span class="font-semibold text-gray-900"><?= $server['disk_mb'] ?> MB</span>
-                    </div>
-
-                    <div class="flex justify-between items-center py-3">
-                        <span class="text-gray-600"><i class="fas fa-fingerprint mr-2"></i> Server-ID</span>
-                        <span class="font-mono text-sm text-gray-500"><?= htmlspecialchars($server['pterodactyl_server_identifier'] ?? 'N/A') ?></span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Plan Upgrade/Downgrade -->
-        <?php if ($status === 'active' && !$server['cancelled_at']): ?>
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mt-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                <i class="fas fa-exchange-alt text-indigo-500 mr-2"></i> Plan wechseln
-            </h2>
-
-            <p class="text-gray-600 text-sm mb-6">
-                Sie können jederzeit auf einen größeren Plan wechseln. Die Differenz wird anteilig berechnet.
-                Downgrades sind zum nächsten Abrechnungszeitraum möglich.
-            </p>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <?php foreach ($allPlans as $plan): ?>
-                <?php
-                    $isCurrentPlan = $plan['id'] == $server['plan_id'];
-                    $isUpgrade = $plan['monthly_price'] > $server['monthly_price'];
-                    $isDowngrade = $plan['monthly_price'] < $server['monthly_price'];
-
-                    // Calculate prorated amount for upgrades
-                    $proratedAmount = 0;
-                    if ($isUpgrade && $server['next_billing_date']) {
-                        $now = new DateTime();
-                        $nextBilling = new DateTime($server['next_billing_date']);
-                        $totalDays = (new DateTime($server['start_date']))->diff($nextBilling)->days;
-                        $remainingDays = $now->diff($nextBilling)->days;
-
-                        if ($totalDays > 0) {
-                            $usedAmount = ($server['monthly_price'] / $totalDays) * ($totalDays - $remainingDays);
-                            $newAmount = ($plan['monthly_price'] / $totalDays) * $remainingDays;
-                            $proratedAmount = max(0, $newAmount - ($server['monthly_price'] - $usedAmount));
-                        }
-                    }
-                ?>
-                <div class="border-2 <?= $isCurrentPlan ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 hover:border-indigo-300' ?> rounded-xl p-4 transition">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="font-bold text-gray-900"><?= htmlspecialchars($plan['name']) ?></h3>
-                        <?php if ($isCurrentPlan): ?>
-                        <span class="px-2 py-1 bg-indigo-600 text-white text-xs font-semibold rounded-full">Aktuell</span>
-                        <?php elseif ($isUpgrade): ?>
-                        <span class="px-2 py-1 bg-green-100 text-green-700 text-xs font-semibold rounded-full">
-                            <i class="fas fa-arrow-up mr-1"></i> Upgrade
-                        </span>
-                        <?php else: ?>
-                        <span class="px-2 py-1 bg-orange-100 text-orange-700 text-xs font-semibold rounded-full">
-                            <i class="fas fa-arrow-down mr-1"></i> Downgrade
-                        </span>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="text-2xl font-bold text-gray-900 mb-4">
-                        <?= number_format($plan['monthly_price'], 2, ',', '.') ?> €
-                        <span class="text-sm font-normal text-gray-500">/Monat</span>
-                    </div>
-
-                    <div class="space-y-2 text-sm text-gray-600 mb-4">
-                        <div class="flex items-center">
-                            <i class="fas fa-memory w-5 text-indigo-500"></i>
-                            <span class="ml-2"><?= $plan['ram_mb'] ?> MB RAM</span>
-                        </div>
-                        <div class="flex items-center">
-                            <i class="fas fa-microchip w-5 text-indigo-500"></i>
-                            <span class="ml-2"><?= $plan['cpu_percent'] ?>% CPU</span>
-                        </div>
-                        <div class="flex items-center">
-                            <i class="fas fa-hdd w-5 text-indigo-500"></i>
-                            <span class="ml-2"><?= $plan['disk_mb'] ?> MB Speicher</span>
-                        </div>
-                    </div>
-
-                    <?php if (!$isCurrentPlan): ?>
-                        <?php if ($isUpgrade): ?>
-                        <button onclick="upgradePlan(<?= $plan['id'] ?>, '<?= htmlspecialchars($plan['name']) ?>', <?= $plan['monthly_price'] ?>, <?= number_format($proratedAmount, 2, '.', '') ?>)"
-                                class="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium">
-                            <i class="fas fa-arrow-up mr-2"></i>
-                            Jetzt upgraden
-                            <?php if ($proratedAmount > 0): ?>
-                                <span class="block text-xs mt-1 opacity-90">
-                                    (Heute: <?= number_format($proratedAmount, 2, ',', '.') ?> €)
-                                </span>
-                            <?php endif; ?>
-                        </button>
-                        <?php else: ?>
-                        <button onclick="downgradePlan(<?= $plan['id'] ?>, '<?= htmlspecialchars($plan['name']) ?>', <?= $plan['monthly_price'] ?>)"
-                                class="w-full px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-medium">
-                            <i class="fas fa-arrow-down mr-2"></i>
-                            Zum <?= $server['next_billing_date'] ? date('d.m.Y', strtotime($server['next_billing_date'])) : 'nächsten Zeitraum' ?> downgraden
-                        </button>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                </div>
-                <?php endforeach; ?>
-            </div>
+            <dt style="color:var(--ds-muted)">Leistung</dt>
+            <dd><?= botSize((int) $server['ram_mb']) ?> RAM · <?= (int) $server['cpu_percent'] ?> % CPU · <?= botSize((int) $server['disk_mb']) ?> Speicher</dd>
+            <?php if ($server['ip_address'] && $server['port']): ?>
+            <dt style="color:var(--ds-muted)">Adresse</dt>
+            <dd class="font-mono break-all"><?= htmlspecialchars($server['ip_address'] . ':' . $server['port']) ?></dd>
+            <?php endif; ?>
+            <?php if ($identifier): ?>
+            <dt style="color:var(--ds-muted)">Server-ID</dt>
+            <dd class="font-mono break-all"><?= htmlspecialchars($identifier) ?></dd>
+            <?php endif; ?>
+        </dl>
+        <?php if ($isActive && !$overdue): ?>
+        <div class="mt-6 pt-5" style="border-top:1px solid var(--ds-border)">
+            <button type="button" class="ds-btn ds-btn--danger ds-btn--sm" data-action="cancel">Abo kündigen</button>
+            <p class="text-[13px] mt-2" style="color:var(--ds-muted)">Der Bot läuft bis zum Ende des bezahlten Monats weiter.</p>
         </div>
         <?php endif; ?>
+    </section>
 
-        <!-- Payment History -->
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mt-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">
-                <i class="fas fa-history text-indigo-500 mr-2"></i> Zahlungsverlauf
-            </h2>
-
-            <?php if (empty($payments)): ?>
-            <p class="text-gray-500 text-center py-8">Keine Zahlungen vorhanden</p>
-            <?php else: ?>
-            <div class="overflow-x-auto">
-                <table class="w-full">
-                    <thead>
-                        <tr class="text-left text-gray-500 text-sm border-b border-gray-200">
-                            <th class="pb-3 font-medium">Datum</th>
-                            <th class="pb-3 font-medium">Betrag</th>
-                            <th class="pb-3 font-medium">Status</th>
-                            <th class="pb-3 font-medium">Rechnung</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <?php foreach ($payments as $payment): ?>
-                        <tr>
-                            <td class="py-3 text-gray-900">
-                                <?= date('d.m.Y H:i', strtotime($payment['created_at'])) ?>
-                            </td>
-                            <td class="py-3 font-semibold text-gray-900">
-                                <?= number_format($payment['amount'], 2, ',', '.') ?> €
-                            </td>
-                            <td class="py-3">
-                                <?php
-                                $paymentStatusColors = [
-                                    'paid' => 'bg-green-100 text-green-800',
-                                    'pending' => 'bg-yellow-100 text-yellow-800',
-                                    'failed' => 'bg-red-100 text-red-800',
-                                    'refunded' => 'bg-gray-100 text-gray-800'
-                                ];
-                                $paymentStatusLabels = [
-                                    'paid' => 'Bezahlt',
-                                    'pending' => 'Ausstehend',
-                                    'failed' => 'Fehlgeschlagen',
-                                    'refunded' => 'Erstattet'
-                                ];
-                                ?>
-                                <span class="px-2 py-1 rounded-full text-xs font-medium <?= $paymentStatusColors[$payment['status']] ?? 'bg-gray-100 text-gray-800' ?>">
-                                    <?= $paymentStatusLabels[$payment['status']] ?? ucfirst($payment['status']) ?>
-                                </span>
-                            </td>
-                            <td class="py-3">
-                                <?php if (!empty($payment['receipt_link'])): ?>
-                                <a href="<?= htmlspecialchars($payment['receipt_link']) ?>"
-                                   target="_blank"
-                                   class="inline-flex items-center px-3 py-1 bg-indigo-100 text-indigo-700 rounded-lg text-sm hover:bg-indigo-200 transition-colors">
-                                    <i class="fas fa-file-invoice mr-1"></i> PDF
-                                </a>
-                                <?php else: ?>
-                                <span class="text-gray-400 text-sm">-</span>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+    <?php if ($credentials && $identifier && botPanelUrl() && !$overdue): // gesperrt: Pterodactyl sperrt den Server, Zugangsdaten helfen dann nicht ?>
+    <section class="ds-card p-6 sm:p-7" aria-labelledby="panel-title">
+        <h2 id="panel-title" class="font-display font-bold text-[21px]">Zugang zum Panel</h2>
+        <p class="text-[15px] mt-1" style="color:var(--ds-muted)">Im Panel starten und stoppen Sie den Bot, laden Dateien hoch und sehen die Konsole.</p>
+        <div class="mt-5 flex flex-col gap-4">
+            <div>
+                <label for="panel-url" class="ds-label">Adresse</label>
+                <div class="flex gap-2">
+                    <input type="text" id="panel-url" value="<?= htmlspecialchars(botPanelUrl()) ?>" readonly class="font-mono">
+                    <button type="button" class="ds-icon-btn shrink-0" data-copy="panel-url" aria-label="Adresse kopieren"><i class="fas fa-copy" aria-hidden="true"></i></button>
+                </div>
+            </div>
+            <div>
+                <label for="panel-user" class="ds-label">Benutzername</label>
+                <div class="flex gap-2">
+                    <input type="text" id="panel-user" value="<?= htmlspecialchars($credentials['pterodactyl_username']) ?>" readonly class="font-mono">
+                    <button type="button" class="ds-icon-btn shrink-0" data-copy="panel-user" aria-label="Benutzername kopieren"><i class="fas fa-copy" aria-hidden="true"></i></button>
+                </div>
+            </div>
+            <?php if (!empty($credentials['pterodactyl_password']) && ($credentials['password_visible'] ?? 1)): ?>
+            <div>
+                <label for="panel-pass" class="ds-label">Passwort</label>
+                <div class="flex gap-2">
+                    <input type="password" id="panel-pass" value="<?= htmlspecialchars($credentials['pterodactyl_password']) ?>" readonly class="font-mono">
+                    <button type="button" class="ds-icon-btn shrink-0" data-reveal="panel-pass" aria-label="Passwort zeigen" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>
+                    <button type="button" class="ds-icon-btn shrink-0" data-copy="panel-pass" aria-label="Passwort kopieren"><i class="fas fa-copy" aria-hidden="true"></i></button>
+                </div>
+                <p class="ds-hint mt-2">Ändern Sie das Passwort nach dem ersten Anmelden im Panel unter „Account“.</p>
             </div>
             <?php endif; ?>
         </div>
-    </div>
+    </section>
+    <?php endif; ?>
 </div>
 
-<!-- Custom Modal -->
-<div id="customModal" class="fixed inset-0 z-50 hidden">
-    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onclick="closeModal()"></div>
-    <div class="fixed inset-0 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition scale-95 opacity-0" id="modalContent">
-            <div class="p-6">
-                <div class="flex items-center gap-4 mb-4">
-                    <div id="modalIcon" class="w-12 h-12 rounded-full flex items-center justify-center">
-                        <i class="fas fa-question text-xl"></i>
-                    </div>
-                    <div>
-                        <h3 id="modalTitle" class="text-xl font-bold text-gray-900"></h3>
-                        <p id="modalMessage" class="text-gray-600 mt-1"></p>
-                    </div>
-                </div>
-            </div>
-            <div class="px-6 pb-6 flex gap-3 justify-end" id="modalButtons">
-                <button onclick="closeModal()" id="modalCancelBtn" class="px-5 py-2.5 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 transition-colors">
-                    Abbrechen
-                </button>
-                <button id="modalConfirmBtn" class="px-5 py-2.5 font-medium rounded-xl transition-colors">
-                    Bestätigen
-                </button>
-            </div>
-        </div>
+<?php // gleicher Preis wäre weder Upgrade noch Downgrade, die API lehnt beides ab
+$others = array_filter($plans, fn($p) => (float) $p['monthly_price'] !== (float) $server['monthly_price']); ?>
+<?php if ($isActive && !$overdue && $others): ?>
+<section class="ds-card mt-6" aria-labelledby="plan-title">
+    <div class="px-6 sm:px-7 pt-6">
+        <h2 id="plan-title" class="font-display font-bold text-[21px]">Plan wechseln</h2>
+        <p class="text-[15px] mt-1 max-w-2xl" style="color:var(--ds-muted)">Ein größerer Plan gilt sofort, den Unterschied für den Rest des Monats buche ich anteilig ab. Ein kleinerer gilt ab der nächsten Abbuchung.</p>
     </div>
-</div>
+    <ul class="divide-y mt-4" style="border-color:var(--ds-border)">
+        <?php foreach ($others as $plan): $up = $plan['monthly_price'] > $server['monthly_price']; ?>
+        <li class="px-6 sm:px-7 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6" style="border-color:var(--ds-border)">
+            <div class="min-w-0 flex-1">
+                <p class="font-semibold text-[15px]"><?= htmlspecialchars($plan['name']) ?> <span class="font-normal tabular-nums" style="color:var(--ds-muted)">· <?= formatPrice($plan['monthly_price']) ?> im Monat</span></p>
+                <p class="text-sm mt-1" style="color:var(--ds-muted)"><?= botSize((int) $plan['ram_mb']) ?> RAM · <?= (int) $plan['cpu_percent'] ?> % CPU · <?= botSize((int) $plan['disk_mb']) ?> Speicher</p>
+            </div>
+            <button type="button" class="ds-btn ds-btn--light ds-btn--sm self-start sm:self-auto shrink-0" data-action="<?= $up ? 'upgrade' : 'downgrade' ?>"
+                    data-plan="<?= (int) $plan['id'] ?>" data-plan-name="<?= htmlspecialchars($plan['name']) ?>"
+                    data-plan-price="<?= htmlspecialchars(formatPrice($plan['monthly_price'])) ?>" data-prorate="<?= htmlspecialchars(formatPrice($prorate($plan))) ?>"><?= $up ? 'Auf ' : 'Zu ' ?><?= htmlspecialchars($plan['name']) ?> wechseln</button>
+        </li>
+        <?php endforeach; ?>
+    </ul>
+</section>
+<?php endif; ?>
+
+<section class="ds-card mt-6" aria-labelledby="pay-title">
+    <h2 id="pay-title" class="font-display font-bold text-[21px] px-6 sm:px-7 pt-6">Zahlungen</h2>
+    <?php if (!$payments): ?>
+    <p class="px-6 sm:px-7 pt-2 pb-6 text-[15px]" style="color:var(--ds-muted)">Noch keine Zahlungen. Ihre Rechnungen finden Sie auch unter <a href="/dashboard/invoices" class="underline" style="color:var(--ds-ink)">Rechnungen</a>.</p>
+    <?php else: ?>
+    <ul class="divide-y mt-4" style="border-color:var(--ds-border)">
+        <?php foreach ($payments as $p):
+            [$pText, $pTone] = ['paid' => ['Bezahlt', 'ds-status--ok'], 'pending' => ['Offen', 'ds-status--open'], 'failed' => ['Fehlgeschlagen', 'ds-status--danger'], 'refunded' => ['Erstattet', 'ds-status--muted']][$p['status']] ?? [ucfirst((string) $p['status']), 'ds-status--muted'];
+        ?>
+        <li class="px-6 sm:px-7 py-3.5 flex flex-wrap items-center gap-x-4 gap-y-2" style="border-color:var(--ds-border)">
+            <span class="tabular-nums text-[15px] w-24"><?= formatDate($p['date']) ?></span>
+            <span class="tabular-nums text-[15px] font-semibold w-24"><?= formatPrice($p['amount']) ?></span>
+            <span class="ds-status <?= $pTone ?>"><?= $pText ?></span>
+            <span class="ml-auto">
+                <?php if (!empty($p['receipt_link'])): ?>
+                <a href="<?= htmlspecialchars($p['receipt_link']) ?>" target="_blank" rel="noopener" class="ds-btn ds-btn--light ds-btn--sm"><i class="fas fa-file-pdf text-xs" aria-hidden="true"></i> Rechnung<?= $p['haben_invoice_number'] ? ' ' . htmlspecialchars($p['haben_invoice_number']) : '' ?></a>
+                <?php else: ?>
+                <span class="text-sm" style="color:var(--ds-muted)">Rechnung folgt</span>
+                <?php endif; ?>
+            </span>
+        </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+</section>
+
+<dialog id="confirmDialog" class="ds-dialog" aria-labelledby="confirmTitle">
+    <div class="ds-dialog__head">
+        <h2 id="confirmTitle" class="font-display font-bold text-xl"></h2>
+        <form method="dialog"><button class="ds-dialog__close" aria-label="Schließen"><i class="fas fa-xmark" aria-hidden="true"></i></button></form>
+    </div>
+    <p id="confirmText" class="text-[15px]" style="color:var(--ds-muted)"></p>
+    <form method="dialog" class="flex flex-wrap gap-3 mt-6">
+        <button value="ok" id="confirmOk" class="ds-btn"></button>
+        <button value="cancel" class="ds-btn ds-btn--light">Abbrechen</button>
+    </form>
+</dialog>
 
 <script>
-let modalCallback = null;
-let modalAutoClose = true;
+(function () {
+    var serverId = <?= (int) $serverId ?>, nextDate = <?= json_encode($nextDate) ?>, price = <?= json_encode(formatPrice($server['monthly_price'])) ?>;
+    var box = document.getElementById('bot-status'), dialog = document.getElementById('confirmDialog'), pending = null;
+    var failed = 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.';
 
-function showModal(options) {
-    const modal = document.getElementById('customModal');
-    const content = document.getElementById('modalContent');
-    const icon = document.getElementById('modalIcon');
-    const title = document.getElementById('modalTitle');
-    const message = document.getElementById('modalMessage');
-    const confirmBtn = document.getElementById('modalConfirmBtn');
-    const cancelBtn = document.getElementById('modalCancelBtn');
-
-    title.textContent = options.title || 'Bestätigung';
-    message.textContent = options.message || '';
-
-    const iconStyles = {
-        'warning': { bg: 'bg-yellow-100', color: 'text-yellow-600', icon: 'fa-exclamation-triangle' },
-        'danger': { bg: 'bg-red-100', color: 'text-red-600', icon: 'fa-times-circle' },
-        'success': { bg: 'bg-green-100', color: 'text-green-600', icon: 'fa-check-circle' },
-        'info': { bg: 'bg-blue-100', color: 'text-blue-600', icon: 'fa-info-circle' }
+    function notify(text, ok) {
+        box.className = 'ds-alert mb-5 ' + (ok ? 'ds-alert--success' : 'ds-alert--error');
+        box.querySelector('i').className = 'fas mt-0.5 ' + (ok ? 'fa-circle-check' : 'fa-circle-exclamation');
+        box.querySelector('span').textContent = text;
+        box.hidden = false;
+        box.scrollIntoView({ block: 'nearest' });
+    }
+    // Was jede Aktion fragt und meldet; Text der API nur bei Fehlern
+    var actions = {
+        cancel: function () { return { title: 'Abo kündigen?', text: 'Der Bot läuft ' + (nextDate ? 'bis zum ' + nextDate : 'bis zum Ende des bezahlten Monats') + ', danach schalte ich ihn ab. Bis dahin können Sie die Kündigung zurücknehmen.', ok: 'Kündigen', tone: 'ds-btn--danger', done: 'Gekündigt. Der Bot läuft bis zum Ende des bezahlten Monats.' }; },
+        renew: function () { return null; },
+        upgrade: function (b) { return { title: 'Auf ' + b.dataset.planName + ' wechseln?', text: 'Der Plan gilt sofort. Heute buche ich etwa ' + b.dataset.prorate + ' anteilig ab, danach ' + b.dataset.planPrice + ' im Monat.', ok: 'Wechseln', tone: 'ds-btn--navy', done: 'Gewechselt. Ihr Bot hat jetzt die Leistung von ' + b.dataset.planName + '.' }; },
+        downgrade: function (b) { return { title: 'Zu ' + b.dataset.planName + ' wechseln?', text: 'Der Plan gilt ab ' + (nextDate ? 'dem ' + nextDate : 'der nächsten Abbuchung') + ' und kostet dann ' + b.dataset.planPrice + ' im Monat. Für den laufenden Monat gibt es keine Erstattung.', ok: 'Wechsel planen', tone: 'ds-btn--navy', done: 'Geplant. Ab ' + (nextDate ? 'dem ' + nextDate : 'der nächsten Abbuchung') + ' gilt ' + b.dataset.planName + '.' }; }
     };
-
-    const style = iconStyles[options.type] || iconStyles['info'];
-    icon.className = `w-12 h-12 rounded-full flex items-center justify-center ${style.bg}`;
-    icon.innerHTML = `<i class="fas ${style.icon} text-xl ${style.color}"></i>`;
-
-    const btnStyles = {
-        'warning': 'bg-yellow-600 hover:bg-yellow-700 text-white',
-        'danger': 'bg-red-600 hover:bg-red-700 text-white',
-        'success': 'bg-green-600 hover:bg-green-700 text-white',
-        'info': 'bg-indigo-600 hover:bg-indigo-700 text-white'
-    };
-    confirmBtn.className = `px-5 py-2.5 font-medium rounded-xl transition-colors ${btnStyles[options.type] || btnStyles['info']}`;
-    confirmBtn.textContent = options.confirmText || 'Bestätigen';
-
-    cancelBtn.style.display = options.showCancel === false ? 'none' : 'block';
-
-    modalCallback = options.onConfirm;
-    modalAutoClose = options.autoClose !== false; // Default to true
-
-    modal.classList.remove('hidden');
-    requestAnimationFrame(() => {
-        content.classList.remove('scale-95', 'opacity-0');
-        content.classList.add('scale-100', 'opacity-100');
-    });
-}
-
-function closeModal() {
-    const modal = document.getElementById('customModal');
-    const content = document.getElementById('modalContent');
-
-    content.classList.remove('scale-100', 'opacity-100');
-    content.classList.add('scale-95', 'opacity-0');
-
-    setTimeout(() => {
-        modal.classList.add('hidden');
-        modalCallback = null;
-        modalAutoClose = true;
-    }, 200);
-}
-
-document.getElementById('modalConfirmBtn').addEventListener('click', () => {
-    if (modalCallback) {
-        modalCallback();
-    }
-    if (modalAutoClose) {
-        closeModal();
-    }
-});
-
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeModal();
-});
-
-function confirmCancel() {
-    showModal({
-        type: 'danger',
-        title: 'Subscription kündigen',
-        message: 'Möchten Sie wirklich kündigen? Der Server bleibt bis zum Ende des Abrechnungszeitraums aktiv.',
-        confirmText: 'Ja, kündigen',
-        autoClose: false,
-        onConfirm: cancelSubscription
-    });
-}
-
-async function cancelSubscription() {
-    // Close the confirmation modal first
-    closeModal();
-
-    const btn = document.querySelector('button[onclick="confirmCancel()"]');
-    const originalText = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Wird gekündigt...';
-
-    try {
-        const response = await fetch('/api/discord-bot-subscription.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                action: 'cancel',
-                server_id: <?= $serverId ?>
+    function run(button) {
+        var action = button.dataset.action;
+        var body = { action: action, server_id: serverId };
+        if (button.dataset.plan) body.plan_id = parseInt(button.dataset.plan, 10);
+        button.disabled = true;
+        fetch('/api/discord-bot-subscription.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.success) throw data;
+                if (data.checkout_url) { location.href = data.checkout_url; return; }   // Stripe Checkout fürs Bezahlen
+                var a = actions[action](button);
+                notify(a ? a.done : 'Ihr Abo läuft weiter.', true);
+                setTimeout(function () { location.reload(); }, 1500);
             })
-        });
-
-        const data = await response.json();
-
-        // Wait for previous modal to fully close
-        await new Promise(resolve => setTimeout(resolve, 250));
-
-        if (data.success) {
-            showModal({
-                type: 'success',
-                title: 'Erfolgreich gekündigt',
-                message: data.message,
-                confirmText: 'OK',
-                showCancel: false,
-                onConfirm: () => location.reload()
-            });
-        } else {
-            showModal({
-                type: 'danger',
-                title: 'Fehler',
-                message: data.error || 'Ein unbekannter Fehler ist aufgetreten.',
-                confirmText: 'OK',
-                showCancel: false
-            });
-            btn.disabled = false;
-            btn.innerHTML = originalText;
-        }
-    } catch (error) {
-        // Wait for previous modal to fully close
-        await new Promise(resolve => setTimeout(resolve, 250));
-
-        showModal({
-            type: 'danger',
-            title: 'Verbindungsfehler',
-            message: 'Ein Fehler ist aufgetreten. Bitte versuche es später erneut.',
-            confirmText: 'OK',
-            showCancel: false
-        });
-        btn.disabled = false;
-        btn.innerHTML = originalText;
+            .catch(function (data) { button.disabled = false; notify((data && data.error) || failed, false); });
     }
-}
-
-async function renewSubscription() {
-    showModal({
-        type: 'info',
-        title: 'Subscription verlängern',
-        message: 'Möchten Sie das Abo verlängern und die offene Zahlung jetzt begleichen?',
-        confirmText: 'Ja, jetzt bezahlen',
-        autoClose: false,
-        onConfirm: processRenewal
+    document.querySelectorAll('[data-action]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var a = actions[b.dataset.action](b);
+            if (!a) return run(b);
+            pending = b;
+            document.getElementById('confirmTitle').textContent = a.title;
+            document.getElementById('confirmText').textContent = a.text;
+            var ok = document.getElementById('confirmOk');
+            ok.className = 'ds-btn ' + a.tone;
+            ok.textContent = a.ok;
+            dialog.showModal();
+        });
     });
-}
-
-async function processRenewal() {
-    closeModal();
-
-    const btn = document.querySelector('button[onclick="renewSubscription()"]');
-    if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Wird verarbeitet...';
-    }
-
-    try {
-        const response = await fetch('/api/discord-bot-subscription.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                action: 'renew',
-                server_id: <?= $serverId ?>
-            })
-        });
-
-        const data = await response.json();
-
-        if (data.success && data.checkout_url) {
-            // Weiter zu Stripe Checkout
-            window.location.href = data.checkout_url;
-        } else if (data.success) {
-            // Kündigung bei Stripe zurückgenommen, das Abo läuft weiter
-            await new Promise(resolve => setTimeout(resolve, 250));
-            showModal({
-                type: 'success',
-                title: 'Abo verlängert',
-                message: data.message,
-                confirmText: 'OK',
-                showCancel: false,
-                onConfirm: () => location.reload()
-            });
-        } else {
-            await new Promise(resolve => setTimeout(resolve, 250));
-            showModal({
-                type: 'danger',
-                title: 'Fehler',
-                message: data.error || 'Ein unbekannter Fehler ist aufgetreten.',
-                confirmText: 'OK',
-                showCancel: false
-            });
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-credit-card mr-2"></i> Jetzt bezahlen (<?= number_format($server['monthly_price'], 2, ',', '.') ?> €)';
-            }
-        }
-    } catch (error) {
-        await new Promise(resolve => setTimeout(resolve, 250));
-        showModal({
-            type: 'danger',
-            title: 'Verbindungsfehler',
-            message: 'Ein Fehler ist aufgetreten. Bitte versuche es später erneut.',
-            confirmText: 'OK',
-            showCancel: false
-        });
-        if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-credit-card mr-2"></i> Jetzt bezahlen (<?= number_format($server['monthly_price'], 2, ',', '.') ?> €)';
-        }
-    }
-}
-
-function upgradePlan(planId, planName, planPrice, proratedAmount) {
-    const message = proratedAmount > 0
-        ? `Sie wechseln auf den Plan "${planName}". Heute zahlen Sie ${proratedAmount.toFixed(2).replace('.', ',')} € (anteilig), ab dem nächsten Abrechnungszeitraum ${planPrice.toFixed(2).replace('.', ',')} € im Monat.`
-        : `Sie wechseln auf den Plan "${planName}". Der neue Preis beträgt ${planPrice.toFixed(2).replace('.', ',')} € im Monat.`;
-
-    showModal({
-        type: 'success',
-        title: 'Plan upgraden',
-        message: message,
-        confirmText: 'Jetzt upgraden',
-        autoClose: false,
-        onConfirm: () => processUpgrade(planId, proratedAmount)
+    dialog.addEventListener('close', function () {
+        if (dialog.returnValue === 'ok' && pending) run(pending);
+        pending = null;
     });
-}
 
-async function processUpgrade(planId, proratedAmount) {
-    closeModal();
-
-    try {
-        const response = await fetch('/api/discord-bot-subscription.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                action: 'upgrade',
-                server_id: <?= $serverId ?>,
-                plan_id: planId
-            })
-        });
-
-        const data = await response.json();
-
-        await new Promise(resolve => setTimeout(resolve, 250));
-
-        if (data.success) {
-            if (data.checkout_url) {
-                // Redirect to payment if prorated amount needs to be paid
-                window.location.href = data.checkout_url;
-            } else {
-                // No payment needed, just reload
-                showModal({
-                    type: 'success',
-                    title: 'Erfolgreich',
-                    message: 'Plan wurde erfolgreich upgegradet!',
-                    confirmText: 'OK',
-                    showCancel: false,
-                    onConfirm: () => location.reload()
-                });
-            }
-        } else {
-            showModal({
-                type: 'danger',
-                title: 'Fehler',
-                message: data.error || 'Ein unbekannter Fehler ist aufgetreten.',
-                confirmText: 'OK',
-                showCancel: false
+    document.querySelectorAll('[data-copy]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            navigator.clipboard.writeText(document.getElementById(b.dataset.copy).value).then(function () {
+                var icon = b.querySelector('i');
+                icon.className = 'fas fa-check';
+                setTimeout(function () { icon.className = 'fas fa-copy'; }, 1500);
             });
-        }
-    } catch (error) {
-        await new Promise(resolve => setTimeout(resolve, 250));
-        showModal({
-            type: 'danger',
-            title: 'Verbindungsfehler',
-            message: 'Ein Fehler ist aufgetreten. Bitte versuche es später erneut.',
-            confirmText: 'OK',
-            showCancel: false
         });
-    }
-}
-
-function downgradePlan(planId, planName, planPrice) {
-    const nextBillingDate = <?= $server['next_billing_date'] ? '"' . date('d.m.Y', strtotime($server['next_billing_date'])) . '"' : 'null' ?>;
-    const message = nextBillingDate
-        ? `Sie wechseln auf den kleineren Plan "${planName}". Er gilt ab dem ${nextBillingDate} und kostet ${planPrice.toFixed(2).replace('.', ',')} € im Monat.`
-        : `Sie wechseln auf den kleineren Plan "${planName}". Er gilt ab dem nächsten Abrechnungszeitraum und kostet ${planPrice.toFixed(2).replace('.', ',')} € im Monat.`;
-
-    showModal({
-        type: 'warning',
-        title: 'Plan downgraden',
-        message: message,
-        confirmText: 'Downgrade bestätigen',
-        autoClose: false,
-        onConfirm: () => processDowngrade(planId)
     });
-}
-
-async function processDowngrade(planId) {
-    closeModal();
-
-    try {
-        const response = await fetch('/api/discord-bot-subscription.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                action: 'downgrade',
-                server_id: <?= $serverId ?>,
-                plan_id: planId
-            })
+    document.querySelectorAll('[data-reveal]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var input = document.getElementById(b.dataset.reveal), show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            b.setAttribute('aria-pressed', show ? 'true' : 'false');
+            b.setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort zeigen');
+            b.querySelector('i').className = 'fas ' + (show ? 'fa-eye-slash' : 'fa-eye');
         });
-
-        const data = await response.json();
-
-        await new Promise(resolve => setTimeout(resolve, 250));
-
-        if (data.success) {
-            showModal({
-                type: 'success',
-                title: 'Erfolgreich',
-                message: data.message || 'Plan-Downgrade wurde geplant!',
-                confirmText: 'OK',
-                showCancel: false,
-                onConfirm: () => location.reload()
-            });
-        } else {
-            showModal({
-                type: 'danger',
-                title: 'Fehler',
-                message: data.error || 'Ein unbekannter Fehler ist aufgetreten.',
-                confirmText: 'OK',
-                showCancel: false
-            });
-        }
-    } catch (error) {
-        await new Promise(resolve => setTimeout(resolve, 250));
-        showModal({
-            type: 'danger',
-            title: 'Verbindungsfehler',
-            message: 'Ein Fehler ist aufgetreten. Bitte versuche es später erneut.',
-            confirmText: 'OK',
-            showCancel: false
-        });
-    }
-}
-
-// Copy to clipboard function
-function copyToClipboard(inputId, button) {
-    const input = document.getElementById(inputId);
-    const textToCopy = input.value;
-
-    // Try modern Clipboard API first
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(textToCopy).then(() => {
-            showCopySuccess(button);
-        }).catch(err => {
-            // Fallback to old method
-            fallbackCopy(textToCopy, button);
-        });
-    } else {
-        // Fallback for older browsers
-        fallbackCopy(textToCopy, button);
-    }
-}
-
-// Fallback copy method for older browsers
-function fallbackCopy(text, button) {
-    // Create temporary input element
-    const tempInput = document.createElement('input');
-    tempInput.type = 'text';
-    tempInput.value = text;
-    tempInput.style.position = 'absolute';
-    tempInput.style.left = '-9999px';
-    document.body.appendChild(tempInput);
-
-    // Select and copy
-    tempInput.select();
-    tempInput.setSelectionRange(0, 99999);
-
-    try {
-        document.execCommand('copy');
-        showCopySuccess(button);
-    } catch (err) {
-        console.error('Failed to copy:', err);
-    }
-
-    // Remove temporary element
-    document.body.removeChild(tempInput);
-}
-
-// Show copy success feedback
-function showCopySuccess(button) {
-    const originalHtml = button.innerHTML;
-    button.innerHTML = '<i class="fas fa-check"></i>';
-    button.classList.remove('bg-indigo-100', 'text-indigo-700', 'hover:bg-indigo-200', 'bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
-    button.classList.add('bg-green-100', 'text-green-700');
-
-    setTimeout(() => {
-        button.innerHTML = originalHtml;
-        button.classList.remove('bg-green-100', 'text-green-700');
-
-        // Restore original classes based on original HTML content
-        if (originalHtml.includes('fa-copy')) {
-            button.classList.add('bg-indigo-100', 'text-indigo-700', 'hover:bg-indigo-200');
-        }
-    }, 2000);
-}
-
-// Toggle password visibility
-function togglePasswordVisibility() {
-    const passwordInput = document.getElementById('password');
-    const toggleIcon = document.getElementById('togglePasswordIcon');
-
-    if (passwordInput.type === 'password') {
-        passwordInput.type = 'text';
-        toggleIcon.classList.remove('fa-eye');
-        toggleIcon.classList.add('fa-eye-slash');
-    } else {
-        passwordInput.type = 'password';
-        toggleIcon.classList.remove('fa-eye-slash');
-        toggleIcon.classList.add('fa-eye');
-    }
-}
+    });
+    if (location.hash === '#zahlung' && document.getElementById('zahlung')) document.getElementById('zahlung').focus();
+})();
 </script>
 
 <?php
 $content = ob_get_clean();
-require_once __DIR__ . '/../../templates/dashboard-layout.php';
+include __DIR__ . '/../../templates/dashboard-layout.php';

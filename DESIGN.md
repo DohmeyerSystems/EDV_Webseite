@@ -375,7 +375,17 @@ Griffig und direkt.
   - Darunter `.ds-field-error` in 14px mit Icon, verknüpft über `aria-describedby`.
   - Oben eine Fehlerliste mit Sprungmarken.
 - **Auswahlkarten (`.ds-choice`):** Radio oder Checkbox als ganze Fläche. Gewählt mit Rand Marineblau Hell und heller
-  Tönung. Checkboxen 20px.
+  Tönung. Checkboxen 20px. Passt eine Option gerade nicht (Sprache nicht im gewählten Plan), ist sie `disabled` und
+  sagt in der zweiten Zeile, warum.
+- **Auswahlknopf (`.ds-choice-btn`):** ganze Fläche als `<button>`, wenn die Wahl sofort etwas öffnet (Vorlage im
+  DNS-Assistenten), statt ein Formularwert zu sein.
+- **Endung am Feld (`.ds-input-suffix`):** feste Endung rechts am Feld („.dohmeyer-systems.de“), grau hinterlegt,
+  schrumpft nicht und wird bei Platzmangel mit „…“ gekürzt.
+- **Bezahlte Bestellung:** Unter der Zusammenfassung zwei Pflicht-Checkboxen (AGB und Datenschutz; früherer Beginn vor
+  Ende der Widerrufsfrist), beide auch auf dem Server geprüft. Der goldene Knopf heißt „Zahlungspflichtig bestellen –
+  weiter zu Stripe“, darunter in 13px, wann abgebucht wird und wo die Zugangsdaten danach stehen. Fehlt die
+  Rechnungsanschrift, steht oben ein Info-Hinweis mit Link ins Profil, der zurück zur Bestellung führt
+  (`?return=…#rechnungsanschrift`), und der Knopf ist aus.
 
 ### Chips
 - **Style:** auf Marineblau, 6% Weiß, Rand 12% Weiß, Text Grau auf Dunkel, 13px.
@@ -393,6 +403,12 @@ Griffig und direkt.
   mit 2px-Strich unten in Marineblau, sonst gedämpft. 48px hoch, auf dem Handy waagerecht scrollbar.
 - Eine Zahl am Reiter (`.ds-tab__count`) ist grau; Ungelesenes in Marineblau mit „neu“ für Screenreader.
 - Ein unbekannter Reiter in der URL zeigt den ersten.
+- Schalten Reiter nur Bereiche derselben Seite um (Domain verwalten), sind es Knöpfe mit `role="tab"` und
+  `aria-selected`, gleich gestaltet; der Reiter steht im Hash (`#nameservers`), damit Neuladen und Links ihn behalten.
+- **Zeilen mit vielen Werten (`.ds-dns-row`):** statt einer Tabelle ein Grid je Eintrag. Auf dem Handy oben Typ, Name
+  und Aktionen, darunter der Inhalt über die volle Breite, darunter TTL und Priorität klein; ab `md` eine Zeile mit
+  Kopfzeile (`--head`). Lange Werte brechen überall um.
+- **Knopf nur mit Symbol (`.ds-icon-btn`):** 44px, grau, Name nur über `aria-label`; `--danger` für Löschen.
 
 ### Projekt: Schritte und Nachrichten
 - **Schritte (`.ds-steps`):** Punkt links (28px), dazwischen eine 2px-Linie. Erledigt grün mit Haken, in Arbeit
@@ -448,6 +464,10 @@ Griffig und direkt.
 - Schließen-Knopf 44px, ein Klick auf den Backdrop schließt.
 - Animation: Einblenden in 250ms aus `scale(.96) translateY(8px)`, Ausblenden in 150ms.
 - Rückfragen (z. B. „Wirklich ablehnen?“) stehen inline im Dialog, nie als zweiter Dialog darüber.
+- **Bestätigen:** Folgenreiche Aktionen (Bot stoppen, Plan wechseln, Abo kündigen) fragen in einem kleinen Dialog mit
+  Titel als Frage, einem Satz zu den Folgen (Datum, Betrag) und zwei Knöpfen; der bestätigende rechts, bei Kündigen
+  `--danger`. Escape oder Abbrechen löst nichts aus. Harmlose Aktionen (Bot starten) fragen nicht.
+- Das Ergebnis steht danach in einer Meldung oben auf der Seite (`role="status"`), nicht in einem Toast.
 
 ### Belege und Person
 - **Echte Arbeit statt Deko:** Der Hero zeigt den reinen Screenshot eines Referenzprojekts (`…-start.webp`) im

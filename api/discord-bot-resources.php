@@ -74,7 +74,8 @@ $pterodactyl = new PterodactylService($db->getConnection());
 
 if (!$pterodactyl->isConfigured()) {
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Pterodactyl ist nicht konfiguriert']);
+    error_log('Discord-Bot: Pterodactyl ist nicht konfiguriert');
+    echo json_encode(['success' => false, 'error' => 'Die Bot-Steuerung ist gerade nicht erreichbar. Bitte versuchen Sie es später noch einmal.']);
     exit;
 }
 
@@ -109,6 +110,6 @@ try {
         ]);
     } else {
         http_response_code(500);
-        echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+        echo json_encode(['success' => false, 'error' => 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.']);
     }
 }

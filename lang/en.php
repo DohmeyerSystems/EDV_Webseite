@@ -241,17 +241,6 @@ return [
         'success' => 'Registration successful! You will shortly receive an email to confirm your address. Please click the link in it.',
     ],
 
-    // Dashboard
-    'dashboard' => [
-        'title' => 'Dashboard',
-        'welcome' => 'Welcome, :name!',
-        'my_projects' => 'My Projects',
-        'my_orders' => 'My Orders',
-        'profile' => 'Profile',
-        'settings' => 'Settings',
-        'security' => 'Security',
-        'logout' => 'Sign Out',
-    ],
 
     // Services Page
     'services' => [
@@ -800,56 +789,6 @@ return [
     'dashboard' => [
         'page_title' => 'Dashboard - Dohmeyer Systems',
         'page_description' => 'Your personal dashboard for managing projects, orders, and invoices.',
-        'welcome_back' => 'Welcome back, :name!',
-        'activity_overview' => 'Here\'s an overview of your activities',
-        'new_project' => 'New Project',
-
-        // Navigation
-        'nav_overview' => 'Overview',
-        'nav_orders' => 'Requests & orders',
-        'nav_invoices' => 'Invoices',
-        'nav_profile' => 'Profile',
-        'nav_security' => 'Security',
-
-        // Stats
-        'active_orders' => 'Active Orders',
-        'active_projects' => 'Active Projects',
-        'pending_invoices' => 'Pending Invoices',
-        'total_spent' => 'Total Spent',
-        'total_expenses' => 'Total Expenses',
-
-        // Quick Actions
-        'quick_actions' => 'Quick Actions',
-        'new_project_action' => 'Start New Project',
-        'new_project_desc' => 'Start a new development project',
-        'view_invoices' => 'View Invoices',
-        'view_invoices_desc' => 'Manage your invoices and payments',
-        'edit_profile' => 'Edit Profile',
-        'edit_profile_desc' => 'Personal data and settings',
-        'my_orders' => 'My Orders',
-        'my_orders_desc' => 'Overview of all projects and status',
-        'my_invoices' => 'My Invoices',
-        'my_invoices_desc' => 'Invoice overview and payments',
-
-        // Recent Orders
-        'recent_orders' => 'Recent Orders',
-        'current_projects' => 'Current Projects',
-        'no_active_projects' => 'No active projects yet.',
-        'no_orders_yet' => 'No orders yet.',
-        'start_new_project' => 'Request a project',
-        'unknown_service' => 'Unknown Service',
-        'view_all' => 'View All',
-
-        // Invoices
-        'pending_invoices_title' => 'Pending Invoices',
-        'no_pending_invoices' => 'No pending invoices.',
-        'all_invoices_paid' => 'All invoices are paid',
-        'invoice' => 'Invoice',
-        'order' => 'Order',
-        'pay' => 'Pay',
-
-        // User
-        'user' => 'User',
     ],
 
     // Invoices Page

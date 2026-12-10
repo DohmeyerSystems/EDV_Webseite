@@ -70,7 +70,7 @@
     $usage = customerProductUsage((string) ($_SESSION['user_id'] ?? ''));
     $products = array_values(array_filter([
         ['/dashboard/webspaces', 'fas fa-server', 'Webspaces', false],
-        ['/dashboard/discord-bots', 'fab fa-discord', 'Discord Bots', false],
+        ['/dashboard/discord-bots', 'fab fa-discord', 'Discord-Bots', false],
         ['/dashboard/domains', 'fas fa-globe', 'Domains', false],
         ['/dashboard/licenses', 'fas fa-key', 'Lizenzen', false],
         ['/dashboard/abos', 'fas fa-rotate', 'Service-Abos', false],

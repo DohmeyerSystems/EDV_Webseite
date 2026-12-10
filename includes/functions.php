@@ -855,7 +855,7 @@ function quoteBillingAddress(array $order): ?array
 function profileReturnPath($path): ?string
 {
     $path = (string) $path;
-    return preg_match('~^/(dashboard/orders(\?angebot=\d+)?|service-abo\?service=\d+)$~', $path) ? $path : null;
+    return preg_match('~^/(dashboard/orders(\?angebot=\d+)?|service-abo\?service=\d+|dashboard/(webspaces|discord-bots)/order)$~', $path) ? $path : null;
 }
 
 /**

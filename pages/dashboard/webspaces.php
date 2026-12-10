@@ -1,171 +1,98 @@
 <?php
+/**
+ * Webspaces im Kundenbereich: Liste mit Status, Verwaltung je Webspace unter /dashboard/webspaces/manage
+ */
 if (!isLoggedIn()) {
     header('Location: /login');
     exit;
 }
 
+require_once __DIR__ . '/../../includes/customer-webspaces.php';
+
 $db     = getDB();
 $userId = $_SESSION['user_id'];
 
-// Auto-migrate table (idempotent)
+$subscriptions = [];
 try {
-    $db->getConnection()->exec("CREATE TABLE IF NOT EXISTS webspace_subscriptions (
-        id                  INT AUTO_INCREMENT PRIMARY KEY,
-        user_id             VARCHAR(50) NOT NULL,
-        package             VARCHAR(20)  NOT NULL,
-        package_name        VARCHAR(100) NOT NULL,
-        domain              VARCHAR(255) NOT NULL,
-        monthly_price       DECIMAL(10,2) NOT NULL,
-        status              ENUM('pending_payment','active','suspended','cancelled') DEFAULT 'pending_payment',
-        plesk_client_id     VARCHAR(100) NULL,
-        plesk_sub_id        VARCHAR(100) NULL,
-        plesk_username      VARCHAR(100) NULL,
-        plesk_password      VARCHAR(255) NULL,
-        plesk_ftp_login     VARCHAR(100) NULL,
-        plesk_ftp_password  VARCHAR(255) NULL,
-        stripe_customer_id  VARCHAR(64) NULL,
-        stripe_subscription_id VARCHAR(64) NULL,
-        current_period_start DATE NULL,
-        current_period_end  DATE NULL,
-        legacy_link_sent_at DATETIME NULL,
-        next_billing_date   DATE NULL,
-        cancelled_at        DATETIME NULL,
-        created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-} catch (\Exception $e) { /* already exists */ }
+    $subscriptions = $db->fetchAll("
+        SELECT * FROM webspace_subscriptions WHERE user_id = ?
+        ORDER BY FIELD(status, 'active', 'pending_payment', 'suspended', 'cancelled'), created_at DESC
+    ", [$userId]);
+} catch (\Exception $e) {
+    // Tabelle fehlt, solange noch nie ein Webspace bestellt wurde (webspace-order.php legt sie an)
+    error_log('Webspaces laden: ' . $e->getMessage());
+}
 
-$subscriptions = $db->fetchAll(
-    "SELECT * FROM webspace_subscriptions WHERE user_id = ? ORDER BY created_at DESC",
-    [$userId]
-);
+$payment = $_GET['payment'] ?? '';
+$active    = array_filter($subscriptions, fn($s) => $s['status'] === 'active');
+$settingUp = array_filter($active, fn($s) => !webspaceIsReady($s));
+$unpaid    = array_filter($subscriptions, fn($s) => $s['status'] === 'pending_payment');
+$num = fn(int $n, string $one, string $many) => $n === 1 ? $one : $n . ' ' . $many;
 
-$statusLabels = [
-    'pending_payment' => ['label' => 'Zahlung ausstehend', 'color' => 'yellow'],
-    'active'          => ['label' => 'Aktiv',              'color' => 'green'],
-    'suspended'       => ['label' => 'Gesperrt',           'color' => 'red'],
-    'cancelled'       => ['label' => 'Gekündigt',          'color' => 'gray'],
-];
-
-$paymentSuccess = ($_GET['payment'] ?? '') === 'success';
-
-$pageTitle = 'Mein Webspace';
+$pageTitle = 'Webspaces - Dohmeyer Systems';
+$pageDescription = 'Ihre Webspaces und Zugangsdaten';
 ob_start();
 ?>
 
-<div class="min-h-screen bg-gray-50 py-8">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <!-- Header -->
-        <div class="flex items-center justify-between mb-8 flex-wrap gap-4">
-            <div>
-                <h1 class="text-3xl font-bold text-gray-900">
-                    <i class="fas fa-server text-blue-600 mr-3"></i>Mein Webspace
-                </h1>
-                <p class="text-gray-600 mt-1">Ihre Webspace-Pakete</p>
-            </div>
-            <a href="/dashboard/webspaces/order"
-               class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow transition-colors">
-                <i class="fas fa-plus"></i> Neuen Webspace bestellen
-            </a>
-        </div>
-
-        <?php if ($paymentSuccess): ?>
-        <div class="bg-green-50 border border-green-200 text-green-800 rounded-xl p-4 mb-6">
-            <i class="fas fa-check-circle mr-2"></i>
-            <strong>Zahlung erfolgreich.</strong> Ihr Webspace wird gerade eingerichtet. Sie erhalten Ihre Zugangsdaten, sobald die Einrichtung abgeschlossen ist.
-        </div>
-        <?php endif; ?>
-
-        <?php if (empty($subscriptions)): ?>
-        <!-- Empty state -->
-        <div class="bg-white rounded-2xl shadow-lg p-12 text-center">
-            <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                <i class="fas fa-server text-blue-600 text-3xl"></i>
-            </div>
-            <h2 class="text-2xl font-bold text-gray-900 mb-3">Noch kein Webspace</h2>
-            <p class="text-gray-600 mb-8 max-w-md mx-auto">Bestellen Sie Ihren ersten Webspace – Ihre Website ist in wenigen Minuten online.</p>
-
-            <!-- Package teaser -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 text-left max-w-3xl mx-auto">
-                <?php
-                $teaser = [
-                    ['name'=>'Starter','price'=>'2,49','storage'=>'10 GB','color'=>'blue'],
-                    ['name'=>'Medium', 'price'=>'4,49','storage'=>'20 GB','color'=>'purple'],
-                    ['name'=>'Business','price'=>'8,49','storage'=>'30 GB','color'=>'orange'],
-                ];
-                foreach ($teaser as $t): ?>
-                <div class="border border-gray-200 rounded-xl p-4">
-                    <div class="font-bold text-gray-900 mb-1"><?= $t['name'] ?></div>
-                    <div class="text-2xl font-bold text-<?= $t['color'] ?>-600"><?= $t['price'] ?> €<span class="text-sm text-gray-500 font-normal">/Mtl.</span></div>
-                    <div class="text-sm text-gray-500 mt-1"><?= $t['storage'] ?> Speicher</div>
-                </div>
-                <?php endforeach; ?>
-            </div>
-
-            <a href="/dashboard/webspaces/order"
-               class="inline-flex items-center gap-2 px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg transition-colors text-lg">
-                <i class="fas fa-rocket"></i> Jetzt Webspace bestellen
-            </a>
-        </div>
-
-        <?php else: ?>
-        <!-- Subscription list -->
-        <div class="space-y-4">
-            <?php foreach ($subscriptions as $sub):
-                $st = $statusLabels[$sub['status']] ?? ['label' => $sub['status'], 'color' => 'gray'];
-            ?>
-            <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
-                <div class="p-6 flex items-center justify-between flex-wrap gap-4">
-                    <div class="flex items-center gap-4">
-                        <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0">
-                            <i class="fas fa-globe text-blue-600 text-xl"></i>
-                        </div>
-                        <div>
-                            <div class="font-bold text-gray-900 text-lg"><?= htmlspecialchars($sub['domain']) ?></div>
-                            <div class="text-sm text-gray-500">
-                                <?= htmlspecialchars($sub['package_name']) ?> –
-                                <?= number_format($sub['monthly_price'], 2, ',', '.') ?> €/Monat
-                            </div>
-                            <?php if ($sub['next_billing_date']): ?>
-                            <div class="text-xs text-gray-400 mt-0.5">
-                                Nächste Zahlung: <?= date('d.m.Y', strtotime($sub['next_billing_date'])) ?>
-                            </div>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-3 flex-wrap">
-                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-<?= $st['color'] ?>-100 text-<?= $st['color'] ?>-700">
-                            <?= $st['label'] ?>
-                        </span>
-                        <?php if ($sub['status'] === 'active'): ?>
-                        <a href="/dashboard/webspaces/manage?id=<?= $sub['id'] ?>"
-                           class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors">
-                            <i class="fas fa-cog mr-1"></i> Verwalten
-                        </a>
-                        <?php elseif ($sub['status'] === 'pending_payment'): ?>
-                        <span class="text-sm text-yellow-600"><i class="fas fa-clock mr-1"></i>Zahlung wird verarbeitet…</span>
-                        <?php endif; ?>
-                    </div>
-                </div>
-
-                <?php if ($sub['status'] === 'active' && $sub['plesk_username']): ?>
-                <div class="border-t border-gray-100 px-6 py-3 bg-gray-50 flex flex-wrap gap-6 text-sm text-gray-600">
-                    <span><i class="fas fa-user mr-1 text-gray-400"></i>Benutzer: <code class="font-mono bg-white px-1 rounded"><?= htmlspecialchars($sub['plesk_username']) ?></code></span>
-                    <?php if ($sub['plesk_ftp_login']): ?>
-                    <span><i class="fas fa-folder-open mr-1 text-gray-400"></i>FTP: <code class="font-mono bg-white px-1 rounded"><?= htmlspecialchars($sub['plesk_ftp_login']) ?></code></span>
-                    <?php endif; ?>
-                </div>
-                <?php endif; ?>
-            </div>
-            <?php endforeach; ?>
-        </div>
+<header class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div>
+        <h1 class="font-display font-extrabold text-3xl">Webspaces</h1>
+        <?php if ($subscriptions): ?>
+        <p class="text-[15px] mt-1" style="color:var(--ds-muted)">
+            <?= $active ? $num(count($active), 'Ein Webspace läuft', 'Webspaces laufen') : 'Noch kein Webspace läuft' ?><?php
+            if ($settingUp): ?>, <?= $num(count($settingUp), 'einen richte', 'richte') ?> ich gerade ein<?php endif;
+            if ($unpaid): ?>, <?= count($unpaid) === 1 ? 'bei einer Bestellung' : 'bei ' . count($unpaid) . ' Bestellungen' ?> fehlt noch die Zahlung<?php endif; ?>.
+        </p>
         <?php endif; ?>
     </div>
+    <?php if ($subscriptions): ?>
+    <a href="/dashboard/webspaces/order" class="ds-btn ds-btn--light ds-btn--sm self-start sm:self-auto">Weiteren Webspace bestellen</a>
+    <?php endif; ?>
+</header>
+
+<?php if ($payment === 'success'): ?>
+<div class="ds-alert ds-alert--success mb-5" role="status"><i class="fas fa-circle-check mt-0.5" aria-hidden="true"></i><span>Danke, die Zahlung ist angekommen. Ich richte Ihren Webspace jetzt ein; die Zugangsdaten finden Sie danach hier.</span></div>
+<?php elseif ($payment === 'cancelled'): ?>
+<div class="ds-alert ds-alert--info mb-5" role="status"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i><span>Die Zahlung wurde abgebrochen, es wurde nichts abgebucht. Sie können sie unten jederzeit abschließen.</span></div>
+<?php elseif (isset($_GET['cancelled'])): ?>
+<div class="ds-alert ds-alert--success mb-5" role="status"><i class="fas fa-circle-check mt-0.5" aria-hidden="true"></i><span>Der Webspace ist gekündigt. Es wird nichts mehr abgebucht.</span></div>
+<?php elseif (($_GET['error'] ?? '') === 'checkout'): ?>
+<div class="ds-alert ds-alert--error mb-5" role="alert"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span>Die Zahlung ließ sich gerade nicht starten. Bitte versuchen Sie es in ein paar Minuten noch einmal.</span></div>
+<?php endif; ?>
+
+<?php if (!$subscriptions): ?>
+<div class="ds-card p-10 md:p-14 text-center">
+    <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:var(--ds-navy-tint);color:var(--ds-navy-800)"><i class="fas fa-server text-xl" aria-hidden="true"></i></span>
+    <h2 class="font-display font-bold text-[21px]">Noch kein Webspace</h2>
+    <p class="text-[15px] mt-2 max-w-md mx-auto" style="color:var(--ds-muted)">Ab <?= formatPrice(min(array_column(WEBSPACE_PACKAGES, 'price'))) ?> im Monat, mit Plesk, E-Mail und Datenbanken. Zugangsdaten und FTP finden Sie dann hier.</p>
+    <a href="/dashboard/webspaces/order" class="ds-btn ds-btn--navy mt-6">Pakete ansehen</a>
 </div>
+<?php else: ?>
+<ul class="ds-card divide-y overflow-hidden" style="border-color:var(--ds-border)" aria-label="Webspaces">
+    <?php foreach ($subscriptions as $sub):
+        [$statusText, $statusTone] = webspaceStatus($sub);
+    ?>
+    <li class="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6" style="border-color:var(--ds-border)">
+        <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <p class="font-semibold text-[15px] break-all"><?= htmlspecialchars($sub['domain']) ?></p>
+                <span class="ds-status <?= $statusTone ?>"><?= htmlspecialchars($statusText) ?></span>
+            </div>
+            <p class="text-sm mt-1" style="color:var(--ds-muted)"><?= htmlspecialchars(webspaceMeta($sub)) ?></p>
+        </div>
+        <?php if (in_array($sub['status'], ['active', 'suspended'], true)): ?>
+        <a href="/dashboard/webspaces/manage?id=<?= (int) $sub['id'] ?>" class="ds-btn ds-btn--light ds-btn--sm self-start sm:self-auto shrink-0" aria-label="<?= htmlspecialchars($sub['domain']) ?> verwalten">Verwalten</a>
+        <?php elseif ($sub['status'] === 'pending_payment'): ?>
+        <form method="POST" action="/dashboard/webspaces/order" class="self-start sm:self-auto shrink-0">
+            <input type="hidden" name="resume" value="<?= (int) $sub['id'] ?>">
+            <button type="submit" class="ds-btn ds-btn--navy ds-btn--sm" aria-label="Zahlung für <?= htmlspecialchars($sub['domain']) ?> abschließen">Zahlung abschließen</button>
+        </form>
+        <?php endif; ?>
+    </li>
+    <?php endforeach; ?>
+</ul>
+<?php endif; ?>
 
 <?php
 $content = ob_get_clean();
 include __DIR__ . '/../../templates/dashboard-layout.php';
-?>

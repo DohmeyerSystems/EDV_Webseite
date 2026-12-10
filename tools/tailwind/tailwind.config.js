@@ -22,11 +22,6 @@ module.exports = {
     root + '/pages/*.php',
     root + '/pages/{components,dashboard,legal,payment}/**/*.php',
   ],
-  // Klassen, die PHP aus Farbnamen zusammensetzt (z. B. "text-<?= $color ?>-600") und die der Scanner nicht sieht
-  safelist: [
-    { pattern: /^(bg|text|border)-(blue|purple|orange|pink|green|red|gray|yellow)-(50|100|500|600|700)$/, variants: ['hover', 'peer-checked'] },
-    { pattern: /^(from|to)-(blue|purple|orange|pink|green|gray)-(500|600|700)$/, variants: ['hover'] },
-  ],
   theme: {
     extend: {
       colors: {

@@ -293,7 +293,7 @@ a.ds-filter { display: inline-flex; align-items: center; text-decoration: none; 
 .ds-input-suffix { display: flex; align-items: stretch; }
 .ds-input-suffix input { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; min-width: 0; }
 .ds-input-suffix > span {
-    display: flex; align-items: center; padding: 0 12px; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    display: flex; align-items: center; flex-shrink: 0; padding: 0 12px; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font-size: 15px; color: var(--ds-muted); background: var(--ds-surface-alt);
     border: 1px solid var(--ds-border-strong); border-left: 0; border-radius: 0 8px 8px 0;
 }

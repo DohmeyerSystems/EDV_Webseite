@@ -1,332 +1,273 @@
 <?php
+/**
+ * Webspace bestellen: Paket und Adresse wählen, lokales Abo anlegen, dann Stripe Checkout (Modus subscription).
+ * Angelegt und verlängert wird über den Webhook (includes/subscriptions.php, Typ webspace).
+ * Mit resume=<id> wird die Zahlung einer abgebrochenen Bestellung neu gestartet.
+ */
 if (!isLoggedIn()) {
     header('Location: /login?redirect=/dashboard/webspaces/order');
     exit;
 }
 
-$db     = getDB();
-$userId = $_SESSION['user_id'];
-
-// ── Package definitions ───────────────────────────────────────────────────────
 require_once __DIR__ . '/../../includes/products.php';
+require_once __DIR__ . '/../../includes/subscriptions.php';
+require_once __DIR__ . '/../../includes/customer-webspaces.php';
+
+$db       = getDB();
+$userId   = $_SESSION['user_id'];
 $packages = WEBSPACE_PACKAGES;
+$base     = WEBSPACE_SUBDOMAIN_BASE;
 
-$error   = '';
-$success = '';
+$billing = $db->fetch("SELECT * FROM user_billing_addresses WHERE user_id = ?", [$userId]);
+// Ohne Anschrift kann Haben die Rechnung nicht festschreiben
+$hasAddress = $billing && trim((string) $billing['street']) !== '' && trim((string) $billing['zip']) !== '' && trim((string) $billing['city']) !== '';
 
-// ── Handle POST ───────────────────────────────────────────────────────────────
+$error       = '';
+$fieldErrors = [];
+$selected    = $_POST['package'] ?? 'medium';
+$domainType  = ($_POST['domain_type'] ?? 'subdomain') === 'own' ? 'own' : 'subdomain';
+$prefix      = strtolower(trim((string) ($_POST['domain_prefix'] ?? '')));
+$ownDomain   = strtolower(trim((string) ($_POST['domain_own'] ?? '')));
+
+/** Stripe Checkout für ein lokales Abo starten; bei Erfolg weiter zu Stripe */
+$startCheckout = function (int $subscriptionId): bool {
+    $checkout = subscriptionStartCheckout('webspace', $subscriptionId);
+    if ($checkout['success']) {
+        header('Location: ' . $checkout['url']);
+        exit;
+    }
+    error_log('[Webspace Order] Stripe Checkout fehlgeschlagen: ' . ($checkout['error'] ?? ''));
+    return false;
+};
+
+// Abgebrochene Bestellung bezahlen (Knopf „Zahlung abschließen“ in der Liste)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['resume'])) {
+    $open = $db->fetch("SELECT id FROM webspace_subscriptions WHERE id = ? AND user_id = ? AND status = 'pending_payment'
+                        AND stripe_subscription_id IS NULL", [(int) $_POST['resume'], $userId]);
+    if ($open) {
+        $startCheckout((int) $open['id']);
+    }
+    header('Location: /dashboard/webspaces' . ($open ? '?error=checkout' : ''));
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $packageSlug = $_POST['package'] ?? '';
-    $domainType  = $_POST['domain_type'] ?? 'subdomain';
+    $domain = $domainType === 'subdomain' ? $prefix . '.' . $base : $ownDomain;
 
-    if ($domainType === 'subdomain') {
-        $prefix = trim(strtolower($_POST['domain_prefix'] ?? ''));
-        $domain = $prefix . '.' . WEBSPACE_SUBDOMAIN_BASE;
-    } else {
-        $domain = trim(strtolower($_POST['domain_own'] ?? ''));
+    if (!isset($packages[$selected])) {
+        $fieldErrors['package'] = 'Bitte wählen Sie ein Paket.';
+    }
+    if ($domainType === 'subdomain' && !preg_match('/^[a-z0-9][a-z0-9-]{1,30}$/', $prefix)) {
+        $fieldErrors['domain_prefix'] = 'Bitte 2 bis 31 Zeichen: Buchstaben a–z, Ziffern und Bindestriche, nicht mit einem Bindestrich am Anfang.';
+    }
+    if ($domainType === 'own' && !preg_match('/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]\.[a-z]{2,}$/', $ownDomain)) {
+        $fieldErrors['domain_own'] = 'Bitte geben Sie eine Domain wie meinedomain.de an, ohne https:// und ohne www.';
+    }
+    if (empty($_POST['accept_terms'])) {
+        $fieldErrors['accept_terms'] = 'Bitte stimmen Sie den AGB zu.';
+    }
+    if (empty($_POST['accept_start'])) {
+        $fieldErrors['accept_start'] = 'Ohne diese Bestätigung kann ich erst nach 14 Tagen anfangen. Bitte bestätigen Sie den früheren Beginn.';
     }
 
-    if (!isset($packages[$packageSlug])) {
-        $error = 'Bitte wählen Sie ein Paket aus.';
-    } elseif ($domainType === 'subdomain' && !preg_match('/^[a-z0-9][a-z0-9\-]{1,30}$/', $prefix ?? '')) {
-        $error = 'Bitte geben Sie eine gültige Subdomain ein (nur Buchstaben, Zahlen und Bindestriche).';
-    } elseif ($domainType === 'own' && !preg_match('/^[a-z0-9][a-z0-9\-\.]{1,61}[a-z0-9]\.[a-z]{2,}$/', $domain)) {
-        $error = 'Bitte geben Sie eine gültige Domain ein, z. B. meinedomain.de.';
-    } else {
-        $pkg  = $packages[$packageSlug];
-        $user = $db->fetch("SELECT * FROM users WHERE id = ?", [$userId]);
-
-        try {
-            require_once __DIR__ . '/../../includes/subscriptions.php';
-
-            // Auto-migrate table
-            $pdo = $db->getConnection();
-            $pdo->exec("CREATE TABLE IF NOT EXISTS webspace_subscriptions (
-                id                  INT AUTO_INCREMENT PRIMARY KEY,
-                user_id             VARCHAR(50) NOT NULL,
-                package             VARCHAR(20)  NOT NULL,
-                package_name        VARCHAR(100) NOT NULL,
-                domain              VARCHAR(255) NOT NULL,
-                monthly_price       DECIMAL(10,2) NOT NULL,
-                status              ENUM('pending_payment','active','suspended','cancelled') DEFAULT 'pending_payment',
-                plesk_client_id     VARCHAR(100) NULL,
-                plesk_sub_id        VARCHAR(100) NULL,
-                plesk_username      VARCHAR(100) NULL,
-                plesk_password      VARCHAR(255) NULL,
-                plesk_ftp_login     VARCHAR(100) NULL,
-                plesk_ftp_password  VARCHAR(255) NULL,
-                stripe_customer_id  VARCHAR(64) NULL,
-                stripe_subscription_id VARCHAR(64) NULL,
-                current_period_start DATE NULL,
-                current_period_end  DATE NULL,
-                legacy_link_sent_at DATETIME NULL,
-                next_billing_date   DATE NULL,
-                cancelled_at        DATETIME NULL,
-                created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                updated_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-
-            $pdo->exec("CREATE TABLE IF NOT EXISTS webspace_payments (
-                id                  INT AUTO_INCREMENT PRIMARY KEY,
-                subscription_id     INT NOT NULL,
-                user_id             VARCHAR(50) NOT NULL,
-                stripe_invoice_id   VARCHAR(64) NULL,
-                amount              DECIMAL(10,2) NOT NULL,
-                status              VARCHAR(50) NOT NULL DEFAULT 'pending',
-                lexware_invoice_id  VARCHAR(255) NULL,
-                haben_invoice_id    VARCHAR(64) NULL,
-                haben_invoice_number VARCHAR(64) NULL,
-                paid_at             DATETIME NULL,
-                created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-
-            // Create pending subscription
-            $db->execute(
-                "INSERT INTO webspace_subscriptions (user_id, package, package_name, domain, monthly_price)
-                 VALUES (?, ?, ?, ?, ?)",
-                [$userId, $packageSlug, $pkg['name'], $domain, $pkg['price']]
-            );
-            $subscriptionId = $db->lastInsertId();
-
-            // Abo über Stripe Billing: Checkout, danach bucht Stripe monatlich ab
-            $checkout = subscriptionStartCheckout('webspace', (int) $subscriptionId);
-            if ($checkout['success']) {
-                header('Location: ' . $checkout['url']);
-                exit;
-            }
-            error_log('[Webspace Order] Stripe checkout failed: ' . $checkout['error']);
-            $error = 'Fehler beim Erstellen der Zahlung. Bitte versuche es erneut.';
-        } catch (Exception $e) {
-            error_log('[Webspace Order] ' . $e->getMessage());
-            $error = 'Ein Fehler ist aufgetreten: ' . $e->getMessage();
+    if (!$fieldErrors) {
+        // Eine Adresse gehört genau einem Webspace; unter der gemeinsamen Subdomain wäre sie sonst doppelt vergeben
+        $taken = $db->fetch("
+            SELECT id FROM webspace_subscriptions
+            WHERE domain = ? AND (status IN ('active', 'suspended')
+                OR (status = 'pending_payment' AND user_id <> ? AND created_at > NOW() - INTERVAL 1 DAY))
+            LIMIT 1", [$domain, $userId]);
+        if ($taken) {
+            $fieldErrors[$domainType === 'subdomain' ? 'domain_prefix' : 'domain_own'] = 'Diese Adresse hat schon einen Webspace. Bitte wählen Sie eine andere.';
         }
+    }
+
+    if ($fieldErrors) {
+        // Feldfehler stehen am Feld
+    } elseif (!$hasAddress) {
+        $error = 'Bitte hinterlegen Sie zuerst Ihre Rechnungsanschrift im Profil.';
+    } elseif (!stripeConfigured()) {
+        $error = 'Die Zahlung ist gerade nicht verfügbar. Bitte versuchen Sie es später noch einmal.';
+    } else {
+        $pkg = $packages[$selected];
+        try {
+            webspaceEnsureTables($db->getConnection());
+            // Eine offene, nie bezahlte Bestellung derselben Adresse wiederverwenden statt eine zweite anzulegen
+            $pending = $db->fetch("SELECT id FROM webspace_subscriptions WHERE user_id = ? AND domain = ? AND status = 'pending_payment'
+                                   AND stripe_subscription_id IS NULL ORDER BY id DESC LIMIT 1", [$userId, $domain]);
+            if ($pending) {
+                $subscriptionId = (int) $pending['id'];
+                $db->execute("UPDATE webspace_subscriptions SET package = ?, package_name = ?, monthly_price = ? WHERE id = ?",
+                    [$selected, $pkg['name'], $pkg['price'], $subscriptionId]);
+            } else {
+                $db->execute("INSERT INTO webspace_subscriptions (user_id, package, package_name, domain, monthly_price) VALUES (?, ?, ?, ?, ?)",
+                    [$userId, $selected, $pkg['name'], $domain, $pkg['price']]);
+                $subscriptionId = (int) $db->lastInsertId();
+            }
+            $startCheckout($subscriptionId);
+        } catch (\Exception $e) {
+            error_log('[Webspace Order] ' . $e->getMessage());
+        }
+        $error = 'Die Zahlung ließ sich gerade nicht starten. Bitte versuchen Sie es in ein paar Minuten noch einmal.';
     }
 }
 
-$pageTitle = 'Webspace bestellen';
+$fieldError = function (string $name) use ($fieldErrors): string {
+    return isset($fieldErrors[$name])
+        ? '<p id="' . $name . '-error" class="ds-field-error"><i class="fas fa-circle-exclamation text-xs" aria-hidden="true"></i><span>' . htmlspecialchars($fieldErrors[$name]) . '</span></p>'
+        : '';
+};
+$singular = ['Domains' => 'Domain', 'Subdomains' => 'Subdomain', 'Datenbanken' => 'Datenbank', 'E-Mail-Konten' => 'E-Mail-Konto', 'FTP-Zugänge' => 'FTP-Zugang'];
+
+$pageTitle = 'Webspace bestellen - Dohmeyer Systems';
+$pageDescription = 'Webspace mit Plesk bestellen';
 ob_start();
 ?>
 
-<div class="min-h-screen bg-gray-50 py-8">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+<header class="mb-6">
+    <h1 class="font-display font-extrabold text-3xl">Webspace bestellen</h1>
+    <p class="text-[15px] mt-1" style="color:var(--ds-muted)">
+        <a href="/dashboard/webspaces" class="underline" style="color:var(--ds-ink)">Webspaces</a> · Monatlich im Voraus, jederzeit kündbar.
+    </p>
+</header>
 
-        <!-- Header -->
-        <div class="mb-8">
-            <a href="/dashboard/webspaces" class="text-blue-600 hover:text-blue-700 inline-flex items-center mb-4">
-                <i class="fas fa-arrow-left mr-2"></i> Zurück zur Übersicht
-            </a>
-            <h1 class="text-3xl font-bold text-gray-900 mt-2">
-                <i class="fas fa-server text-blue-600 mr-3"></i>Webspace bestellen
-            </h1>
-            <p class="text-gray-600 mt-1">Paket wählen und direkt starten.</p>
-        </div>
-
-        <?php if ($error): ?>
-        <div class="bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 mb-6">
-            <i class="fas fa-exclamation-circle mr-2"></i><?= htmlspecialchars($error) ?>
-        </div>
-        <?php endif; ?>
-
-        <form method="POST" id="orderForm" class="space-y-8">
-
-            <!-- Step 1: Paket -->
-            <div class="bg-white rounded-2xl shadow-lg p-6">
-                <h2 class="text-xl font-bold text-gray-900 mb-6">
-                    <span class="inline-flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-600 rounded-full mr-3 text-sm font-bold">1</span>
-                    Paket wählen
-                </h2>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <?php foreach ($packages as $pkg): ?>
-                    <?php
-                    $c = $pkg['color'];
-                    $colorMap = [
-                        'blue'   => ['border' => 'blue-500',   'bg' => 'blue-50',   'badge' => 'blue-100 text-blue-700',   'price' => 'text-blue-600'],
-                        'purple' => ['border' => 'purple-500', 'bg' => 'purple-50', 'badge' => 'purple-100 text-purple-700', 'price' => 'text-purple-600'],
-                        'orange' => ['border' => 'orange-500', 'bg' => 'orange-50', 'badge' => 'orange-100 text-orange-700', 'price' => 'text-orange-600'],
-                    ];
-                    $col = $colorMap[$c];
-                    ?>
-                    <label class="cursor-pointer relative">
-                        <?php if ($pkg['popular']): ?>
-                        <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-                            <span class="bg-purple-600 text-white text-xs font-bold px-3 py-1 rounded-full">Beliebt</span>
-                        </div>
-                        <?php endif; ?>
-                        <input type="radio" name="package" value="<?= $pkg['slug'] ?>"
-                               class="sr-only peer" <?= ($pkg['slug'] === 'medium') ? 'checked' : '' ?>>
-                        <div class="border-2 rounded-xl p-5 transition h-full
-                                    peer-checked:border-<?= $col['border'] ?> peer-checked:bg-<?= $col['bg'] ?>
-                                    hover:border-gray-300 border-gray-200">
-                            <div class="flex justify-between items-start mb-3">
-                                <h3 class="font-bold text-lg text-gray-900"><?= $pkg['name'] ?></h3>
-                                <div class="w-5 h-5 border-2 rounded-full plan-dot border-gray-300 flex-shrink-0"></div>
-                            </div>
-                            <div class="text-3xl font-bold <?= $col['price'] ?> mb-4">
-                                <?= number_format($pkg['price'], 2, ',', '.') ?> €
-                                <span class="text-sm text-gray-500 font-normal">/Monat</span>
-                            </div>
-                            <ul class="space-y-2 text-sm text-gray-700">
-                                <li class="flex items-center gap-2"><i class="fas fa-hdd w-4 text-gray-400"></i><?= $pkg['storage_gb'] ?> GB Speicherplatz</li>
-                                <li class="flex items-center gap-2"><i class="fas fa-globe w-4 text-gray-400"></i><?= $pkg['domains'] ?> Domains</li>
-                                <li class="flex items-center gap-2"><i class="fas fa-sitemap w-4 text-gray-400"></i><?= $pkg['subdomains'] < 0 ? 'Unbegrenzt' : $pkg['subdomains'] ?> Subdomains</li>
-                                <li class="flex items-center gap-2"><i class="fas fa-database w-4 text-gray-400"></i><?= $pkg['databases'] ?> Datenbank<?= $pkg['databases'] > 1 ? 'en' : '' ?></li>
-                                <li class="flex items-center gap-2"><i class="fas fa-envelope w-4 text-gray-400"></i><?= $pkg['email_accounts'] ?> E-Mail-Konto<?= $pkg['email_accounts'] > 1 ? 's' : '' ?></li>
-                                <li class="flex items-center gap-2"><i class="fas fa-user w-4 text-gray-400"></i><?= $pkg['ftp_users'] ?> FTP-Benutzer</li>
-                            </ul>
-                        </div>
-                    </label>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <!-- Step 2: Domain -->
-            <div class="bg-white rounded-2xl shadow-lg p-6">
-                <h2 class="text-xl font-bold text-gray-900 mb-6">
-                    <span class="inline-flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-600 rounded-full mr-3 text-sm font-bold">2</span>
-                    Domain angeben
-                </h2>
-
-                <!-- Domain type toggle -->
-                <div class="flex gap-3 mb-5">
-                    <label class="flex-1 cursor-pointer">
-                        <input type="radio" name="domain_type" value="subdomain" class="sr-only peer"
-                               <?= (($_POST['domain_type'] ?? 'subdomain') === 'subdomain') ? 'checked' : '' ?>>
-                        <div class="border-2 rounded-xl p-4 text-center transition
-                                    peer-checked:border-blue-500 peer-checked:bg-blue-50
-                                    hover:border-gray-300 border-gray-200">
-                            <i class="fas fa-sitemap text-blue-500 mb-1 block text-xl"></i>
-                            <div class="font-semibold text-gray-900 text-sm">Subdomain</div>
-                            <div class="text-xs text-gray-500 mt-0.5">*.<?= htmlspecialchars(WEBSPACE_SUBDOMAIN_BASE) ?></div>
-                        </div>
-                    </label>
-                    <label class="flex-1 cursor-pointer">
-                        <input type="radio" name="domain_type" value="own" class="sr-only peer"
-                               <?= (($_POST['domain_type'] ?? '') === 'own') ? 'checked' : '' ?>>
-                        <div class="border-2 rounded-xl p-4 text-center transition
-                                    peer-checked:border-blue-500 peer-checked:bg-blue-50
-                                    hover:border-gray-300 border-gray-200">
-                            <i class="fas fa-globe text-blue-500 mb-1 block text-xl"></i>
-                            <div class="font-semibold text-gray-900 text-sm">Eigene Domain</div>
-                            <div class="text-xs text-gray-500 mt-0.5">z. B. meinedomain.de</div>
-                        </div>
-                    </label>
-                </div>
-
-                <!-- Subdomain input -->
-                <div id="field-subdomain">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Subdomain-Präfix *</label>
-                    <div class="flex items-center gap-0">
-                        <span class="inline-flex items-center px-4 py-3 rounded-l-xl border border-r-0 border-gray-300 bg-gray-50 text-gray-500">
-                            <i class="fas fa-globe mr-2"></i>
-                        </span>
-                        <input type="text" name="domain_prefix" id="domain_prefix"
-                               value="<?= htmlspecialchars($_POST['domain_prefix'] ?? '') ?>"
-                               class="flex-1 px-3 py-3 border-y border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none"
-                               placeholder="meinshop">
-                        <span class="inline-flex items-center px-4 py-3 rounded-r-xl border border-l-0 border-gray-300 bg-gray-50 text-gray-500 text-sm whitespace-nowrap">
-                            .<?= htmlspecialchars(WEBSPACE_SUBDOMAIN_BASE) ?>
-                        </span>
-                    </div>
-                    <p class="text-sm text-gray-500 mt-1">Nur Buchstaben (a–z), Zahlen und Bindestriche. Kein DNS-Setup nötig.</p>
-                </div>
-
-                <!-- Own domain input -->
-                <div id="field-own" class="hidden">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Domain *</label>
-                    <div class="relative">
-                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"><i class="fas fa-globe"></i></span>
-                        <input type="text" name="domain_own" id="domain_own"
-                               value="<?= htmlspecialchars($_POST['domain_own'] ?? '') ?>"
-                               class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                               placeholder="meinedomain.de">
-                    </div>
-                    <p class="text-sm text-gray-500 mt-1">Die Domain muss auf meine Nameserver zeigen. Sie können sie danach in Plesk verwalten.</p>
-                </div>
-            </div>
-
-            <!-- Step 3: Zusammenfassung -->
-            <div class="bg-white rounded-2xl shadow-lg p-6">
-                <h2 class="text-xl font-bold text-gray-900 mb-6">
-                    <span class="inline-flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-600 rounded-full mr-3 text-sm font-bold">3</span>
-                    Zusammenfassung
-                </h2>
-                <div class="bg-gray-50 rounded-xl p-5 mb-6 space-y-3">
-                    <div class="flex justify-between"><span class="text-gray-600">Paket</span><span class="font-bold" id="sum-package">–</span></div>
-                    <div class="flex justify-between"><span class="text-gray-600">Domain</span><span class="font-bold" id="sum-domain">–</span></div>
-                    <div class="border-t border-gray-200 pt-3 flex justify-between">
-                        <span class="text-gray-600">Monatlich</span>
-                        <span class="font-bold text-blue-600 text-lg" id="sum-price">–</span>
-                    </div>
-                </div>
-                <p class="text-sm text-gray-500 mb-5">
-                    <i class="fas fa-info-circle mr-1"></i>
-                    Ihr Webspace wird direkt nach erfolgreicher Zahlung eingerichtet. Das Abonnement verlängert sich monatlich automatisch.
-                </p>
-                <button type="submit"
-                        class="w-full py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-bold rounded-xl hover:from-blue-700 hover:to-blue-800 transition shadow-lg text-lg">
-                    <i class="fas fa-shopping-cart mr-2"></i>Jetzt bestellen & bezahlen
-                </button>
-                <p class="text-center text-sm text-gray-500 mt-3"><i class="fas fa-lock mr-1"></i>Sichere Zahlung über Stripe</p>
-            </div>
-        </form>
-    </div>
+<?php if ($error): ?>
+<div class="ds-alert ds-alert--error mb-5 max-w-3xl" role="alert"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span><?= htmlspecialchars($error) ?></span></div>
+<?php endif; ?>
+<?php if (!$hasAddress): ?>
+<div class="ds-alert ds-alert--info mb-5 max-w-3xl"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
+    <span>Für die Rechnung brauche ich Ihre Anschrift. <a href="/dashboard/profile?return=%2Fdashboard%2Fwebspaces%2Forder#rechnungsanschrift" class="font-semibold underline">Anschrift ergänzen</a>, danach kommen Sie hierher zurück.</span>
 </div>
+<?php endif; ?>
+
+<form method="POST" id="orderForm" class="flex flex-col gap-6 max-w-3xl" novalidate>
+    <section class="ds-card p-6 sm:p-7" aria-labelledby="pkg-title">
+        <fieldset>
+            <legend id="pkg-title" class="font-display font-bold text-[21px] mb-4">Paket</legend>
+            <div class="grid gap-3 sm:grid-cols-3">
+                <?php foreach ($packages as $pkg): $id = 'pkg-' . $pkg['slug']; ?>
+                <label class="ds-choice flex-col !gap-3" for="<?= $id ?>">
+                    <span class="flex items-center justify-between gap-2 w-full">
+                        <span class="flex items-center gap-2.5">
+                            <input type="radio" id="<?= $id ?>" name="package" value="<?= $pkg['slug'] ?>" data-name="<?= htmlspecialchars($pkg['name']) ?>" data-price="<?= htmlspecialchars(formatPrice($pkg['price'])) ?>"
+                                   <?= $selected === $pkg['slug'] ? 'checked' : '' ?>>
+                            <span class="font-semibold text-[15px]"><?= htmlspecialchars($pkg['name']) ?></span>
+                        </span>
+                        <?php if ($pkg['popular']): ?><span class="ds-status">Meist gewählt</span><?php endif; ?>
+                    </span>
+                    <span><strong class="font-display text-2xl tabular-nums"><?= formatPrice($pkg['price']) ?></strong> <span class="text-[13px]" style="color:var(--ds-muted)">im Monat</span></span>
+                    <span class="grid gap-1 text-[13px]" style="color:var(--ds-muted)">
+                        <?php foreach (webspaceFeatures($pkg['slug']) as $label => $value):
+                            $label = $value === '1' ? ($singular[$label] ?? $label) : $label;
+                            $value = $value === 'unbegrenzt' ? 'unbegrenzt viele' : $value; ?>
+                        <span><span class="tabular-nums font-semibold" style="color:var(--ds-ink)"><?= htmlspecialchars($value) ?></span> <?= $label ?></span>
+                        <?php endforeach; ?>
+                    </span>
+                </label>
+                <?php endforeach; ?>
+            </div>
+            <?= $fieldError('package') ?>
+            <p class="ds-hint mt-3"><?= htmlspecialchars(priceTaxNote(false)) ?></p>
+        </fieldset>
+    </section>
+
+    <section class="ds-card p-6 sm:p-7" aria-labelledby="addr-title">
+        <fieldset>
+            <legend id="addr-title" class="font-display font-bold text-[21px] mb-4">Adresse</legend>
+            <div class="grid gap-3 sm:grid-cols-2 mb-5">
+                <label class="ds-choice" for="type-subdomain">
+                    <input type="radio" id="type-subdomain" name="domain_type" value="subdomain" <?= $domainType === 'subdomain' ? 'checked' : '' ?>>
+                    <span class="min-w-0"><span class="block font-semibold text-[15px]">Subdomain von mir</span><span class="block text-[13px] break-words" style="color:var(--ds-muted)">name.<?= htmlspecialchars($base) ?>, sofort nutzbar</span></span>
+                </label>
+                <label class="ds-choice" for="type-own">
+                    <input type="radio" id="type-own" name="domain_type" value="own" <?= $domainType === 'own' ? 'checked' : '' ?>>
+                    <span class="min-w-0"><span class="block font-semibold text-[15px]">Eigene Domain</span><span class="block text-[13px]" style="color:var(--ds-muted)">z. B. meinedomain.de</span></span>
+                </label>
+            </div>
+
+            <div id="field-subdomain"<?= $domainType === 'subdomain' ? '' : ' hidden' ?>>
+                <label for="domain_prefix" class="ds-label">Name der Subdomain</label>
+                <p id="domain_prefix-hint" class="ds-hint">Buchstaben a–z, Ziffern und Bindestriche.<span class="sm:hidden"> Die Adresse endet auf .<?= htmlspecialchars($base) ?>.</span></p>
+                <!-- Anhang nur ab 640px neben dem Feld; schmal stünde er abgeschnitten daneben -->
+                <div class="sm:flex sm:gap-2">
+                    <input type="text" id="domain_prefix" name="domain_prefix" value="<?= htmlspecialchars($prefix) ?>" placeholder="meinshop" class="min-w-0"
+                           autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="31" aria-describedby="domain_prefix-hint<?= isset($fieldErrors['domain_prefix']) ? ' domain_prefix-error' : '' ?>"<?= isset($fieldErrors['domain_prefix']) ? ' aria-invalid="true"' : '' ?>>
+                    <span class="hidden sm:flex shrink-0 items-center px-3 text-[15px] rounded-lg border" style="color:var(--ds-muted);background:var(--ds-surface-alt);border-color:var(--ds-border-strong)" aria-hidden="true">.<?= htmlspecialchars($base) ?></span>
+                </div>
+                <?= $fieldError('domain_prefix') ?>
+            </div>
+            <div id="field-own"<?= $domainType === 'own' ? '' : ' hidden' ?>>
+                <label for="domain_own" class="ds-label">Ihre Domain</label>
+                <p id="domain_own-hint" class="ds-hint">Die Domain muss auf meine Nameserver zeigen. Verwalten können Sie sie danach in Plesk.</p>
+                <input type="text" id="domain_own" name="domain_own" value="<?= htmlspecialchars($ownDomain) ?>" placeholder="meinedomain.de"
+                       autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" aria-describedby="domain_own-hint<?= isset($fieldErrors['domain_own']) ? ' domain_own-error' : '' ?>"<?= isset($fieldErrors['domain_own']) ? ' aria-invalid="true"' : '' ?>>
+                <?= $fieldError('domain_own') ?>
+            </div>
+        </fieldset>
+    </section>
+
+    <section class="ds-card p-6 sm:p-7 flex flex-col gap-4" aria-labelledby="sum-title">
+        <h2 id="sum-title" class="font-display font-bold text-[21px]">Zusammenfassung</h2>
+        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-[15px]">
+            <dt style="color:var(--ds-muted)">Paket</dt><dd class="font-semibold" id="sum-package">–</dd>
+            <dt style="color:var(--ds-muted)">Adresse</dt><dd class="font-semibold break-all" id="sum-domain">–</dd>
+            <dt style="color:var(--ds-muted)">Monatlich</dt><dd class="font-semibold tabular-nums" id="sum-price">–</dd>
+        </dl>
+        <?php foreach ([
+            'accept_terms' => 'Ich akzeptiere die <a href="/agb" target="_blank" class="underline">AGB</a> und habe die <a href="/datenschutz" target="_blank" class="underline">Datenschutzerklärung</a> gelesen.',
+            'accept_start' => 'Ich verlange ausdrücklich, dass Dohmeyer Systems vor Ende der <a href="/widerruf" target="_blank" class="underline">Widerrufsfrist</a> mit der Leistung beginnt.
+                Mir ist bekannt, dass ich bei einem Widerruf für die bis dahin erbrachten Leistungen anteilig Wertersatz leiste.',
+        ] as $name => $text): $err = $fieldErrors[$name] ?? ''; ?>
+        <div>
+            <label class="flex gap-2.5 items-start text-sm">
+                <input type="checkbox" name="<?= $name ?>" value="1" required class="mt-1" aria-describedby="<?= $name ?>-error"
+                       <?= $err ? 'aria-invalid="true"' : '' ?> <?= !empty($_POST[$name]) ? 'checked' : '' ?>>
+                <span><?= $text ?></span>
+            </label>
+            <p id="<?= $name ?>-error" class="ds-field-error ml-[30px]" <?= $err ? '' : 'hidden' ?>><i class="fas fa-circle-exclamation text-xs" aria-hidden="true"></i><span><?= htmlspecialchars($err ?: ($name === 'accept_terms' ? 'Bitte stimmen Sie den AGB zu.' : 'Ohne diese Bestätigung kann ich erst nach 14 Tagen anfangen. Bitte bestätigen Sie den früheren Beginn.')) ?></span></p>
+        </div>
+        <?php endforeach; ?>
+        <button type="submit" class="ds-btn ds-btn--gold justify-center sm:self-start" <?= $hasAddress ? '' : 'disabled' ?>>
+            Zahlungspflichtig bestellen – weiter zu Stripe <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
+        </button>
+        <p class="text-sm" style="color:var(--ds-muted)">Die erste Abbuchung erfolgt heute, danach jeden Monat im Voraus. Nach der Zahlung richte ich den Webspace ein; die Zugangsdaten finden Sie dann unter Webspaces. Kündigen können Sie dort jederzeit.</p>
+    </section>
+</form>
 
 <script>
-const packages = <?= json_encode(array_values($packages)) ?>;
-const subdomainBase = <?= json_encode(WEBSPACE_SUBDOMAIN_BASE) ?>;
+(function () {
+    var form = document.getElementById('orderForm');
+    var base = <?= json_encode($base) ?>;
+    var $ = function (id) { return document.getElementById(id); };
+    var type = function () { return form.querySelector('input[name="domain_type"]:checked').value; };
 
-function getDomainValue() {
-    const type = document.querySelector('input[name="domain_type"]:checked')?.value ?? 'subdomain';
-    if (type === 'subdomain') {
-        const prefix = document.getElementById('domain_prefix').value.trim();
-        return prefix ? prefix + '.' + subdomainBase : '';
+    function update() {
+        var own = type() === 'own';
+        $('field-subdomain').hidden = own;
+        $('field-own').hidden = !own;
+        var pkg = form.querySelector('input[name="package"]:checked');
+        var prefix = $('domain_prefix').value.trim().toLowerCase();
+        $('sum-package').textContent = pkg ? pkg.dataset.name : '–';
+        $('sum-price').textContent = pkg ? pkg.dataset.price : '–';
+        $('sum-domain').textContent = (own ? $('domain_own').value.trim().toLowerCase() : (prefix ? prefix + '.' + base : '')) || '–';
     }
-    return document.getElementById('domain_own').value.trim();
-}
+    form.addEventListener('change', update);
+    form.addEventListener('input', update);
+    update();
 
-function updateDomainFields() {
-    const type = document.querySelector('input[name="domain_type"]:checked')?.value ?? 'subdomain';
-    document.getElementById('field-subdomain').classList.toggle('hidden', type !== 'subdomain');
-    document.getElementById('field-own').classList.toggle('hidden', type !== 'own');
-    // required only on visible field
-    document.getElementById('domain_prefix').required = (type === 'subdomain');
-    document.getElementById('domain_own').required    = (type === 'own');
-    updateSummary();
-}
-
-function updateSummary() {
-    const selected = document.querySelector('input[name="package"]:checked');
-    const domain   = getDomainValue();
-    if (!selected) return;
-    const pkg = packages.find(p => p.slug === selected.value);
-    if (!pkg) return;
-    document.getElementById('sum-package').textContent = pkg.name;
-    document.getElementById('sum-domain').textContent  = domain || '–';
-    document.getElementById('sum-price').textContent   = pkg.price.toFixed(2).replace('.', ',') + ' €';
-
-    // Update visual dot
-    document.querySelectorAll('input[name="package"]').forEach(inp => {
-        const dot = inp.closest('label').querySelector('.plan-dot');
-        if (inp.checked) {
-            dot.classList.add('bg-blue-500', 'border-blue-500');
-            dot.classList.remove('border-gray-300');
-        } else {
-            dot.classList.remove('bg-blue-500', 'border-blue-500');
-            dot.classList.add('border-gray-300');
-        }
+    // Fehlende Häkchen: Fehler unter dem Häkchen zeigen und dorthin springen, statt der Browser-Blase
+    form.addEventListener('submit', function (e) {
+        var first = null;
+        form.querySelectorAll('input[type="checkbox"][required]').forEach(function (box) {
+            var missing = !box.checked;
+            $(box.getAttribute('aria-describedby')).hidden = !missing;
+            if (missing) { box.setAttribute('aria-invalid', 'true'); first = first || box; } else { box.removeAttribute('aria-invalid'); }
+        });
+        if (first) { e.preventDefault(); first.focus(); }
     });
-}
-
-document.querySelectorAll('input[name="package"]').forEach(i => i.addEventListener('change', updateSummary));
-document.querySelectorAll('input[name="domain_type"]').forEach(i => i.addEventListener('change', updateDomainFields));
-document.getElementById('domain_prefix').addEventListener('input', updateSummary);
-document.getElementById('domain_own').addEventListener('input', updateSummary);
-
-updateDomainFields();
+})();
 </script>
 
 <?php
 $content = ob_get_clean();
 include __DIR__ . '/../../templates/dashboard-layout.php';
-?>

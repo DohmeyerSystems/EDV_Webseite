@@ -20,7 +20,7 @@ if (!isLoggedIn()) {
 }
 
 // Rücksprung nur auf bekannte Seiten des Kundenbereichs
-$returnPath = ['abos' => '/dashboard/abos'][$_GET['return'] ?? ''] ?? '/dashboard/invoices';
+$returnPath = ['abos' => '/dashboard/abos', 'bots' => '/dashboard/discord-bots'][$_GET['return'] ?? ''] ?? '/dashboard/invoices';
 
 $customerId = stripeCustomerForUser($_SESSION['user_id']);
 $portal = $customerId ? stripe()->createBillingPortalSession([

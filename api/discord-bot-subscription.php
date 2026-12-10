@@ -70,19 +70,19 @@ try {
 
             if (!$server['subscription_id']) {
                 http_response_code(400);
-                echo json_encode(['success' => false, 'error' => 'Keine aktive Subscription gefunden']);
+                echo json_encode(['success' => false, 'error' => 'Zu diesem Bot gibt es kein aktives Abo.']);
                 exit;
             }
 
             if ($server['cancelled_at']) {
                 http_response_code(400);
-                echo json_encode(['success' => false, 'error' => 'Subscription wurde bereits gekündigt']);
+                echo json_encode(['success' => false, 'error' => 'Das Abo ist bereits gekündigt.']);
                 exit;
             }
 
             if ($server['subscription_status'] !== 'active') {
                 http_response_code(400);
-                echo json_encode(['success' => false, 'error' => 'Subscription ist nicht aktiv']);
+                echo json_encode(['success' => false, 'error' => 'Das Abo ist nicht aktiv.']);
                 exit;
             }
 
@@ -95,7 +95,8 @@ try {
                 $cancelled = stripe()->updateSubscription($stripeSub, ['cancel_at_period_end' => true]);
                 if (!$cancelled['success']) {
                     http_response_code(502);
-                    echo json_encode(['success' => false, 'error' => 'Kündigung bei Stripe fehlgeschlagen: ' . $cancelled['error']]);
+                    error_log('Discord-Bot kündigen: ' . $cancelled['error']);
+            echo json_encode(['success' => false, 'error' => 'Die Kündigung ließ sich gerade nicht speichern. Bitte versuchen Sie es noch einmal.']);
                     exit;
                 }
             }
@@ -118,7 +119,7 @@ try {
 
             echo json_encode([
                 'success' => true,
-                'message' => 'Subscription erfolgreich gekündigt. Dein Server bleibt bis zum ' . $endDate . ' aktiv.'
+                'message' => 'Gekündigt. Ihr Bot läuft bis zum ' . $endDate . '.'
             ]);
             break;
 
@@ -162,13 +163,14 @@ try {
                     if (!empty($current['data']['cancel_at_period_end'])) {
                         $resumed = stripe()->updateSubscription($stripeSub, ['cancel_at_period_end' => false]);
                         if (!$resumed['success']) {
-                            echo json_encode(['success' => false, 'error' => 'Fehler bei Stripe: ' . $resumed['error']]);
+                            error_log('Discord-Bot Kündigung zurücknehmen: ' . $resumed['error']);
+                        echo json_encode(['success' => false, 'error' => 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.']);
                             break;
                         }
                     }
                     $db->query("UPDATE discord_bot_subscriptions SET status = 'active', cancelled_at = NULL, cancel_reason = NULL WHERE id = ?",
                         [$server['subscription_id']]);
-                    echo json_encode(['success' => true, 'message' => 'Dein Abo läuft weiter und verlängert sich automatisch.']);
+                    echo json_encode(['success' => true, 'message' => 'Ihr Abo läuft weiter und verlängert sich automatisch.']);
                     break;
                 }
             }
@@ -178,7 +180,8 @@ try {
             if ($checkout['success']) {
                 echo json_encode(['success' => true, 'checkout_url' => $checkout['url']]);
             } else {
-                echo json_encode(['success' => false, 'error' => 'Fehler beim Erstellen der Zahlung: ' . $checkout['error']]);
+                error_log('Discord-Bot verlängern: ' . $checkout['error']);
+            echo json_encode(['success' => false, 'error' => 'Die Zahlung lässt sich gerade nicht starten. Bitte versuchen Sie es in ein paar Minuten noch einmal.']);
             }
             break;
 
@@ -227,14 +230,14 @@ try {
             // Check if it's actually an upgrade
             if ($newPlan['monthly_price'] <= $server['current_price']) {
                 http_response_code(400);
-                echo json_encode(['success' => false, 'error' => 'Dieser Plan ist kein Upgrade. Nutze Downgrade stattdessen.']);
+                echo json_encode(['success' => false, 'error' => 'Dieser Plan ist nicht größer als Ihr jetziger.']);
                 exit;
             }
 
             // Ohne Stripe-Abo (Altabo aus der Mollie-Zeit) erst verlängern, dann wechseln
             if (empty($server['stripe_subscription_id'])) {
                 http_response_code(409);
-                echo json_encode(['success' => false, 'error' => 'Bitte verlängere dein Abo zuerst über Stripe („Verlängern“); danach ist das Upgrade sofort möglich.']);
+                echo json_encode(['success' => false, 'error' => 'Ihr Abo läuft noch über die alte Zahlungsart. Bitte schreiben Sie mir ein Ticket, dann stelle ich es um.']);
                 break;
             }
 
@@ -243,7 +246,8 @@ try {
                 'upgrade-' . $server['subscription_id'] . '-' . $newPlanId . '-' . date('YmdH'));
             if (!$changed['success']) {
                 http_response_code(502);
-                echo json_encode(['success' => false, 'error' => 'Planwechsel bei Stripe fehlgeschlagen: ' . $changed['error']]);
+                error_log('Discord-Bot Planwechsel: ' . $changed['error']);
+            echo json_encode(['success' => false, 'error' => 'Der Wechsel ließ sich gerade nicht speichern. Bitte versuchen Sie es noch einmal.']);
                 break;
             }
 
@@ -264,7 +268,7 @@ try {
 
             echo json_encode([
                 'success' => true,
-                'message' => 'Plan erfolgreich upgegradet! Der anteilige Betrag wird über deine hinterlegte Zahlungsmethode abgebucht.'
+                'message' => 'Gewechselt. Den anteiligen Betrag buche ich über Ihre hinterlegte Zahlungsart ab.'
             ]);
             break;
 
@@ -312,7 +316,7 @@ try {
             // Check if it's actually a downgrade
             if ($newPlan['monthly_price'] >= $server['current_price']) {
                 http_response_code(400);
-                echo json_encode(['success' => false, 'error' => 'Dieser Plan ist kein Downgrade. Nutze Upgrade stattdessen.']);
+                echo json_encode(['success' => false, 'error' => 'Dieser Plan ist nicht kleiner als Ihr jetziger.']);
                 exit;
             }
 
@@ -321,7 +325,8 @@ try {
                 $changed = subscriptionChangePrice($server['stripe_subscription_id'], (float) $newPlan['monthly_price'], 'none');
                 if (!$changed['success']) {
                     http_response_code(502);
-                    echo json_encode(['success' => false, 'error' => 'Planwechsel bei Stripe fehlgeschlagen: ' . $changed['error']]);
+                    error_log('Discord-Bot Planwechsel: ' . $changed['error']);
+            echo json_encode(['success' => false, 'error' => 'Der Wechsel ließ sich gerade nicht speichern. Bitte versuchen Sie es noch einmal.']);
                     break;
                 }
             }
@@ -340,16 +345,16 @@ try {
 
             echo json_encode([
                 'success' => true,
-                'message' => 'Downgrade geplant! Der neue Plan wird am ' . $nextBillingDate . ' aktiv.'
+                'message' => 'Geplant. Der neue Plan gilt ab ' . $nextBillingDate . '.'
             ]);
             break;
 
         default:
             http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'Unbekannte Aktion: ' . $action]);
+            echo json_encode(['success' => false, 'error' => 'Unbekannte Aktion']);
     }
 } catch (Exception $e) {
     error_log("Discord Bot Subscription Error: " . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Ein Fehler ist aufgetreten: ' . $e->getMessage()]);
+    echo json_encode(['success' => false, 'error' => 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.']);
 }
