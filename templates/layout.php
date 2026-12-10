@@ -223,7 +223,7 @@
                     <a href="mailto:<?php echo SITE_EMAIL; ?>" class="font-medium" style="color:var(--ds-gold-light)"><?php echo SITE_EMAIL; ?></a>
                 </div>
 
-                <div class="flex flex-col gap-3">
+                <div class="ds-footer-links flex flex-col gap-3">
                     <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1"><?php echo t('footer.services'); ?></h2>
                     <a href="/services#projekte" class="hover:text-white transition-colors"><?php echo t('footer.service_web'); ?></a>
                     <a href="/services#projekte" class="hover:text-white transition-colors"><?php echo t('footer.service_minecraft'); ?></a>
@@ -232,7 +232,7 @@
                     <a href="/order" class="hover:text-white transition-colors">Projekt anfragen</a>
                 </div>
 
-                <div class="flex flex-col gap-3">
+                <div class="ds-footer-links flex flex-col gap-3">
                     <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1">Hosting &amp; Produkte</h2>
                     <a href="/discord-bots" class="hover:text-white transition-colors">Discord-Bot-Hosting</a>
                     <a href="/webspace" class="hover:text-white transition-colors">Webspace</a>
@@ -241,7 +241,7 @@
                     <a href="/status" class="hover:text-white transition-colors">Status</a>
                 </div>
 
-                <div class="flex flex-col gap-3">
+                <div class="ds-footer-links flex flex-col gap-3">
                     <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1"><?php echo t('footer.quick_links'); ?></h2>
                     <a href="/projekte" class="hover:text-white transition-colors"><?php echo t('nav.projects'); ?></a>
                     <a href="/jobs" class="hover:text-white transition-colors">Karriere</a>
@@ -313,7 +313,8 @@
         // Escape schließt offene Menüs und gibt den Fokus an den Auslöser zurück
         document.addEventListener('keydown', function(event) {
             if (event.key !== 'Escape') return;
-            const open = NAV_DROPDOWNS.find(function(d) { return !document.getElementById(d.menu)?.classList.contains('hidden'); });
+            // nur Menüs, die es gibt: abgemeldet fehlt das Konto-Menü, sonst gälte es als offen
+            const open = NAV_DROPDOWNS.find(function(d) { const m = document.getElementById(d.menu); return m && !m.classList.contains('hidden'); });
             if (open) {
                 closeAllDropdowns(null);
                 dropdownTrigger(open.menu)?.focus();

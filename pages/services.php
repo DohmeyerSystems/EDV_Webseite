@@ -79,8 +79,8 @@ echo ds_hero([
                                     <?php endforeach; ?>
                                 </ul>
                                 <?php if (count($features) > 3): ?>
-                                    <button type="button" class="ds-features__more sm:hidden self-start text-sm font-semibold underline underline-offset-2 -mt-1" style="color:var(--ds-navy-700)"
-                                            aria-expanded="false" aria-controls="<?php echo $listId; ?>"><?php echo sprintf(t('services.features_more'), count($features) - 3); ?></button>
+                                    <button type="button" class="ds-features__more sm:hidden self-start inline-flex items-center gap-1.5 min-h-[44px] -my-2 text-sm font-semibold underline underline-offset-2" style="color:var(--ds-navy-700)"
+                                            aria-expanded="false" aria-controls="<?php echo $listId; ?>"><?php $rest = count($features) - 3; echo $rest === 1 ? t('services.features_more_one') : sprintf(t('services.features_more'), $rest); ?><span class="sr-only"> – <?php echo htmlspecialchars($service['name']); ?></span></button>
                                 <?php endif; ?>
                             <?php endif; ?>
                             <div class="flex flex-wrap items-end justify-between gap-4 mt-auto pt-4" style="border-top:1px solid var(--ds-border)">
@@ -140,12 +140,13 @@ echo ds_hero([
 // Filter nach Bereich: blendet Karten und leere Blöcke aus; der Zustand der Knöpfe steht in aria-pressed
 // Handy: Karten zeigen drei Leistungen, der Knopf klappt den Rest auf
 document.querySelectorAll('.ds-features__more').forEach(function (btn) {
-    var label = btn.textContent;
+    var label = btn.firstChild;   // Textknoten; der Name der Leistung (sr-only) bleibt stehen
+    var more = label.nodeValue;
     btn.addEventListener('click', function () {
         var list = document.getElementById(btn.getAttribute('aria-controls'));
         var open = list.classList.toggle('is-open');
         btn.setAttribute('aria-expanded', String(open));
-        btn.textContent = open ? <?php echo json_encode(t('services.features_less')); ?> : label;
+        label.nodeValue = open ? <?php echo json_encode(t('services.features_less')); ?> : more;
     });
 });
 function filterCategory(category) {

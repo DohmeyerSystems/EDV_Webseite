@@ -148,7 +148,7 @@ ob_start();
             ?>
                 <a href="<?php echo serviceOrderUrl($service); ?>" class="ds-card flex flex-col gap-3 p-7" data-reveal data-reveal-delay="<?php echo min($i, 5) * 0.05; ?>">
                     <span class="text-sm" style="color:var(--ds-muted)"><?php echo htmlspecialchars(serviceCategoryLabel($service['category'])); ?></span>
-                    <strong class="font-display text-xl"><?php echo htmlspecialchars($service['name']); ?></strong>
+                    <h3 class="font-display font-bold text-xl"><?php echo htmlspecialchars($service['name']); ?></h3>
                     <span class="text-[15px] leading-relaxed" style="color:var(--ds-muted)"><?php echo htmlspecialchars($service['description']); ?></span>
                     <?php if ($features): ?>
                         <ul class="flex flex-wrap gap-1.5 mt-1">
@@ -184,7 +184,7 @@ ob_start();
             foreach ($audiences as [$key, $href, $btn]): ?>
                 <div class="ds-card overflow-hidden flex flex-col" data-reveal>
                     <div class="p-7 flex flex-col gap-3 flex-1">
-                        <strong class="font-display text-[21px]"><?php echo t("home.{$key}_title"); ?></strong>
+                        <h3 class="font-display font-bold text-[21px]"><?php echo t("home.{$key}_title"); ?></h3>
                         <span class="text-[15px] leading-relaxed" style="color:var(--ds-muted)"><?php echo t("home.{$key}_text"); ?></span>
                         <ul class="flex flex-col gap-2 text-sm my-1">
                             <?php for ($n = 1; $n <= 4; $n++): ?>
@@ -216,9 +216,9 @@ ob_start();
             ];
             foreach ($products as [$href, $name, $text, $price, $from, $badge]): ?>
                 <a href="<?php echo $href; ?>" class="ds-card flex flex-col gap-2.5 p-6" style="background:var(--ds-surface-alt);">
-                    <strong class="font-display text-xl flex items-center gap-2"><?php echo $name; ?>
+                    <h3 class="font-display font-bold text-xl flex items-center gap-2"><?php echo $name; ?>
                         <?php if ($badge): ?><span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background:var(--ds-gold-tint);color:var(--ds-gold-ink)"><?php echo $badge; ?></span><?php endif; ?>
-                        <?php if (str_starts_with($href, 'http')): ?><i class="fas fa-arrow-up-right-from-square text-xs" style="color:var(--ds-muted)" aria-hidden="true"></i><span class="sr-only">(eigene Website: <?php echo htmlspecialchars(parse_url($href, PHP_URL_HOST)); ?>)</span><?php endif; ?></strong>
+                        <?php if (str_starts_with($href, 'http')): ?><i class="fas fa-arrow-up-right-from-square text-xs" style="color:var(--ds-muted)" aria-hidden="true"></i><span class="sr-only">(eigene Website: <?php echo htmlspecialchars(parse_url($href, PHP_URL_HOST)); ?>)</span><?php endif; ?></h3>
                     <span class="text-sm leading-relaxed" style="color:var(--ds-muted)"><?php echo t($text); ?></span>
                     <span class="mt-auto pt-3">
                         <?php if ($from): ?><span class="text-[13px]" style="color:var(--ds-muted)"><?php echo t('landing.price_from'); ?> </span><?php endif; ?>
@@ -281,14 +281,14 @@ ob_start();
                     <?php if ($img): ?>
                         <img src="<?php echo htmlspecialchars($img); ?>" alt="" width="1600" height="1000" loading="lazy" class="block w-full aspect-[16/10] object-cover object-top" style="border-bottom:1px solid var(--ds-border)">
                     <?php endif; ?>
-                    <span class="p-6 flex flex-col gap-2 flex-1">
-                        <span class="flex items-center gap-2.5">
-                            <strong class="font-display text-xl"><?php echo htmlspecialchars($project['client'] ?: $project['title']); ?></strong>
-                            <?php if ($badge === 'LIVE'): ?><span class="ds-live">LIVE</span><?php elseif ($badge): ?><span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background:var(--ds-gold-tint);color:var(--ds-gold-ink)"><?php echo $badge; ?></span><?php endif; ?>
-                        </span>
+                    <div class="p-6 flex flex-col gap-2 flex-1">
+                        <div class="flex items-center gap-2.5">
+                            <h3 class="font-display font-bold text-xl"><?php echo htmlspecialchars($project['client'] ?: $project['title']); ?></h3>
+                            <?php if ($badge === 'LIVE'): ?><span class="ds-live ds-live--light">LIVE</span><?php elseif ($badge): ?><span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background:var(--ds-gold-tint);color:var(--ds-gold-ink)"><?php echo $badge; ?></span><?php endif; ?>
+                        </div>
                         <span class="text-[15px] leading-relaxed" style="color:var(--ds-muted)"><?php echo htmlspecialchars($project['title']); ?></span>
                         <span class="text-sm mt-auto pt-3" style="color:var(--ds-muted)"><?php echo htmlspecialchars(implode(' · ', array_slice(array_map('trim', explode(',', $project['technologies'] ?? '')), 0, 3))); ?></span>
-                    </span>
+                    </div>
                 </a>
             <?php endforeach; ?>
         </div>

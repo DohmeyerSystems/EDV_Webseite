@@ -73,7 +73,7 @@ ob_start();
 <?php echo ds_auth_open('Kundenkonto', 'Konto anlegen, dann geht es weiter.'); ?>
     <div class="ds-card max-w-md w-full p-7 md:p-9">
     <?php if ($success): ?>
-        <h2 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)"><?php echo t('register.success_title'); ?></h2>
+        <h1 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)"><?php echo t('register.success_title'); ?></h1>
         <div class="ds-alert ds-alert--success mt-5" role="status">
             <i class="fas fa-envelope-circle-check mt-1" aria-hidden="true"></i>
             <span><?php echo htmlspecialchars(sprintf(t('register.success_text'), $email)); ?></span>
@@ -83,7 +83,7 @@ ob_start();
         <?php endif; ?>
         <p class="mt-4 text-sm" style="color:var(--ds-muted)"><?php echo t('register.success_spam'); ?></p>
     <?php else: ?>
-        <h2 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)"><?php echo t('register.title'); ?></h2>
+        <h1 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)"><?php echo t('register.title'); ?></h1>
         <?php if ($context = loginContextText($redirect, 'register')): ?>
             <p class="mt-2 text-[15px]" style="color:var(--ds-muted)"><?php echo htmlspecialchars($context); ?></p>
         <?php endif; ?>

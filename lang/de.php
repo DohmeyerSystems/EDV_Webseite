@@ -298,7 +298,8 @@ return [
         'book_package' => 'Paket buchen',
         'request_fixed' => 'Festpreis anfragen',
         'request_consulting' => 'Beratung anfragen',
-        'features_more' => 'Alle Leistungen zeigen (+%d)',
+        'features_more' => '%d weitere Punkte zeigen',
+        'features_more_one' => '1 weiteren Punkt zeigen',
         'features_less' => 'Weniger zeigen',
 
         // Process section

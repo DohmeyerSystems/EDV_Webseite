@@ -220,8 +220,16 @@ function toggleSidebar() {
     button?.setAttribute('aria-expanded', String(!isOpen));
     button?.setAttribute('aria-label', isOpen ? 'Menü öffnen' : 'Menü schließen');
     // Fokus: beim Öffnen auf das X im Menü, beim Schließen zurück zum Menüknopf
+    syncSidebarInert();
     if (window.innerWidth < 1024) (isOpen ? button : document.getElementById('sidebar-close'))?.focus();
 }
+// Geschlossene Seitenleiste auf dem Handy: aus der Tab-Reihenfolge und dem Vorlesen nehmen
+function syncSidebarInert() {
+    const sidebar = document.getElementById('sidebar');
+    sidebar.inert = window.innerWidth < 1024 && sidebar.classList.contains('-translate-x-full');
+}
+syncSidebarInert();
+window.addEventListener('resize', syncSidebarInert);
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !document.getElementById('sidebar').classList.contains('-translate-x-full') && window.innerWidth < 1024) toggleSidebar();
 });

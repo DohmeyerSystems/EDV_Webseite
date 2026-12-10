@@ -17,7 +17,7 @@ if ($category === 'alle') {
 }
 
 $statusLabel = fn($s) => match ($s) {
-    'live'        => '<span class="ds-live">LIVE</span>',
+    'live'        => '<span class="ds-live ds-live--light">LIVE</span>',
     'in_progress' => '<span class="text-[11px] font-bold tracking-[.08em] px-2 py-1 rounded-full" style="background:var(--ds-gold-tint);color:var(--ds-gold-ink)">IN ARBEIT</span>',
     default       => '<span class="text-[11px] font-bold tracking-[.08em] px-2 py-1 rounded-full" style="background:#E3E9F2;color:var(--ds-navy-700)">ABGESCHLOSSEN</span>',
 };

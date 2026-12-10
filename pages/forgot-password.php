@@ -68,9 +68,9 @@ ob_start();
 <?php echo ds_auth_open('Kundenkonto', 'Zugang wiederherstellen.'); ?>
     <div class="ds-card max-w-md w-full space-y-7 p-7 md:p-9">
         <div>
-            <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
+            <h1 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
                 Passwort vergessen?
-            </h2>
+            </h1>
             <p class="mt-2 text-center text-sm text-gray-600">
                 Geben Sie Ihre E-Mail-Adresse ein, dann erhalten Sie einen Link zum Zurücksetzen Ihres Passworts.
             </p>

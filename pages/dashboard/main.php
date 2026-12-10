@@ -279,7 +279,7 @@ $usedProducts = array_values(array_filter([
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
                     <span class="text-sm font-semibold"><?= formatPrice($inv['amount']) ?></span>
-                    <a href="<?= htmlspecialchars($payUrl) ?>" class="ds-btn ds-btn--gold ds-btn--sm" style="min-height:36px;padding:.4rem .8rem">Bezahlen</a>
+                    <a href="<?= htmlspecialchars($payUrl) ?>" class="ds-btn ds-btn--gold ds-btn--sm">Bezahlen</a>
                 </div>
             </li>
             <?php endforeach; ?>

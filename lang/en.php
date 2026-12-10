@@ -298,7 +298,8 @@ return [
         'book_package' => 'Book package',
         'request_fixed' => 'Request fixed price',
         'request_consulting' => 'Request consulting',
-        'features_more' => 'Show everything included (+%d)',
+        'features_more' => 'Show %d more',
+        'features_more_one' => 'Show 1 more',
         'features_less' => 'Show less',
 
         // Process section

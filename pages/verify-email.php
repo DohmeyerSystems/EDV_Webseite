@@ -93,7 +93,7 @@ ob_start();
 <?php echo ds_auth_open('Kundenkonto', 'Fast geschafft.'); ?>
     <div class="ds-card max-w-md w-full p-7 md:p-9">
     <?php if ($success): ?>
-        <h2 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)">E-Mail-Adresse bestätigt</h2>
+        <h1 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)">E-Mail-Adresse bestätigt</h1>
         <div class="ds-alert ds-alert--success mt-5" role="status">
             <i class="fas fa-circle-check mt-1" aria-hidden="true"></i>
             <span><?= htmlspecialchars($message) ?></span>
@@ -103,7 +103,7 @@ ob_start();
         <?php endif; ?>
         <a href="/login<?= $weiter ? '?redirect=' . urlencode($weiter) : '' ?>" class="ds-btn ds-btn--navy w-full justify-center mt-6">Jetzt anmelden</a>
     <?php else: ?>
-        <h2 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)"><?= $resent ? 'Neuer Link unterwegs' : 'Bestätigung fehlgeschlagen' ?></h2>
+        <h1 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)"><?= $resent ? 'Neuer Link unterwegs' : 'Bestätigung fehlgeschlagen' ?></h1>
         <div class="ds-alert <?= $resent ? 'ds-alert--info' : 'ds-alert--error' ?> mt-5" role="alert">
             <i class="fas <?= $resent ? 'fa-envelope' : 'fa-circle-exclamation' ?> mt-1" aria-hidden="true"></i>
             <span><?= htmlspecialchars($error) ?></span>

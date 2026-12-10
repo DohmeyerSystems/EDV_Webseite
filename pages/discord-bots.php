@@ -34,7 +34,7 @@ bot.login(process.env.TOKEN);
 <span style="color:#6F7D93">// läuft rund um die Uhr – auch nachts</span>';
 $dsAside = '<div class="relative pt-6 pb-10">' . ds_code_window('bot.js', $dsCode)
     . '<div class="absolute right-0 top-0 flex items-center gap-3 rounded-xl px-4 py-3 bg-white" style="color:var(--ds-ink);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
-    . '<span class="ds-live" style="background:var(--ds-success-bg);color:var(--ds-success)">ONLINE</span><span class="text-sm font-semibold">Uptime-Monitor</span></div>'
+    . '<span class="ds-live ds-live--light">ONLINE</span><span class="text-sm font-semibold">Uptime-Monitor</span></div>'
     . '<div class="absolute left-0 bottom-0 flex items-center gap-3 rounded-xl px-4 py-3" style="background:var(--ds-navy-700);border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.35);">'
     . '<i class="fas fa-terminal" style="color:var(--ds-gold-light)"></i><span class="text-sm text-white">Live-Konsole · Dateimanager · Backups</span></div></div>';
 

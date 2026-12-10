@@ -81,7 +81,7 @@ ob_start();
 
 <?php echo ds_auth_open('Kundenkonto', $redirect ? 'Anmelden oder Konto anlegen.' : 'Willkommen zurück.'); ?>
     <div class="ds-card max-w-md w-full p-7 md:p-9">
-        <h2 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)"><?php echo t('login.title'); ?></h2>
+        <h1 class="font-display font-extrabold text-[28px] leading-tight" style="color:var(--ds-ink)"><?php echo t('login.title'); ?></h1>
         <?php if ($context = loginContextText($redirect)): ?>
             <p class="mt-2 text-[15px]" style="color:var(--ds-muted)"><?php echo htmlspecialchars($context); ?></p>
         <?php endif; ?>

@@ -229,7 +229,8 @@ anfragen, Paket buchen, Angebot zahlungspflichtig annehmen. Zweitrangige Aktione
 Gold-Buttons nebeneinander sind ein Fehler.
 
 **Die Fokus-Regel.** Der Fokusrahmen ist auf hellem Grund Marineblau Hell, auf dunklem Grund Champagner. Champagner auf
-Weiß ist zu schwach.
+Weiß ist zu schwach. Ein Gold-Button auf dunklem Grund bekommt einen weißen Rahmen, weil ein Champagner-Rahmen mit
+seiner Fläche verschwimmt.
 
 ## Typography
 
@@ -352,7 +353,9 @@ Griffig und direkt.
 - **Handy:**
   - Burger-Menü, daneben immer ein kompakter Anfrage-Knopf („Anfragen“).
   - Im Kundenbereich fährt die Seitenleiste als Schublade herein (300ms, `--ease-drawer`). Sie hat oben ein eigenes X.
-    Beim Öffnen geht der Fokus auf das X, beim Schließen zurück zum Menüknopf.
+    Beim Öffnen geht der Fokus auf das X, beim Schließen zurück zum Menüknopf. Geschlossen ist sie `inert`, also weder
+    per Tab erreichbar noch vorgelesen.
+  - Footer-Links stehen auf dem Handy ohne Abstand, dafür 44px hoch (`.ds-footer-links`).
 - **Kundenbereich:** Navigation und Übersicht zeigen nur Produktarten, die der Kunde nutzt (`customerProductUsage()`).
 - **Externe Ziele:** Links auf eigene andere Websites (Reseller) tragen das Icon `fa-arrow-up-right-from-square` und für
   Screenreader „(eigene Website: Domain)“.
@@ -377,7 +380,11 @@ Griffig und direkt.
   Browserrahmen (`.ds-hero-shot`), mit Adresse oben und Projektkarte unten links. Kein Code als Kulisse.
 - **Ein Mensch:** Der Block „Ich bin Phil Dohmeyer.“ zeigt Foto (`/assets/img/phil-dohmeyer.webp`, 4:5), Rolle mit Ort
   und drei Versprechen. Ohne Foto stehen die Initialen in Champagner auf Marineblau (`.ds-monogram`).
-- **Referenzen:** Karten mit Bild 16:10, Name, Status („LIVE“ oder „In Arbeit“) und drei Techniken.
+- **Referenzen:** Karten mit Bild 16:10, Name als `h3`, Status („LIVE“ oder „In Arbeit“) und drei Techniken.
+- **Status LIVE:** `.ds-live` (helles Grün) nur auf Marineblau. Auf heller Fläche `.ds-live ds-live--light` (Erfolgsgrün
+  auf hellem Grün, 4,5:1).
+- **Kartentitel:** Titel von Karten sind Überschriften (`h3` unter dem `h2` des Abschnitts), keine `strong`. Auf den
+  Seiten für das Kundenkonto ist der Titel der Formularkarte das `h1`; die Seitenleiste daneben fehlt auf dem Handy.
 
 ### Cookie-Banner
 - „Nur notwendige“ und „Alle akzeptieren“ sind gleich gewichtet (beide weiß, nebeneinander). Einstellungen und
