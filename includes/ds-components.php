@@ -184,8 +184,8 @@ function ds_price_card(array $o): string
 }
 
 if (!function_exists('ds_auth_open')) {
-/** Zweispaltiger Rahmen für Login/Registrierung: links Marke & Nutzen, rechts Formular */
-function ds_auth_open(string $eyebrow = 'Kundenkonto', string $title = 'Alles an einem Ort.'): string
+/** Zweispaltiger Rahmen für Login/Registrierung: links Marke & Nutzen, rechts Formular. $eyebrow wird nicht ausgegeben (Keine-Dachzeilen-Regel) */
+function ds_auth_open(string $eyebrow = '', string $title = 'Alles an einem Ort.'): string
 {
     $points = [
         ['fa-diagram-project', 'Bestellungen &amp; Projektstatus', 'Fortschritt, Nachrichten und Dateien zu Ihren Projekten.'],
@@ -200,7 +200,6 @@ function ds_auth_open(string $eyebrow = 'Kundenkonto', string $title = 'Alles an
     }
     return '<section class="ds-auth grid lg:grid-cols-2" style="min-height:calc(100vh - 72px)">'
         . '<aside class="ds-waves hidden lg:flex flex-col justify-center" style="background:var(--ds-navy-800)"><div class="px-12 xl:px-20 py-16 max-w-xl">'
-        . '<p class="ds-eyebrow ds-eyebrow--dark mb-4">' . $eyebrow . '</p>'
         . '<p class="font-display font-extrabold text-white text-4xl xl:text-5xl leading-tight mb-10">' . $title . '</p>'
         . '<ul class="flex flex-col gap-6">' . $list . '</ul></div></aside>'
         . '<div class="flex items-center justify-center px-4 py-12 md:px-10">';

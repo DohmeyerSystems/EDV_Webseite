@@ -301,6 +301,8 @@ return [
         'request_consulting' => 'Request consulting',
         'features_more' => 'Show %d more',
         'features_more_one' => 'Show 1 more',
+        'filter_status' => 'Showing %d services.',
+        'filter_status_one' => 'Showing 1 service.',
         'features_less' => 'Show less',
 
         // Process section

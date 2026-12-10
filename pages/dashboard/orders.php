@@ -178,17 +178,17 @@ $totalAmount = array_sum(array_column($orders, 'total_amount')) + array_sum(arra
 // ── Darstellung ───────────────────────────────────────────────────────────────
 // Status je Bestellung: Text aus den Sprachdateien, Farbe aus der Bedeutung (wartet auf Sie / läuft / erledigt / beendet)
 $statusTone = [
-    'quote_sent'      => 'background:#FBF7EE;color:#6B5222',   // Ihre Antwort ist gefragt
-    'payment_pending' => 'background:#FBF7EE;color:#6B5222',
-    'pending'         => 'background:#FBF7EE;color:#6B5222',
-    'quote_requested' => 'background:#E3E9F2;color:#16284A',   // ich bin dran
-    'quote_accepted'  => 'background:#E3E9F2;color:#16284A',
-    'invoice_sent'    => 'background:#E3E9F2;color:#16284A',
-    'paid'            => 'background:#E3E9F2;color:#16284A',
-    'processing'      => 'background:#E3E9F2;color:#16284A',
-    'completed'       => 'background:#E7F8EE;color:#15803D',
-    'quote_rejected'  => 'background:#EEF1F6;color:#556274',
-    'cancelled'       => 'background:#EEF1F6;color:#556274',
+    'quote_sent'      => 'background:var(--ds-note-bg);color:var(--ds-gold-ink)',   // Ihre Antwort ist gefragt
+    'payment_pending' => 'background:var(--ds-note-bg);color:var(--ds-gold-ink)',
+    'pending'         => 'background:var(--ds-note-bg);color:var(--ds-gold-ink)',
+    'quote_requested' => 'background:var(--ds-navy-tint);color:var(--ds-navy-700)',   // ich bin dran
+    'quote_accepted'  => 'background:var(--ds-navy-tint);color:var(--ds-navy-700)',
+    'invoice_sent'    => 'background:var(--ds-navy-tint);color:var(--ds-navy-700)',
+    'paid'            => 'background:var(--ds-navy-tint);color:var(--ds-navy-700)',
+    'processing'      => 'background:var(--ds-navy-tint);color:var(--ds-navy-700)',
+    'completed'       => 'background:var(--ds-success-bg);color:var(--ds-success)',
+    'quote_rejected'  => 'background:var(--ds-surface-muted);color:var(--ds-muted)',
+    'cancelled'       => 'background:var(--ds-surface-muted);color:var(--ds-muted)',
 ];
 $statusLabel = function (string $status): string {
     $text = t('orders.status_' . $status);
@@ -329,10 +329,10 @@ ob_start();
                 $botStatus = $bot['server_status'] ?? 'pending';
                 if ($bot['days_overdue'] > 0 && $botStatus === 'active') $botStatus = 'overdue';
                 [$botText, $botTone] = [
-                    'active' => ['Aktiv', 'background:#E7F8EE;color:#15803D'], 'pending' => ['Ausstehend', 'background:#FBF7EE;color:#6B5222'],
-                    'installing' => ['Wird eingerichtet', 'background:#E3E9F2;color:#16284A'], 'suspended' => ['Gesperrt', 'background:#FEF2F2;color:#991B1B'],
-                    'overdue' => ['Zahlung überfällig', 'background:#FFF1E6;color:#9A3412'], 'cancelled' => ['Gekündigt', 'background:#EEF1F6;color:#556274'],
-                ][$botStatus] ?? [ucfirst($botStatus), 'background:#EEF1F6;color:#556274'];
+                    'active' => ['Aktiv', 'background:var(--ds-success-bg);color:var(--ds-success)'], 'pending' => ['Ausstehend', 'background:var(--ds-note-bg);color:var(--ds-gold-ink)'],
+                    'installing' => ['Wird eingerichtet', 'background:var(--ds-navy-tint);color:var(--ds-navy-700)'], 'suspended' => ['Gesperrt', 'background:var(--ds-danger-bg);color:var(--ds-danger-ink)'],
+                    'overdue' => ['Zahlung überfällig', 'background:var(--ds-warn-bg);color:var(--ds-warn)'], 'cancelled' => ['Gekündigt', 'background:var(--ds-surface-muted);color:var(--ds-muted)'],
+                ][$botStatus] ?? [ucfirst($botStatus), 'background:var(--ds-surface-muted);color:var(--ds-muted)'];
             ?>
                 <li class="p-5 sm:px-6 flex flex-col md:flex-row md:items-center gap-4" style="border-color:var(--ds-border)">
                     <div class="min-w-0 flex-1">

@@ -119,10 +119,10 @@ $wd = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'
 $mo = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][(int) date('n') - 1];
 $dateDe = $wd . ', ' . date('j') . '. ' . $mo . ' ' . date('Y');
 $badgeStyle = function (string $st): string {
-    if (in_array($st, ['pending', 'pending_payment', 'payment_pending', 'awaiting_payment', 'quote_sent'], true)) return 'background:#F4ECDC;color:#6B5222';
-    if ($st === 'completed') return 'background:#E7F8EE;color:#15803D';
-    if ($st === 'cancelled') return 'background:#EEF1F6;color:#556274';
-    return 'background:#E3E9F2;color:#16284A';
+    if (in_array($st, ['pending', 'pending_payment', 'payment_pending', 'awaiting_payment', 'quote_sent'], true)) return 'background:var(--ds-gold-tint);color:var(--ds-gold-ink)';
+    if ($st === 'completed') return 'background:var(--ds-success-bg);color:var(--ds-success)';
+    if ($st === 'cancelled') return 'background:var(--ds-surface-muted);color:var(--ds-muted)';
+    return 'background:var(--ds-navy-tint);color:var(--ds-navy-700)';
 };
 ?>
 
@@ -136,7 +136,7 @@ $badgeStyle = function (string $st): string {
 <?php if (!empty($overdueDiscordBots)): ?>
 <div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="alert" style="background:var(--ds-danger-bg);border:1px solid var(--ds-danger-border)">
     <div class="flex items-start gap-3 flex-1 min-w-0">
-        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#FEE2E2;color:var(--ds-danger)"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></span>
+        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:var(--ds-danger-tint);color:var(--ds-danger)"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></span>
         <div class="flex-1 min-w-0">
             <p class="font-semibold text-sm" style="color:var(--ds-danger-ink)">Discord-Bot<?= count($overdueDiscordBots) > 1 ? 's' : '' ?> mit offener Zahlung</p>
             <p class="text-xs mt-0.5" style="color:var(--ds-danger)"><?= implode(', ', array_map(fn($bt) => htmlspecialchars($bt['name']) . ' (' . (int) $bt['days_overdue'] . ' Tage)', $overdueDiscordBots)) ?></p>
@@ -148,12 +148,12 @@ $badgeStyle = function (string $st): string {
 
 <?php $openQuotes = array_values(array_filter($activeOrders, fn($o) => $o['status'] === 'quote_sent')); ?>
 <?php if (!empty($openQuotes)): ?>
-<div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="status" style="background:#EEF2F9;border:1px solid #C9D4E6">
+<div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="status" style="background:var(--ds-info-bg);border:1px solid var(--ds-line-light)">
     <div class="flex items-start gap-3 flex-1 min-w-0">
-        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:#E3E9F2;color:var(--ds-navy-600)"><i class="fas fa-file-signature" aria-hidden="true"></i></span>
+        <span class="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0" style="background:var(--ds-navy-tint);color:var(--ds-navy-600)"><i class="fas fa-file-signature" aria-hidden="true"></i></span>
         <div class="flex-1 min-w-0">
             <p class="font-semibold text-sm" style="color:var(--ds-navy-700)"><?= count($openQuotes) === 1 ? 'Ein Angebot wartet' : count($openQuotes) . ' Angebote warten' ?> auf Ihre Antwort</p>
-            <p class="text-xs mt-0.5" style="color:#3B4E6B"><?= implode(', ', array_map(fn($q) => htmlspecialchars($q['project_title'] ?: ($q['service_name'] ?? 'Projekt')) . ' (' . formatPrice($q['quoted_amount']) . ')', $openQuotes)) ?>. Mit der Annahme erhalten Sie die Rechnung per E-Mail.</p>
+            <p class="text-xs mt-0.5" style="color:var(--ds-ink-soft)"><?= implode(', ', array_map(fn($q) => htmlspecialchars($q['project_title'] ?: ($q['service_name'] ?? 'Projekt')) . ' (' . formatPrice($q['quoted_amount']) . ')', $openQuotes)) ?>. Mit der Annahme erhalten Sie die Rechnung per E-Mail.</p>
         </div>
     </div>
     <a href="/dashboard/orders<?= count($openQuotes) === 1 ? '?angebot=' . (int) $openQuotes[0]['id'] : '?status=quote_sent' ?>" class="self-start sm:self-center ds-btn ds-btn--gold ds-btn--sm">Prüfen und annehmen</a>

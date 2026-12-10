@@ -14,28 +14,25 @@
     <?php require __DIR__ . '/partials/ds-head.php'; ?>
     <style>
         /* Kundenbereich – Navigation */
-        .ds-side { background: #0A1424; border-right: 1px solid rgba(255,255,255,.06); }
+        .ds-side { background: var(--ds-navy-900); border-right: 1px solid rgba(255,255,255,.06); }
         .nav-item {
             display: flex; align-items: center; gap: .7rem;
             padding: .55rem .8rem; border-radius: 8px;
-            font-size: 14px; font-weight: 500; color: #A8B3C5;
-            transition: background .15s, color .15s; position: relative;
+            font-size: 14px; font-weight: 500; color: var(--ds-muted-dark);
+            transition: background .15s, color .15s;
         }
         .nav-item:hover { background: rgba(255,255,255,.05); color: #FFFFFF; }
-        .nav-item.active { background: rgba(214,179,112,.12); color: #E2C487; }
-        .nav-item.active::before {
-            content: ''; position: absolute; left: -12px; top: 22%; bottom: 22%;
-            width: 3px; background: #D6B370; border-radius: 0 3px 3px 0;
-        }
+        /* Aktiv: Tönung, Champagner Hell und halbfett; kein Seitenstrich (DESIGN.md: nie mit Seitenstreifen) */
+        .nav-item.active { background: rgba(214,179,112,.12); color: var(--ds-gold-light); font-weight: 600; }
         .nav-item .icon { width: 1.1rem; text-align: center; flex-shrink: 0; opacity: .9; }
         .sidebar-section-label {
             padding: 0 .8rem; margin: 1.35rem 0 .35rem;
-            font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8A97AD;
+            font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ds-label-dark);
         }
         /* Seiten-Wrapper der einzelnen Dashboard-Seiten an das Layout angleichen */
         #page-content > .min-h-screen { min-height: 0; background: transparent; padding-top: 0; }
         #page-content > .min-h-screen > .max-w-7xl, #page-content > .min-h-screen > .container { padding-left: 0; padding-right: 0; }
-        .ds-topbar { background: rgba(244,246,249,.92); backdrop-filter: saturate(160%) blur(8px); border-bottom: 1px solid #E1E6EE; }
+        .ds-topbar { background: color-mix(in srgb, var(--ds-bg) 92%, transparent); backdrop-filter: saturate(160%) blur(8px); border-bottom: 1px solid var(--ds-border); }
         /* Seitenleiste auf dem Handy: fährt wie eine Schublade, nicht mit der weichen Standardkurve */
         /* Doppelte Klasse: schlägt Tailwinds transition-transform, dessen Styles das CDN später einfügt */
         .ds-side.ds-drawer { transition-timing-function: var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)); }

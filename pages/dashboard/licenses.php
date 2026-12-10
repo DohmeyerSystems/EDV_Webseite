@@ -18,10 +18,10 @@ $typeLabels = [
     'per_domain'   => ['fa-globe', 'Pro Domain'],
 ];
 $statusMeta = [
-    'active'    => ['Aktiv',      'background:#E7F8EE;color:#15803D', 'fa-circle-check'],
-    'suspended' => ['Gesperrt',   'background:#FFF1E6;color:#9A3412', 'fa-ban'],
-    'expired'   => ['Abgelaufen', 'background:#FEF2F2;color:#B91C1C', 'fa-circle-xmark'],
-    'pending'   => ['Ausstehend', 'background:#EEF1F6;color:#556274', 'fa-hourglass-half'],
+    'active'    => ['Aktiv',      'background:var(--ds-success-bg);color:var(--ds-success)', 'fa-circle-check'],
+    'suspended' => ['Gesperrt',   'background:var(--ds-warn-bg);color:var(--ds-warn)', 'fa-ban'],
+    'expired'   => ['Abgelaufen', 'background:var(--ds-danger-bg);color:var(--ds-danger)', 'fa-circle-xmark'],
+    'pending'   => ['Ausstehend', 'background:var(--ds-surface-muted);color:var(--ds-muted)', 'fa-hourglass-half'],
 ];
 $prodTypeIcons = ['web' => 'fa-globe', 'minecraft_plugin' => 'fa-cube', 'software' => 'fa-laptop-code'];
 
@@ -37,7 +37,7 @@ ob_start();
         <p class="text-[15px] mt-1" style="color:var(--ds-muted)">Ihre Lizenzschlüssel, deren Bindung an Domain und IP und die Laufzeit.</p>
     </div>
     <?php if (!empty($licenses)): ?>
-        <span class="text-sm font-semibold px-3 py-1.5 rounded-full self-start sm:self-auto" style="background:#E3E9F2;color:var(--ds-navy-700)">
+        <span class="text-sm font-semibold px-3 py-1.5 rounded-full self-start sm:self-auto" style="background:var(--ds-navy-tint);color:var(--ds-navy-700)">
             <?= count($licenses) ?> <?= count($licenses) === 1 ? 'Lizenz' : 'Lizenzen' ?>
         </span>
     <?php endif; ?>
@@ -57,7 +57,7 @@ ob_start();
         $allowedIps = json_decode($lic['allowed_ips'] ?? 'null', true) ?? [];
         $canEdit    = !in_array($lic['status'], ['suspended', 'expired'], true);
         $isHostdesk = $lic['product_slug'] === 'hostdesk';
-        [$stLabel, $stStyle, $stIcon] = $statusMeta[$lic['status']] ?? [ucfirst($lic['status']), 'background:#EEF1F6;color:#556274', 'fa-circle'];
+        [$stLabel, $stStyle, $stIcon] = $statusMeta[$lic['status']] ?? [ucfirst($lic['status']), 'background:var(--ds-surface-muted);color:var(--ds-muted)', 'fa-circle'];
         [$tyIcon, $tyLabel] = $typeLabels[$lic['type']] ?? ['fa-key', $lic['type']];
         $expired = $lic['expires_at'] && strtotime($lic['expires_at']) < time();
         $daysLeft = $lic['expires_at'] ? (int) floor((strtotime($lic['expires_at']) - time()) / 86400) : null;
@@ -136,7 +136,7 @@ ob_start();
 
             <!-- Hinweise -->
             <?php if ($lic['status'] === 'suspended'): ?>
-                <div class="rounded-lg px-4 py-3 text-sm flex items-start gap-3" role="alert" style="background:#FFF1E6;border:1px solid #FED7AA;color:var(--ds-warn)">
+                <div class="rounded-lg px-4 py-3 text-sm flex items-start gap-3" role="alert" style="background:var(--ds-warn-bg);border:1px solid var(--ds-warn-border);color:var(--ds-warn)">
                     <i class="fas fa-ban mt-0.5" aria-hidden="true"></i><span>Diese Lizenz wurde gesperrt. Bitte wenden Sie sich an den <a href="/ticket" class="underline font-semibold">Support</a>.</span>
                 </div>
             <?php elseif ($lic['status'] === 'expired'): ?>
@@ -176,7 +176,7 @@ ob_start();
 </div>
 <?php endif; ?>
 
-<div class="mt-6 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:#FFFFFF;border:1px solid var(--ds-border)">
+<div class="mt-6 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white" style="border:1px solid var(--ds-border)">
     <p class="text-[15px]"><strong>Fragen zur Lizenz?</strong> <span style="color:var(--ds-muted)">Ich helfe Ihnen per Support-Ticket weiter.</span></p>
     <a href="/ticket" class="ds-btn ds-btn--navy ds-btn--sm"><i class="fas fa-headset text-xs" aria-hidden="true"></i> Ticket öffnen</a>
 </div>
@@ -256,7 +256,7 @@ ob_start();
                 <textarea id="hdChangeReason" rows="3" placeholder="z. B. Serverwechsel, neue Infrastruktur …" class="w-full px-3 py-2 resize-none"></textarea>
             </div>
             <div id="hdChangeError" class="hidden rounded-lg px-3 py-2 text-sm" role="alert" style="background:var(--ds-danger-bg);border:1px solid var(--ds-danger-border);color:var(--ds-danger-ink)"></div>
-            <div id="hdChangeSuccess" class="hidden rounded-lg px-3 py-2 text-sm" role="status" style="background:var(--ds-success-bg);border:1px solid #BBF7D0;color:#166534"></div>
+            <div id="hdChangeSuccess" class="hidden rounded-lg px-3 py-2 text-sm" role="status" style="background:var(--ds-success-bg);border:1px solid var(--ds-success-border);color:var(--ds-success)"></div>
             <div class="flex gap-3">
                 <button type="button" id="hdChangeSendBtn" class="ds-btn ds-btn--navy flex-1">Antrag einreichen</button>
                 <button type="button" class="ds-btn ds-btn--light js-close">Abbrechen</button>

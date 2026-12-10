@@ -108,13 +108,13 @@ ob_start();
                         <span class="ml-3 font-mono text-xs" style="color:var(--ds-muted-dark)">ProfileListener.java</span>
                     </div>
 <pre class="m-0 px-6 pt-5 pb-7 font-mono text-[13px] md:text-sm leading-7 overflow-hidden" style="color:var(--ds-nav-text)"><span style="color:var(--ds-gold-light)">@EventHandler</span>
-<span style="color:#8FB4F0">public void</span> onJoin(PlayerJoinEvent event) {
+<span style="color:var(--ds-code-keyword)">public void</span> onJoin(PlayerJoinEvent event) {
     profiles.load(event.getPlayer())
-        .thenAccept(<span style="color:#8FB4F0">this</span>::greet)
+        .thenAccept(<span style="color:var(--ds-code-keyword)">this</span>::greet)
         .exceptionally(log::warn);
 }
 
-<span style="color:#6F7D93"><?php echo t('home.hero_code_comment'); ?></span></pre>
+<span style="color:var(--ds-code-comment)"><?php echo t('home.hero_code_comment'); ?></span></pre>
                 </div>
             </div>
             <?php endif; ?>

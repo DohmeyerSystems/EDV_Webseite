@@ -231,9 +231,9 @@
 
                 <div class="ds-footer-links flex flex-col gap-3">
                     <h2 class="text-white font-display font-bold text-xs uppercase tracking-[.08em] mb-1"><?php echo t('footer.services'); ?></h2>
-                    <a href="/services#projekte" class="hover:text-white transition-colors"><?php echo t('footer.service_web'); ?></a>
-                    <a href="/services#projekte" class="hover:text-white transition-colors"><?php echo t('footer.service_minecraft'); ?></a>
-                    <a href="/services#projekte" class="hover:text-white transition-colors"><?php echo t('footer.service_consulting'); ?></a>
+                    <a href="/services?bereich=webentwicklung-software" class="hover:text-white transition-colors"><?php echo t('footer.service_web'); ?></a>
+                    <a href="/services?bereich=minecraft" class="hover:text-white transition-colors"><?php echo t('footer.service_minecraft'); ?></a>
+                    <a href="/services?bereich=beratung-audits" class="hover:text-white transition-colors"><?php echo t('footer.service_consulting'); ?></a>
                     <a href="/services#monatspakete" class="hover:text-white transition-colors">Monatspakete</a>
                     <a href="/order" class="hover:text-white transition-colors">Projekt anfragen</a>
                 </div>

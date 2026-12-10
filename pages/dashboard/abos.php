@@ -24,9 +24,9 @@ try {
 }
 
 $statusMeta = [
-    'active'    => ['Aktiv', 'background:#E7F8EE;color:#15803D', 'fa-circle-check'],
-    'past_due'  => ['Zahlung offen', 'background:#FFF1E6;color:#9A3412', 'fa-triangle-exclamation'],
-    'cancelled' => ['Beendet', 'background:#EEF1F6;color:#556274', 'fa-circle-xmark'],
+    'active'    => ['Aktiv', 'background:var(--ds-success-bg);color:var(--ds-success)', 'fa-circle-check'],
+    'past_due'  => ['Zahlung offen', 'background:var(--ds-warn-bg);color:var(--ds-warn)', 'fa-triangle-exclamation'],
+    'cancelled' => ['Beendet', 'background:var(--ds-surface-muted);color:var(--ds-muted)', 'fa-circle-xmark'],
 ];
 $date = fn($d) => $d ? date('d.m.Y', strtotime($d)) : '–';
 $euro = fn($v) => number_format((float) $v, 2, ',', '.') . ' €';
@@ -70,7 +70,7 @@ ob_start();
 <?php endif; ?>
 <div class="flex flex-col gap-5">
     <?php foreach ($abos as $abo):
-        [$stLabel, $stStyle, $stIcon] = $statusMeta[$abo['status']] ?? [ucfirst($abo['status']), 'background:#EEF1F6;color:#556274', 'fa-circle'];
+        [$stLabel, $stStyle, $stIcon] = $statusMeta[$abo['status']] ?? [ucfirst($abo['status']), 'background:var(--ds-surface-muted);color:var(--ds-muted)', 'fa-circle'];
         $ended  = $abo['status'] === 'cancelled';
         $ending = !$ended && !empty($abo['cancel_at_period_end']);
         // Beendet, ohne dass je eine Zahlung einging: die Buchung wurde nicht abgeschlossen

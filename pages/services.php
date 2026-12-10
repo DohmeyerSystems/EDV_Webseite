@@ -18,6 +18,9 @@ foreach ($services as $service) {
 $categoryOrder = array_keys(SERVICE_CATEGORIES);
 $rank = fn($c) => array_search($c, $categoryOrder, true) === false ? 99 : array_search($c, $categoryOrder, true);
 usort($categories, fn($a, $b) => $rank($a) <=> $rank($b));
+// Filter: Zahl je Bereich und ein lesbarer Kurzname für ?bereich= (Zustand bleibt beim Teilen und Zurückgehen erhalten)
+$categoryCount = array_count_values(array_column($services, 'category'));
+$categorySlug  = fn($c) => trim(preg_replace('~[^a-z0-9]+~', '-', strtolower(serviceCategoryLabel($c))), '-');
 
 $pageTitle = t('services.page_title');
 $pageDescription = t('services.page_description');
@@ -40,12 +43,13 @@ echo ds_hero([
 <section class="py-14 md:py-20">
     <div class="ds-container">
         <div class="ds-filterbar flex items-center gap-2 mb-8 md:mb-10" role="group" aria-label="<?php echo t('services.filter_category'); ?>">
-            <button type="button" onclick="filterCategory('all')" data-category="all" aria-pressed="true" class="category-btn ds-filter"><?php echo t('services.filter_all'); ?></button>
+            <button type="button" onclick="filterCategory('all')" data-category="all" data-slug="" aria-pressed="true" class="category-btn ds-filter"><?php echo t('services.filter_all'); ?> <span class="ds-filter__count"><?php echo count($services); ?></span></button>
             <?php foreach ($categories as $category): ?>
-                <button type="button" onclick="filterCategory(this.dataset.category)" data-category="<?php echo htmlspecialchars($category); ?>" aria-pressed="false"
-                        class="category-btn ds-filter"><?php echo htmlspecialchars(serviceCategoryLabel($category)); ?></button>
+                <button type="button" onclick="filterCategory(this.dataset.category)" data-category="<?php echo htmlspecialchars($category); ?>" data-slug="<?php echo $categorySlug($category); ?>" aria-pressed="false"
+                        class="category-btn ds-filter"><?php echo htmlspecialchars(serviceCategoryLabel($category)); ?> <span class="ds-filter__count"><?php echo (int) $categoryCount[$category]; ?></span></button>
             <?php endforeach; ?>
         </div>
+        <p id="filterStatus" class="sr-only" aria-live="polite"></p>
 
         <?php
         $blockHeads = [
@@ -135,9 +139,12 @@ document.querySelectorAll('.ds-features__more').forEach(function (btn) {
         label.nodeValue = open ? <?php echo json_encode(t('services.features_less')); ?> : more;
     });
 });
-function filterCategory(category) {
+function filterCategory(category, silent) {
+    var total = 0, slug = '';
     document.querySelectorAll('.category-btn').forEach(function (btn) {
-        btn.setAttribute('aria-pressed', String(btn.dataset.category === category));
+        var on = btn.dataset.category === category;
+        btn.setAttribute('aria-pressed', String(on));
+        if (on) slug = btn.dataset.slug;
     });
     document.querySelectorAll('.service-block').forEach(function (block) {
         var visible = 0;
@@ -147,8 +154,20 @@ function filterCategory(category) {
             if (show) visible++;
         });
         block.hidden = visible === 0;
+        total += visible;
     });
+    // Zustand in der URL (teilbar, Zurück-Taste) und Ansage für Screenreader
+    var url = new URL(location.href);
+    if (slug) url.searchParams.set('bereich', slug); else url.searchParams.delete('bereich');
+    history.replaceState(null, '', url);
+    if (!silent) document.getElementById('filterStatus').textContent =
+        (total === 1 ? <?php echo json_encode(t('services.filter_status_one')); ?> : <?php echo json_encode(t('services.filter_status')); ?>.replace('%d', total));
 }
+(function () {
+    var slug = new URLSearchParams(location.search).get('bereich');
+    var btn = slug && document.querySelector('.category-btn[data-slug="' + CSS.escape(slug) + '"]');
+    if (btn) filterCategory(btn.dataset.category, true);
+})();
 </script>
 
 <?php

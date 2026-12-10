@@ -83,25 +83,25 @@ ob_start();
     position: relative;
     padding: 0.75rem 1.5rem;
     font-weight: 500;
-    color: #6b7280;
+    color: var(--ds-muted);
     border-bottom: 2px solid transparent;
-    transition: all 0.2s;
+    transition: color .15s ease, border-color .15s ease;
 }
 
 .tab-button:hover {
-    color: #3b82f6;
+    color: var(--ds-navy-700);
 }
 
 .tab-button.active {
-    color: #3b82f6;
-    border-bottom-color: #3b82f6;
+    color: var(--ds-ink);
+    border-bottom-color: var(--ds-navy-700);
 }
 
 .tab-button .badge {
     position: absolute;
     top: 0.5rem;
     right: 0.5rem;
-    background: #ef4444;
+    background: var(--ds-danger);
     color: white;
     font-size: 0.75rem;
     padding: 0.125rem 0.375rem;
@@ -126,25 +126,27 @@ ob_start();
 
 .message-bubble.sent {
     margin-left: auto;
-    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    background: var(--ds-navy-700);
     color: white;
     border-bottom-right-radius: 0.25rem;
 }
 
 .message-bubble.received {
     margin-right: auto;
-    background: #f3f4f6;
-    color: #1f2937;
+    background: var(--ds-surface-muted);
+    color: var(--ds-ink);
     border-bottom-left-radius: 0.25rem;
 }
 
 .file-card {
-    transition: all 0.2s;
+    transition: transform .2s var(--ease-out), box-shadow .2s var(--ease-out);
 }
 
-.file-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+@media (hover: hover) and (pointer: fine) {
+    .file-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgba(15, 29, 51, 0.1);
+    }
 }
 </style>
 

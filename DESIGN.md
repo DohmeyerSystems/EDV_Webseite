@@ -35,6 +35,14 @@ colors:
   fehler-linie: "#FECACA"
   fehler-text: "#991B1B"
   fehler-auf-dunkel: "#FCA5A5"
+  fehler-icon-flaeche: "#FEE2E2"
+  warnung-flaeche: "#FFF1E6"
+  warnung-linie: "#FED7AA"
+  erfolg-linie: "#BBF7D0"
+  marineblau-toenung: "#E3E9F2"
+  label-auf-dunkel: "#8A97AD"
+  code-schluesselwort: "#8FB4F0"
+  code-kommentar: "#6F7D93"
 typography:
   display:
     fontFamily: "Plus Jakarta Sans, Inter, system-ui, sans-serif"
@@ -256,7 +264,7 @@ lesbar. Mono ist Inhalt, nie Dekoration.
 
 ### Named Rules
 **Die Keine-Dachzeilen-Regel.** Über Überschriften steht kein Versal-Label (Eyebrow). Die Überschrift trägt selbst.
-`ds_hero()` und `ds_section_head()` ignorieren den Parameter dafür.
+`ds_hero()`, `ds_section_head()` und `ds_auth_open()` ignorieren den Parameter dafür.
 
 **Die Umbruch-Regel.** Überschriften verwenden `text-wrap: balance`, Absätze und Listen `text-wrap: pretty`. Einzelwörter allein in der letzten Zeile werden nicht geduldet.
 
@@ -351,6 +359,8 @@ Griffig und direkt.
 ### Chips
 - **Style:** auf Marineblau, 6% Weiß, Rand 12% Weiß, Text Grau auf Dunkel, 13px.
 - Filter (`.ds-filter`) sind eigene Knöpfe: Pillenform, 44px hoch, an über `aria-pressed` (dann Marineblau mit Weiß).
+  Jeder Filter zeigt seine Trefferzahl, eine `aria-live`-Zeile sagt das Ergebnis an, der Bereich steht in der URL
+  (`/services?bereich=minecraft`), Links auf einen Bereich nutzen das.
 
 ### Navigation
 - **Leiste:**
@@ -368,6 +378,7 @@ Griffig und direkt.
     Beim Öffnen geht der Fokus auf das X, beim Schließen zurück zum Menüknopf. Geschlossen ist sie `inert`, also weder
     per Tab erreichbar noch vorgelesen.
   - Footer-Links stehen auf dem Handy ohne Abstand, dafür 44px hoch (`.ds-footer-links`).
+- **Seitenleiste aktiv:** Tönung in Champagner, Text Champagner Hell, halbfett. Kein Strich an der Seite.
 - **Kundenbereich:** Navigation und Übersicht zeigen nur Produktarten, die der Kunde nutzt (`customerProductUsage()`).
   Die Seitenleiste hat vier Gruppen (Übersicht, Meine Leistungen, Konto, Weitere); Abmelden ist neutral, nicht rot.
   Die Übersicht beginnt mit einer Zeile Begrüßung, darunter stehen die Hinweise als nächster Schritt.

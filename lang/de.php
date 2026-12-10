@@ -301,6 +301,8 @@ return [
         'request_consulting' => 'Beratung anfragen',
         'features_more' => '%d weitere Punkte zeigen',
         'features_more_one' => '1 weiteren Punkt zeigen',
+        'filter_status' => '%d Leistungen gezeigt.',
+        'filter_status_one' => 'Eine Leistung gezeigt.',
         'features_less' => 'Weniger zeigen',
 
         // Process section
