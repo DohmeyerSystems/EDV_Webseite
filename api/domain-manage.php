@@ -12,7 +12,7 @@ set_error_handler(function($errno, $errstr, $errfile, $errline) {
     ob_clean();
     error_log("Domain Manage API Error: $errstr in $errfile:$errline");
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Server-Fehler: ' . $errstr]);
+    echo json_encode(['success' => false, 'error' => 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.']);
     exit;
 });
 
@@ -20,7 +20,7 @@ set_exception_handler(function($e) {
     ob_clean();
     error_log("Domain Manage API Exception: " . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Fehler: ' . $e->getMessage()]);
+    echo json_encode(['success' => false, 'error' => 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.']);
     exit;
 });
 
@@ -43,8 +43,9 @@ $db = getDB();
 $skrime = new SkrimeService();
 
 if (!$skrime->isConfigured()) {
-    http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Skrime API nicht konfiguriert']);
+    error_log('Domain Manage API: Skrime ist nicht konfiguriert');
+    http_response_code(503);
+    echo json_encode(['success' => false, 'error' => 'Die Domainverwaltung ist gerade nicht erreichbar. Bitte versuchen Sie es später noch einmal.']);
     exit;
 }
 
@@ -95,13 +96,13 @@ switch ($action) {
         $priority = isset($input['priority']) ? intval($input['priority']) : null;
 
         if (!$type || $content === '') {
-            echo json_encode(['success' => false, 'error' => 'Typ und Inhalt sind erforderlich']);
+            echo json_encode(['success' => false, 'error' => 'Bitte geben Sie Typ und Inhalt an.']);
             exit;
         }
 
         $validTypes = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SRV', 'CAA'];
         if (!in_array($type, $validTypes)) {
-            echo json_encode(['success' => false, 'error' => 'Ungültiger Record-Typ']);
+            echo json_encode(['success' => false, 'error' => 'Diesen Eintragstyp kann ich hier nicht anlegen.']);
             exit;
         }
 
@@ -164,7 +165,7 @@ switch ($action) {
         }
 
         if (count($validNameservers) < 2) {
-            echo json_encode(['success' => false, 'error' => 'Mindestens 2 Nameserver erforderlich']);
+            echo json_encode(['success' => false, 'error' => 'Bitte geben Sie mindestens zwei Nameserver an.']);
             exit;
         }
 
@@ -208,6 +209,6 @@ switch ($action) {
 
     default:
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Unbekannte Aktion: ' . $action]);
+        echo json_encode(['success' => false, 'error' => 'Unbekannte Aktion']);
         break;
 }

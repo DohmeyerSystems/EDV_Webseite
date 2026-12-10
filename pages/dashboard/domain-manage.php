@@ -1,9 +1,7 @@
 <?php
 /**
- * Domain Management Page
- * Allows users to manage DNS, Nameservers, DNSSEC, and Auth Code
+ * Domain verwalten: DNS-Einträge, Nameserver, DNSSEC und Auth-Code über /api/domain-manage.php
  */
-
 if (!isLoggedIn()) {
     header('Location: /login');
     exit;
@@ -11,1183 +9,486 @@ if (!isLoggedIn()) {
 
 $db = getDB();
 $orderId = intval($_GET['id'] ?? 0);
-
-if (!$orderId) {
-    header('Location: /dashboard/domains');
-    exit;
-}
-
-// Get domain order - verify ownership
-$domainOrder = $db->fetch("
-    SELECT do.*, COALESCE(do.tld, dt.tld) as tld
+$domainOrder = $orderId ? $db->fetch("
+    SELECT do.*, COALESCE(do.tld, dt.tld) AS tld
     FROM domain_orders do
     LEFT JOIN domain_tlds dt ON do.tld_id = dt.id
     WHERE do.id = ? AND (do.user_id = ? OR ? = 1)
-", [$orderId, $_SESSION['user_id'], isAdmin() ? 1 : 0]);
+", [$orderId, $_SESSION['user_id'], isAdmin() ? 1 : 0]) : null;
 
 if (!$domainOrder) {
     header('Location: /dashboard/domains');
     exit;
 }
 
+require_once __DIR__ . '/../../includes/customer-domains.php';
 $fullDomain = $domainOrder['domain_name'] . $domainOrder['tld'];
 $isActive = $domainOrder['status'] === 'active';
+[$statusText, $statusTone] = domainStatus($domainOrder);
 
-$pageTitle = 'Domain verwalten: ' . $fullDomain . ' - Dohmeyer Systems';
-$pageDescription = 'Verwalten Sie DNS, Nameserver und DNSSEC für ' . $fullDomain;
+$pageTitle = $fullDomain . ' - Domains';
+$pageDescription = 'DNS, Nameserver und DNSSEC für ' . $fullDomain;
+
+// Schnell einrichten: je Dienst die Felder; welche Einträge entstehen, baut das Skript unten
+$easyServices = [
+    'website'   => ['Website verknüpfen', 'A-Einträge für die Domain und www', 'fa-globe', [['ip', 'IP-Adresse des Webservers', 'text', '', 'z. B. 203.0.113.10']]],
+    'email'     => ['E-Mail-Server', 'MX-Eintrag für eingehende Mails', 'fa-envelope', [['server', 'Mailserver', 'text', '', 'z. B. mail.example.com'], ['priority', 'Priorität', 'number', '10', '']]],
+    'subdomain' => ['Subdomain weiterleiten', 'CNAME auf eine andere Adresse', 'fa-link', [['name', 'Subdomain', 'text', '', 'z. B. shop'], ['target', 'Ziel', 'text', '', 'z. B. example.com']]],
+    'minecraft' => ['Minecraft-Server', 'SRV- und A-Eintrag', 'fa-cube', [['ip', 'IP-Adresse des Servers', 'text', '', 'z. B. 203.0.113.10'], ['port', 'Port', 'number', '25565', '']]],
+    'fivem'     => ['FiveM-Server', 'SRV- und A-Eintrag', 'fa-car', [['ip', 'IP-Adresse des Servers', 'text', '', 'z. B. 203.0.113.10'], ['port', 'Port', 'number', '30120', '']]],
+    'teamspeak' => ['TeamSpeak-Server', 'SRV- und A-Eintrag', 'fa-headset', [['ip', 'IP-Adresse des Servers', 'text', '', 'z. B. 203.0.113.10'], ['port', 'Port', 'number', '9987', '']]],
+];
 
 ob_start();
 ?>
 
-<div class="min-h-screen bg-gray-50 py-8">
-    <div class="max-w-6xl mx-auto px-4">
-        <!-- Header -->
-        <div class="mb-8">
-            <a href="/dashboard/domains" class="text-blue-600 hover:text-blue-700 flex items-center mb-4">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                </svg>
-                Zurück zu meinen Domains
-            </a>
-            <div class="flex items-center justify-between">
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-900"><?= htmlspecialchars($fullDomain) ?></h1>
-                    <p class="text-gray-600">Domain-Verwaltung</p>
-                </div>
-                <span class="px-4 py-2 rounded-full text-sm font-semibold <?= $isActive ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700' ?>">
-                    <?= $isActive ? 'Aktiv' : ucfirst($domainOrder['status']) ?>
-                </span>
-            </div>
-        </div>
-
-        <?php if (!$isActive): ?>
-            <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-6 mb-8">
-                <div class="flex items-center">
-                    <svg class="w-6 h-6 text-yellow-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                    </svg>
-                    <p class="text-yellow-800">Diese Domain ist noch nicht aktiv. Die Verwaltungsfunktionen sind erst nach erfolgreicher Registrierung verfügbar.</p>
-                </div>
-            </div>
-        <?php else: ?>
-            <!-- Tabs -->
-            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-                <div class="border-b border-gray-200">
-                    <nav class="flex -mb-px">
-                        <button onclick="showTab('dns')" id="tab-dns" class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-blue-500 text-blue-600">
-                            <i class="fas fa-server mr-2"></i>DNS Zone
-                        </button>
-                        <button onclick="showTab('nameservers')" id="tab-nameservers" class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
-                            <i class="fas fa-network-wired mr-2"></i>Nameserver
-                        </button>
-                        <button onclick="showTab('dnssec')" id="tab-dnssec" class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
-                            <i class="fas fa-shield-alt mr-2"></i>DNSSEC
-                        </button>
-                        <button onclick="showTab('authcode')" id="tab-authcode" class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
-                            <i class="fas fa-key mr-2"></i>Auth-Code
-                        </button>
-                    </nav>
-                </div>
-
-                <!-- DNS Zone Tab -->
-                <div id="content-dns" class="tab-content p-6">
-                    <div class="flex items-center justify-between mb-6">
-                        <h2 class="text-xl font-bold text-gray-900">DNS Einträge</h2>
-                        <div class="flex gap-2">
-                            <button onclick="openEasyDnsModal()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-semibold">
-                                <i class="fas fa-magic mr-2"></i>Easy DNS
-                            </button>
-                            <button onclick="openDnsModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
-                                <i class="fas fa-plus mr-2"></i>Eintrag hinzufügen
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="dns-loading" class="text-center py-8">
-                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-                        <p class="text-gray-500 mt-2">Lade DNS Einträge...</p>
-                    </div>
-
-                    <div id="dns-error" class="hidden bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
-                        <p class="text-red-700" id="dns-error-text"></p>
-                    </div>
-
-                    <div id="dns-table" class="hidden overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Typ</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Inhalt</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">TTL</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Prio</th>
-                                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Aktionen</th>
-                                </tr>
-                            </thead>
-                            <tbody id="dns-records" class="bg-white divide-y divide-gray-200">
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div id="dns-empty" class="hidden text-center py-8 text-gray-500">
-                        <i class="fas fa-server text-4xl mb-4"></i>
-                        <p>Keine DNS Einträge vorhanden.</p>
-                    </div>
-                </div>
-
-                <!-- Nameservers Tab -->
-                <div id="content-nameservers" class="tab-content p-6 hidden">
-                    <h2 class="text-xl font-bold text-gray-900 mb-6">Nameserver</h2>
-
-                    <div id="ns-loading" class="text-center py-8">
-                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-                        <p class="text-gray-500 mt-2">Lade Nameserver...</p>
-                    </div>
-
-                    <div id="ns-content" class="hidden">
-                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                            <p class="text-blue-800 text-sm">
-                                <i class="fas fa-info-circle mr-2"></i>
-                                Änderungen an Nameservern können bis zu 48 Stunden dauern, bis sie weltweit übernommen werden.
-                            </p>
-                        </div>
-
-                        <div id="ns-list" class="space-y-3 mb-6">
-                            <!-- Nameserver inputs will be added here -->
-                        </div>
-
-                        <div class="flex gap-3">
-                            <button onclick="addNameserverInput()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
-                                <i class="fas fa-plus mr-2"></i>Nameserver hinzufügen
-                            </button>
-                            <button onclick="saveNameservers()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
-                                <i class="fas fa-save mr-2"></i>Speichern
-                            </button>
-                            <button onclick="resetToDefaultNs()" class="px-4 py-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">
-                                Standard-NS
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- DNSSEC Tab -->
-                <div id="content-dnssec" class="tab-content p-6 hidden">
-                    <h2 class="text-xl font-bold text-gray-900 mb-6">DNSSEC</h2>
-
-                    <div id="dnssec-loading" class="text-center py-8">
-                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-                        <p class="text-gray-500 mt-2">Lade DNSSEC Status...</p>
-                    </div>
-
-                    <div id="dnssec-content" class="hidden">
-                        <div class="bg-gray-50 rounded-xl p-6 mb-6">
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <h3 class="font-semibold text-gray-900">DNSSEC Status</h3>
-                                    <p class="text-gray-600 text-sm mt-1">Domain Name System Security Extensions</p>
-                                </div>
-                                <div id="dnssec-status">
-                                    <!-- Status will be loaded here -->
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                            <p class="text-blue-800 text-sm">
-                                <i class="fas fa-shield-alt mr-2"></i>
-                                DNSSEC schützt Ihre Domain vor DNS-Spoofing und Cache-Poisoning Angriffen.
-                            </p>
-                        </div>
-
-                        <div id="dnssec-details" class="hidden">
-                            <!-- DNSSEC details will be shown here -->
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Auth Code Tab -->
-                <div id="content-authcode" class="tab-content p-6 hidden">
-                    <h2 class="text-xl font-bold text-gray-900 mb-6">Auth-Code (EPP-Code)</h2>
-
-                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
-                        <p class="text-yellow-800 text-sm">
-                            <i class="fas fa-exclamation-triangle mr-2"></i>
-                            Der Auth-Code wird benötigt, um Ihre Domain zu einem anderen Anbieter zu transferieren.
-                            Geben Sie diesen Code niemals an unbefugte Personen weiter!
-                        </p>
-                    </div>
-
-                    <div id="authcode-container" class="bg-gray-50 rounded-xl p-6">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h3 class="font-semibold text-gray-900">Auth-Code abrufen</h3>
-                                <p class="text-gray-600 text-sm mt-1">Klicken Sie auf den Button, um Ihren Auth-Code anzuzeigen.</p>
-                            </div>
-                            <button onclick="loadAuthCode()" id="authcode-btn" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
-                                <i class="fas fa-key mr-2"></i>Code abrufen
-                            </button>
-                        </div>
-
-                        <div id="authcode-display" class="hidden mt-6">
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Ihr Auth-Code:</label>
-                            <div class="flex items-center gap-3">
-                                <input type="text" id="authcode-value" readonly
-                                       class="flex-1 px-4 py-3 bg-white border-2 border-gray-300 rounded-lg font-mono text-lg">
-                                <button onclick="copyAuthCode()" class="px-4 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
-                                    <i class="fas fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        <?php endif; ?>
+<header class="mb-6">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 class="font-display font-extrabold text-3xl break-all"><?= htmlspecialchars($fullDomain) ?></h1>
+        <span class="ds-status <?= $statusTone ?>"><?= htmlspecialchars($statusText) ?></span>
     </div>
-</div>
+    <p class="text-[15px] mt-1" style="color:var(--ds-muted)">
+        <a href="/dashboard/domains" class="underline" style="color:var(--ds-ink)">Domains</a> · <?= htmlspecialchars(domainMeta($domainOrder)) ?>
+    </p>
+</header>
 
-<!-- Easy DNS Modal -->
-<div id="easyDnsModal" class="hidden fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4">
-    <div class="bg-gray-900 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div class="p-6 border-b border-gray-700 flex items-center justify-between">
-            <h3 class="text-xl font-bold text-white flex items-center">
-                <i class="fas fa-magic text-emerald-400 mr-3"></i>Easy DNS
-            </h3>
-            <button onclick="closeEasyDnsModal()" class="text-gray-400 hover:text-white">
-                <i class="fas fa-times text-2xl"></i>
-            </button>
+<?php if (!$isActive): ?>
+<div class="ds-alert ds-alert--info max-w-3xl"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i><span>Die Domain ist noch nicht aktiv. DNS, Nameserver und Auth-Code lassen sich ändern, sobald die Registrierung abgeschlossen ist.</span></div>
+<?php else: ?>
+
+<div id="dm-status" class="ds-alert mb-5" role="status" hidden><i class="fas mt-0.5" aria-hidden="true"></i><span></span></div>
+
+<section class="ds-card min-w-0" aria-label="Domain verwalten">
+    <div class="px-6 sm:px-7 pt-2">
+        <div class="ds-tabs" role="tablist" aria-label="Bereiche">
+            <?php foreach (['dns' => 'DNS-Einträge', 'nameservers' => 'Nameserver', 'dnssec' => 'DNSSEC', 'authcode' => 'Auth-Code'] as $key => $label): ?>
+            <button type="button" class="ds-tab" role="tab" id="tab-<?= $key ?>" aria-controls="content-<?= $key ?>" aria-selected="<?= $key === 'dns' ? 'true' : 'false' ?>" data-tab="<?= $key ?>"><?= $label ?></button>
+            <?php endforeach; ?>
         </div>
+    </div>
 
-        <!-- Service Selection -->
-        <div id="easyDnsServices" class="p-6">
-            <p class="text-gray-400 mb-6">Wählen Sie den Dienst, den Sie einrichten möchten:</p>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Minecraft Server -->
-                <button onclick="showEasyDnsForm('minecraft')" class="flex items-center p-4 bg-gray-800 rounded-xl hover:bg-gray-700 transition-colors text-left group">
-                    <div class="w-12 h-12 bg-green-600 rounded-lg flex items-center justify-center mr-4">
-                        <i class="fas fa-cube text-white text-xl"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-semibold text-white group-hover:text-green-400">Minecraft Server</h4>
-                        <p class="text-gray-400 text-sm">SRV Eintrag für Minecraft</p>
-                    </div>
-                </button>
-
-                <!-- Website -->
-                <button onclick="showEasyDnsForm('website')" class="flex items-center p-4 bg-gray-800 rounded-xl hover:bg-gray-700 transition-colors text-left group">
-                    <div class="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center mr-4">
-                        <i class="fas fa-globe text-white text-xl"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-semibold text-white group-hover:text-blue-400">Website verknüpfen</h4>
-                        <p class="text-gray-400 text-sm">A Eintrag für Webserver</p>
-                    </div>
-                </button>
-
-                <!-- FiveM Server -->
-                <button onclick="showEasyDnsForm('fivem')" class="flex items-center p-4 bg-gray-800 rounded-xl hover:bg-gray-700 transition-colors text-left group">
-                    <div class="w-12 h-12 bg-orange-600 rounded-lg flex items-center justify-center mr-4">
-                        <i class="fas fa-car text-white text-xl"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-semibold text-white group-hover:text-orange-400">FiveM Server</h4>
-                        <p class="text-gray-400 text-sm">SRV Eintrag für FiveM</p>
-                    </div>
-                </button>
-
-                <!-- Email Server -->
-                <button onclick="showEasyDnsForm('email')" class="flex items-center p-4 bg-gray-800 rounded-xl hover:bg-gray-700 transition-colors text-left group">
-                    <div class="w-12 h-12 bg-red-600 rounded-lg flex items-center justify-center mr-4">
-                        <i class="fas fa-envelope text-white text-xl"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-semibold text-white group-hover:text-red-400">E-Mail Server</h4>
-                        <p class="text-gray-400 text-sm">MX Eintrag für E-Mails</p>
-                    </div>
-                </button>
-
-                <!-- TeamSpeak Server -->
-                <button onclick="showEasyDnsForm('teamspeak')" class="flex items-center p-4 bg-gray-800 rounded-xl hover:bg-gray-700 transition-colors text-left group">
-                    <div class="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center mr-4">
-                        <i class="fas fa-headset text-white text-xl"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-semibold text-white group-hover:text-purple-400">TeamSpeak Server</h4>
-                        <p class="text-gray-400 text-sm">SRV Eintrag für TeamSpeak</p>
-                    </div>
-                </button>
-
-                <!-- Subdomain -->
-                <button onclick="showEasyDnsForm('subdomain')" class="flex items-center p-4 bg-gray-800 rounded-xl hover:bg-gray-700 transition-colors text-left group">
-                    <div class="w-12 h-12 bg-cyan-600 rounded-lg flex items-center justify-center mr-4">
-                        <i class="fas fa-link text-white text-xl"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-semibold text-white group-hover:text-cyan-400">Subdomain weiterleiten</h4>
-                        <p class="text-gray-400 text-sm">CNAME für Subdomain</p>
-                    </div>
-                </button>
+    <div class="p-6 sm:p-7">
+        <div id="content-dns" role="tabpanel" aria-labelledby="tab-dns">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <p class="text-[15px]" style="color:var(--ds-muted)">Wohin Ihre Domain zeigt: Website, Mail und Dienste.</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="ds-btn ds-btn--light ds-btn--sm" data-open-easy>Schnell einrichten</button>
+                    <button type="button" class="ds-btn ds-btn--navy ds-btn--sm" data-open-dns>Eintrag hinzufügen</button>
+                </div>
+            </div>
+            <p id="dns-loading" class="text-[15px] py-4" style="color:var(--ds-muted)"><i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>DNS-Einträge werden geladen …</p>
+            <div id="dns-error" class="ds-alert ds-alert--error" hidden><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span id="dns-error-text"></span></div>
+            <p id="dns-empty" class="text-[15px] py-4" style="color:var(--ds-muted)" hidden>Noch keine Einträge. Mit „Schnell einrichten“ verknüpfen Sie die Domain in einem Schritt mit Ihrer Website oder Ihrem Mailserver.</p>
+            <div id="dns-table" hidden>
+                <div class="ds-dns-row ds-dns-row--head" aria-hidden="true"><span>Typ</span><span>Name</span><span>Inhalt</span><span>TTL</span><span>Prio</span><span></span></div>
+                <ul id="dns-records" aria-label="DNS-Einträge"></ul>
             </div>
         </div>
 
-        <!-- Minecraft Form -->
-        <div id="easyDnsForm-minecraft" class="hidden p-6">
-            <button onclick="showEasyDnsServices()" class="text-gray-400 hover:text-white mb-4 flex items-center">
-                <i class="fas fa-arrow-left mr-2"></i>Zurück
-            </button>
-            <div class="flex items-center mb-6">
-                <div class="w-12 h-12 bg-green-600 rounded-lg flex items-center justify-center mr-4">
-                    <i class="fas fa-cube text-white text-xl"></i>
+        <div id="content-nameservers" role="tabpanel" aria-labelledby="tab-nameservers" hidden>
+            <p class="text-[15px] mb-4" style="color:var(--ds-muted)">Zwei bis sechs Nameserver. Eine Änderung braucht bis zu 48 Stunden, bis sie überall gilt.</p>
+            <p id="ns-loading" class="text-[15px] py-4" style="color:var(--ds-muted)"><i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>Nameserver werden geladen …</p>
+            <div id="ns-content" hidden>
+                <div id="ns-list" class="flex flex-col gap-3 max-w-xl"></div>
+                <div class="flex flex-wrap gap-3 mt-5">
+                    <button type="button" class="ds-btn ds-btn--navy" data-ns-save>Nameserver speichern</button>
+                    <button type="button" class="ds-btn ds-btn--light" data-ns-add>Nameserver hinzufügen</button>
+                    <button type="button" class="ds-btn ds-btn--light" data-ns-reset>Meine Standard-Nameserver</button>
                 </div>
-                <div>
-                    <h4 class="font-semibold text-white text-lg">Minecraft Server</h4>
-                    <p class="text-gray-400 text-sm">Erstellt einen SRV Eintrag für Ihren Minecraft Server</p>
-                </div>
-            </div>
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Server IP-Adresse *</label>
-                    <input type="text" id="easy-minecraft-ip" placeholder="z. B. 192.168.1.100"
-                           class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-green-500 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Port</label>
-                    <input type="number" id="easy-minecraft-port" value="25565" min="1" max="65535"
-                           class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-green-500 focus:outline-none">
-                </div>
-                <button onclick="createEasyDns('minecraft')" class="w-full py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700">
-                    <i class="fas fa-plus mr-2"></i>Eintrag erstellen
-                </button>
             </div>
         </div>
 
-        <!-- Website Form -->
-        <div id="easyDnsForm-website" class="hidden p-6">
-            <button onclick="showEasyDnsServices()" class="text-gray-400 hover:text-white mb-4 flex items-center">
-                <i class="fas fa-arrow-left mr-2"></i>Zurück
-            </button>
-            <div class="flex items-center mb-6">
-                <div class="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center mr-4">
-                    <i class="fas fa-globe text-white text-xl"></i>
+        <div id="content-dnssec" role="tabpanel" aria-labelledby="tab-dnssec" hidden>
+            <p class="text-[15px] mb-4 max-w-2xl" style="color:var(--ds-muted)">DNSSEC signiert Ihre DNS-Antworten, damit niemand Besucher auf eine gefälschte Adresse umleiten kann.</p>
+            <p id="dnssec-loading" class="text-[15px] py-4" style="color:var(--ds-muted)"><i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>Status wird geladen …</p>
+            <div id="dnssec-content" hidden>
+                <div class="flex flex-wrap items-center gap-3">
+                    <span id="dnssec-chip" class="ds-status"></span>
+                    <button type="button" id="dnssec-toggle" class="ds-btn ds-btn--sm"></button>
                 </div>
-                <div>
-                    <h4 class="font-semibold text-white text-lg">Website verknüpfen</h4>
-                    <p class="text-gray-400 text-sm">Erstellt einen A Eintrag für Ihre Website</p>
-                </div>
-            </div>
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Server IP-Adresse *</label>
-                    <input type="text" id="easy-website-ip" placeholder="z. B. 192.168.1.100"
-                           class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-blue-500 focus:outline-none">
-                </div>
-                <button onclick="createEasyDns('website')" class="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">
-                    <i class="fas fa-plus mr-2"></i>Eintrag erstellen
-                </button>
+                <dl id="dnssec-details" class="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-[15px]" hidden></dl>
             </div>
         </div>
 
-        <!-- FiveM Form -->
-        <div id="easyDnsForm-fivem" class="hidden p-6">
-            <button onclick="showEasyDnsServices()" class="text-gray-400 hover:text-white mb-4 flex items-center">
-                <i class="fas fa-arrow-left mr-2"></i>Zurück
-            </button>
-            <div class="flex items-center mb-6">
-                <div class="w-12 h-12 bg-orange-600 rounded-lg flex items-center justify-center mr-4">
-                    <i class="fas fa-car text-white text-xl"></i>
+        <div id="content-authcode" role="tabpanel" aria-labelledby="tab-authcode" hidden>
+            <p class="text-[15px] max-w-2xl" style="color:var(--ds-muted)">Mit dem Auth-Code ziehen Sie die Domain zu einem anderen Anbieter um. Geben Sie ihn nur dem neuen Anbieter.</p>
+            <button type="button" id="authcode-btn" class="ds-btn ds-btn--light mt-5">Auth-Code anzeigen</button>
+            <div id="authcode-display" class="mt-5 max-w-xl" hidden>
+                <label for="authcode-value" class="ds-label">Auth-Code</label>
+                <div class="flex gap-3">
+                    <input type="text" id="authcode-value" readonly class="font-mono">
+                    <button type="button" class="ds-btn ds-btn--light shrink-0" data-copy-authcode>Kopieren</button>
                 </div>
-                <div>
-                    <h4 class="font-semibold text-white text-lg">FiveM Server</h4>
-                    <p class="text-gray-400 text-sm">Erstellt einen SRV Eintrag für Ihren FiveM Server</p>
-                </div>
-            </div>
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Server IP-Adresse *</label>
-                    <input type="text" id="easy-fivem-ip" placeholder="z. B. 192.168.1.100"
-                           class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-orange-500 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Port</label>
-                    <input type="number" id="easy-fivem-port" value="30120" min="1" max="65535"
-                           class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-orange-500 focus:outline-none">
-                </div>
-                <button onclick="createEasyDns('fivem')" class="w-full py-3 bg-orange-600 text-white rounded-lg font-semibold hover:bg-orange-700">
-                    <i class="fas fa-plus mr-2"></i>Eintrag erstellen
-                </button>
-            </div>
-        </div>
-
-        <!-- Email Form -->
-        <div id="easyDnsForm-email" class="hidden p-6">
-            <button onclick="showEasyDnsServices()" class="text-gray-400 hover:text-white mb-4 flex items-center">
-                <i class="fas fa-arrow-left mr-2"></i>Zurück
-            </button>
-            <div class="flex items-center mb-6">
-                <div class="w-12 h-12 bg-red-600 rounded-lg flex items-center justify-center mr-4">
-                    <i class="fas fa-envelope text-white text-xl"></i>
-                </div>
-                <div>
-                    <h4 class="font-semibold text-white text-lg">E-Mail Server</h4>
-                    <p class="text-gray-400 text-sm">Erstellt einen MX Eintrag für E-Mails</p>
-                </div>
-            </div>
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Mail Server *</label>
-                    <input type="text" id="easy-email-server" placeholder="z. B. mail.example.com"
-                           class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-red-500 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Priorität</label>
-                    <input type="number" id="easy-email-priority" value="10" min="0" max="65535"
-                           class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-red-500 focus:outline-none">
-                </div>
-                <button onclick="createEasyDns('email')" class="w-full py-3 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700">
-                    <i class="fas fa-plus mr-2"></i>Eintrag erstellen
-                </button>
-            </div>
-        </div>
-
-        <!-- TeamSpeak Form -->
-        <div id="easyDnsForm-teamspeak" class="hidden p-6">
-            <button onclick="showEasyDnsServices()" class="text-gray-400 hover:text-white mb-4 flex items-center">
-                <i class="fas fa-arrow-left mr-2"></i>Zurück
-            </button>
-            <div class="flex items-center mb-6">
-                <div class="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center mr-4">
-                    <i class="fas fa-headset text-white text-xl"></i>
-                </div>
-                <div>
-                    <h4 class="font-semibold text-white text-lg">TeamSpeak Server</h4>
-                    <p class="text-gray-400 text-sm">Erstellt einen SRV Eintrag für TeamSpeak 3</p>
-                </div>
-            </div>
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Server IP-Adresse *</label>
-                    <input type="text" id="easy-teamspeak-ip" placeholder="z. B. 192.168.1.100"
-                           class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Port</label>
-                    <input type="number" id="easy-teamspeak-port" value="9987" min="1" max="65535"
-                           class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-purple-500 focus:outline-none">
-                </div>
-                <button onclick="createEasyDns('teamspeak')" class="w-full py-3 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700">
-                    <i class="fas fa-plus mr-2"></i>Eintrag erstellen
-                </button>
-            </div>
-        </div>
-
-        <!-- Subdomain Form -->
-        <div id="easyDnsForm-subdomain" class="hidden p-6">
-            <button onclick="showEasyDnsServices()" class="text-gray-400 hover:text-white mb-4 flex items-center">
-                <i class="fas fa-arrow-left mr-2"></i>Zurück
-            </button>
-            <div class="flex items-center mb-6">
-                <div class="w-12 h-12 bg-cyan-600 rounded-lg flex items-center justify-center mr-4">
-                    <i class="fas fa-link text-white text-xl"></i>
-                </div>
-                <div>
-                    <h4 class="font-semibold text-white text-lg">Subdomain weiterleiten</h4>
-                    <p class="text-gray-400 text-sm">Erstellt einen CNAME Eintrag für eine Subdomain</p>
-                </div>
-            </div>
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Subdomain *</label>
-                    <div class="flex items-center">
-                        <input type="text" id="easy-subdomain-name" placeholder="z. B. www"
-                               class="flex-1 bg-gray-800 border-2 border-gray-700 rounded-l-lg px-4 py-3 text-white focus:border-cyan-500 focus:outline-none">
-                        <span class="bg-gray-700 border-2 border-l-0 border-gray-700 rounded-r-lg px-4 py-3 text-gray-400">
-                            .<?= htmlspecialchars($fullDomain) ?>
-                        </span>
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-2">Ziel (CNAME) *</label>
-                    <input type="text" id="easy-subdomain-target" placeholder="z. B. example.com"
-                           class="w-full bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:border-cyan-500 focus:outline-none">
-                </div>
-                <button onclick="createEasyDns('subdomain')" class="w-full py-3 bg-cyan-600 text-white rounded-lg font-semibold hover:bg-cyan-700">
-                    <i class="fas fa-plus mr-2"></i>Eintrag erstellen
-                </button>
             </div>
         </div>
     </div>
-</div>
+</section>
 
-<!-- DNS Record Modal -->
-<div id="dnsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full">
-        <div class="p-6 border-b border-gray-200 flex items-center justify-between">
-            <h3 id="dnsModalTitle" class="text-xl font-bold text-gray-900">DNS Eintrag hinzufügen</h3>
-            <button onclick="closeDnsModal()" class="text-gray-400 hover:text-gray-600">
-                <i class="fas fa-times text-2xl"></i>
-            </button>
-        </div>
-
-        <form id="dnsForm" class="p-6">
-            <input type="hidden" id="dns-record-id">
-
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Typ *</label>
-                    <select id="dns-type" required onchange="updateDnsFields()"
-                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:border-blue-500">
-                        <option value="A">A (IPv4 Adresse)</option>
-                        <option value="AAAA">AAAA (IPv6 Adresse)</option>
-                        <option value="CNAME">CNAME (Alias)</option>
-                        <option value="MX">MX (Mail Server)</option>
-                        <option value="TXT">TXT (Text)</option>
-                        <option value="NS">NS (Nameserver)</option>
-                        <option value="SRV">SRV (Service)</option>
-                        <option value="CAA">CAA (Certificate Authority)</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Name</label>
-                    <div class="flex items-center">
-                        <input type="text" id="dns-name" placeholder="@"
-                               class="flex-1 border-2 border-gray-300 rounded-l-lg px-4 py-3 focus:border-blue-500">
-                        <span class="bg-gray-100 border-2 border-l-0 border-gray-300 rounded-r-lg px-4 py-3 text-gray-500">
-                            .<?= htmlspecialchars($fullDomain) ?>
-                        </span>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-1">Leer oder @ für die Hauptdomain</p>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Inhalt *</label>
-                    <input type="text" id="dns-content" required placeholder="z. B. 192.168.1.1"
-                           class="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:border-blue-500">
-                </div>
-
-                <div id="dns-priority-field" class="hidden">
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Priorität</label>
-                    <input type="number" id="dns-priority" value="10" min="0" max="65535"
-                           class="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:border-blue-500">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">TTL (Sekunden)</label>
-                    <select id="dns-ttl" class="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:border-blue-500">
-                        <option value="300">5 Minuten</option>
-                        <option value="600">10 Minuten</option>
-                        <option value="1800">30 Minuten</option>
-                        <option value="3600" selected>1 Stunde</option>
-                        <option value="14400">4 Stunden</option>
-                        <option value="86400">1 Tag</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="mt-6 flex gap-3">
-                <button type="button" onclick="closeDnsModal()"
-                        class="flex-1 px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-semibold hover:bg-gray-300">
-                    Abbrechen
-                </button>
-                <button type="submit"
-                        class="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">
-                    <i class="fas fa-save mr-2"></i>Speichern
-                </button>
-            </div>
-        </form>
+<dialog id="dnsModal" class="ds-dialog" aria-labelledby="dnsModalTitle">
+    <div class="ds-dialog__head">
+        <h2 id="dnsModalTitle" class="font-display font-bold text-xl">Eintrag hinzufügen</h2>
+        <form method="dialog"><button class="ds-dialog__close" aria-label="Schließen"><i class="fas fa-xmark" aria-hidden="true"></i></button></form>
     </div>
-</div>
+    <form id="dnsForm" class="flex flex-col gap-4">
+        <input type="hidden" id="dns-record-id">
+        <div>
+            <label for="dns-type" class="ds-label">Typ</label>
+            <select id="dns-type" required>
+                <option value="A">A – IPv4-Adresse</option>
+                <option value="AAAA">AAAA – IPv6-Adresse</option>
+                <option value="CNAME">CNAME – Alias</option>
+                <option value="MX">MX – Mailserver</option>
+                <option value="TXT">TXT – Text</option>
+                <option value="NS">NS – Nameserver</option>
+                <option value="SRV">SRV – Dienst</option>
+                <option value="CAA">CAA – Zertifizierungsstelle</option>
+            </select>
+        </div>
+        <div>
+            <label for="dns-name" class="ds-label">Name</label>
+            <p id="dns-name-hint" class="ds-hint">Leer oder @ für <?= htmlspecialchars($fullDomain) ?> selbst.</p>
+            <div class="ds-input-suffix">
+                <input type="text" id="dns-name" placeholder="@" aria-describedby="dns-name-hint">
+                <span>.<?= htmlspecialchars($fullDomain) ?></span>
+            </div>
+        </div>
+        <div>
+            <label for="dns-content" class="ds-label">Inhalt</label>
+            <input type="text" id="dns-content" required placeholder="z. B. 203.0.113.10">
+        </div>
+        <div id="dns-priority-field" hidden>
+            <label for="dns-priority" class="ds-label">Priorität</label>
+            <input type="number" id="dns-priority" value="10" min="0" max="65535">
+        </div>
+        <div>
+            <label for="dns-ttl" class="ds-label">Gültigkeit im Zwischenspeicher (TTL)</label>
+            <select id="dns-ttl">
+                <option value="300">5 Minuten</option>
+                <option value="600">10 Minuten</option>
+                <option value="1800">30 Minuten</option>
+                <option value="3600" selected>1 Stunde</option>
+                <option value="14400">4 Stunden</option>
+                <option value="86400">1 Tag</option>
+            </select>
+        </div>
+        <div id="dns-form-error" class="ds-alert ds-alert--error" role="alert" hidden><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span></span></div>
+        <div><button type="submit" class="ds-btn ds-btn--navy">Eintrag speichern</button></div>
+    </form>
+</dialog>
+
+<dialog id="easyDnsModal" class="ds-dialog" aria-labelledby="easyDnsTitle">
+    <div class="ds-dialog__head">
+        <div>
+            <h2 id="easyDnsTitle" class="font-display font-bold text-xl">Schnell einrichten</h2>
+            <p class="text-[15px] mt-1" style="color:var(--ds-muted)">Die nötigen Einträge entstehen in einem Schritt.</p>
+        </div>
+        <form method="dialog"><button class="ds-dialog__close" aria-label="Schließen"><i class="fas fa-xmark" aria-hidden="true"></i></button></form>
+    </div>
+    <div id="easyDnsServices" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <?php foreach ($easyServices as $key => [$title, $desc, $icon]): ?>
+        <button type="button" class="ds-choice-btn" data-easy="<?= $key ?>">
+            <span class="w-10 h-10 shrink-0 rounded-lg grid place-items-center" style="background:var(--ds-navy-tint);color:var(--ds-navy-800)" aria-hidden="true"><i class="fas <?= $icon ?>"></i></span>
+            <span class="min-w-0"><span class="block font-semibold text-[15px]"><?= $title ?></span><span class="block text-[13px]" style="color:var(--ds-muted)"><?= $desc ?></span></span>
+        </button>
+        <?php endforeach; ?>
+    </div>
+    <?php foreach ($easyServices as $key => [$title, $desc, $icon, $fields]): ?>
+    <form class="flex flex-col gap-4" data-easy-form="<?= $key ?>" hidden>
+        <button type="button" class="self-start text-[15px] underline" style="color:var(--ds-ink)" data-easy-back>Zurück zur Auswahl</button>
+        <h3 class="font-semibold text-base"><?= $title ?> <span class="font-normal" style="color:var(--ds-muted)">· <?= $desc ?></span></h3>
+        <?php foreach ($fields as [$name, $label, $type, $value, $placeholder]): ?>
+        <div>
+            <label for="easy-<?= $key ?>-<?= $name ?>" class="ds-label"><?= $label ?></label>
+            <?php if ($key === 'subdomain' && $name === 'name'): ?>
+            <div class="ds-input-suffix"><input type="text" id="easy-<?= $key ?>-<?= $name ?>" name="<?= $name ?>" placeholder="<?= $placeholder ?>" required><span>.<?= htmlspecialchars($fullDomain) ?></span></div>
+            <?php else: ?>
+            <input type="<?= $type ?>" id="easy-<?= $key ?>-<?= $name ?>" name="<?= $name ?>" value="<?= $value ?>" placeholder="<?= $placeholder ?>"<?= $type === 'number' ? ' min="0" max="65535"' : ' required' ?>>
+            <?php endif; ?>
+        </div>
+        <?php endforeach; ?>
+        <div class="ds-alert ds-alert--error" role="alert" data-easy-error hidden><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span></span></div>
+        <div><button type="submit" class="ds-btn ds-btn--navy">Einträge anlegen</button></div>
+    </form>
+    <?php endforeach; ?>
+</dialog>
 
 <script>
-const orderId = <?= $orderId ?>;
-const fullDomain = '<?= htmlspecialchars($fullDomain) ?>';
-const defaultNameservers = [
-    'nameserver01.eu',
-    'nameserver02.eu',
-    'nameserver03.eu',
-    'nameserver04.eu',
-    'nameserver05.eu',
-    'nameserver06.eu'
-];
+(function () {
+    var orderId = <?= (int) $orderId ?>;
+    var fullDomain = <?= json_encode($fullDomain) ?>;
+    var defaultNameservers = ['nameserver01.eu', 'nameserver02.eu', 'nameserver03.eu', 'nameserver04.eu', 'nameserver05.eu', 'nameserver06.eu'];
+    var $ = function (id) { return document.getElementById(id); };
+    var show = function (el, on) { el.hidden = !on; };
+    // Alles, was von der Registrar-API kommt, nur als Text einsetzen
+    var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
-// Tab handling
-function showTab(tab) {
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
-    document.querySelectorAll('.tab-btn').forEach(b => {
-        b.classList.remove('border-blue-500', 'text-blue-600');
-        b.classList.add('border-transparent', 'text-gray-500');
-    });
-
-    document.getElementById('content-' + tab).classList.remove('hidden');
-    document.getElementById('tab-' + tab).classList.remove('border-transparent', 'text-gray-500');
-    document.getElementById('tab-' + tab).classList.add('border-blue-500', 'text-blue-600');
-
-    // Load data for the tab
-    if (tab === 'dns') loadDnsRecords();
-    if (tab === 'nameservers') loadNameservers();
-    if (tab === 'dnssec') loadDnssec();
-}
-
-// API call helper
-async function apiCall(action, data = {}) {
-    const response = await fetch('/api/domain-manage.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, order_id: orderId, ...data })
-    });
-    return await response.json();
-}
-
-// DNS Records
-async function loadDnsRecords() {
-    document.getElementById('dns-loading').classList.remove('hidden');
-    document.getElementById('dns-table').classList.add('hidden');
-    document.getElementById('dns-empty').classList.add('hidden');
-    document.getElementById('dns-error').classList.add('hidden');
-
-    try {
-        const result = await apiCall('get_dns');
-
-        document.getElementById('dns-loading').classList.add('hidden');
-
-        if (!result.success) {
-            document.getElementById('dns-error').classList.remove('hidden');
-            const errorText = result.error || 'Fehler beim Laden';
-            // Check if endpoint not found - API might not support this feature
-            if (errorText.toLowerCase().includes('endpoint not found') || errorText.toLowerCase().includes('not found')) {
-                document.getElementById('dns-error-text').textContent = 'DNS-Verwaltung ist für diese Domain nicht über die API verfügbar. Bitte verwalten Sie DNS-Einträge direkt über das Skrime Dashboard.';
-            } else {
-                document.getElementById('dns-error-text').textContent = errorText;
-            }
-            return;
-        }
-
-        const records = result.records || [];
-        if (records.length === 0) {
-            document.getElementById('dns-empty').classList.remove('hidden');
-            return;
-        }
-
-        const tbody = document.getElementById('dns-records');
-        tbody.innerHTML = records.map(r => `
-            <tr class="hover:bg-gray-50">
-                <td class="px-4 py-3"><span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-semibold">${r.type}</span></td>
-                <td class="px-4 py-3 font-mono text-sm">${r.name || '@'}</td>
-                <td class="px-4 py-3 font-mono text-sm max-w-xs truncate" title="${r.content}">${r.content}</td>
-                <td class="px-4 py-3 text-sm text-gray-500">${r.ttl}</td>
-                <td class="px-4 py-3 text-sm text-gray-500">${r.priority || '-'}</td>
-                <td class="px-4 py-3 text-center">
-                    <button onclick='editDnsRecord(${JSON.stringify(r)})' class="p-2 text-blue-600 hover:bg-blue-50 rounded">
-                        <i class="fas fa-edit"></i>
-                    </button>
-                    <button onclick="deleteDnsRecord('${r.id}')" class="p-2 text-red-600 hover:bg-red-50 rounded">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </td>
-            </tr>
-        `).join('');
-
-        document.getElementById('dns-table').classList.remove('hidden');
-    } catch (error) {
-        document.getElementById('dns-loading').classList.add('hidden');
-        document.getElementById('dns-error').classList.remove('hidden');
-        document.getElementById('dns-error-text').textContent = error.message;
+    function apiCall(action, data) {
+        return fetch('/api/domain-manage.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(Object.assign({ action: action, order_id: orderId }, data || {}))
+        }).then(function (r) { return r.json(); });
     }
-}
+    function notify(message, ok) {
+        var box = $('dm-status');
+        box.className = 'ds-alert mb-5 ' + (ok ? 'ds-alert--success' : 'ds-alert--error');
+        box.querySelector('i').className = 'fas mt-0.5 ' + (ok ? 'fa-circle-check' : 'fa-circle-exclamation');
+        box.querySelector('span').textContent = message;
+        box.hidden = false;
+        box.scrollIntoView({ block: 'nearest' });
+    }
+    var failed = function (result) { return (result && result.error) || 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.'; };
 
-function openDnsModal(record = null) {
-    document.getElementById('dnsModalTitle').textContent = record ? 'DNS Eintrag bearbeiten' : 'DNS Eintrag hinzufügen';
-    document.getElementById('dns-record-id').value = record?.id || '';
-    document.getElementById('dns-type').value = record?.type || 'A';
-    document.getElementById('dns-name').value = record?.name || '';
-    document.getElementById('dns-content').value = record?.content || '';
-    document.getElementById('dns-ttl').value = record?.ttl || '3600';
-    document.getElementById('dns-priority').value = record?.priority || '10';
-    updateDnsFields();
-    document.getElementById('dnsModal').classList.remove('hidden');
-}
+    // Reiter: Auswahl steht im Anker (#nameservers), damit Neuladen und Zurück funktionieren
+    var loaders = { dns: loadDnsRecords, nameservers: loadNameservers, dnssec: loadDnssec };
+    function showTab(tab, push) {
+        if (!$('tab-' + tab)) tab = 'dns';
+        document.querySelectorAll('[role="tab"]').forEach(function (b) {
+            var on = b.dataset.tab === tab;
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+            show($('content-' + b.dataset.tab), on);
+        });
+        if (push) {
+            history.replaceState(null, '', tab === 'dns' ? location.pathname + location.search : '#' + tab);
+            $('dm-status').hidden = true;   // Meldung gehört zum Reiter, in dem sie entstand
+        }
+        if (loaders[tab]) loaders[tab]();
+    }
+    document.querySelectorAll('[role="tab"]').forEach(function (b) {
+        b.addEventListener('click', function () { showTab(b.dataset.tab, true); });
+    });
 
-function closeDnsModal() {
-    document.getElementById('dnsModal').classList.add('hidden');
-}
+    // DNS-Einträge
+    var records = [];
+    function loadDnsRecords() {
+        show($('dns-loading'), true); show($('dns-table'), false); show($('dns-empty'), false); show($('dns-error'), false);
+        apiCall('get_dns').then(function (result) {
+            show($('dns-loading'), false);
+            if (!result.success) {
+                var text = result.error || '';
+                $('dns-error-text').textContent = /not found/i.test(text)
+                    ? 'Für diese Domain lassen sich die DNS-Einträge hier nicht verwalten. Schreiben Sie mir ein Ticket, dann trage ich sie ein.'
+                    : failed(result);
+                show($('dns-error'), true);
+                return;
+            }
+            records = result.records || [];
+            if (!records.length) { show($('dns-empty'), true); return; }
+            $('dns-records').innerHTML = records.map(function (r, i) {
+                var label = esc(r.type + ' ' + (r.name || '@'));
+                return '<li class="ds-dns-row">'
+                    + '<span class="ds-dns-row__type"><span class="ds-status">' + esc(r.type) + '</span></span>'
+                    + '<span class="ds-dns-row__name font-mono">' + esc(r.name || '@') + '</span>'
+                    + '<span class="ds-dns-row__content font-mono">' + esc(r.content) + '</span>'
+                    + '<span class="ds-dns-row__ttl tabular-nums"><span class="sm:hidden">TTL </span>' + esc(r.ttl) + '</span>'
+                    + '<span class="ds-dns-row__prio tabular-nums">' + (r.priority ? '<span class="sm:hidden">Prio </span>' + esc(r.priority) : '<span class="hidden sm:inline">–</span>') + '</span>'
+                    + '<span class="ds-dns-row__actions">'
+                    + '<button type="button" class="ds-icon-btn" data-edit="' + i + '" aria-label="Eintrag ' + label + ' bearbeiten"><i class="fas fa-pen" aria-hidden="true"></i></button>'
+                    + '<button type="button" class="ds-icon-btn ds-icon-btn--danger" data-delete="' + i + '" aria-label="Eintrag ' + label + ' löschen"><i class="fas fa-trash" aria-hidden="true"></i></button>'
+                    + '</span></li>';
+            }).join('');
+            show($('dns-table'), true);
+        }).catch(function () {
+            show($('dns-loading'), false);
+            $('dns-error-text').textContent = failed();
+            show($('dns-error'), true);
+        });
+    }
+    $('dns-records').addEventListener('click', function (e) {
+        var edit = e.target.closest('[data-edit]'), del = e.target.closest('[data-delete]');
+        if (edit) openDnsModal(records[edit.dataset.edit]);
+        if (del) deleteDnsRecord(records[del.dataset.delete]);
+    });
 
-function editDnsRecord(record) {
-    openDnsModal(record);
-}
+    function updateDnsFields() { show($('dns-priority-field'), ['MX', 'SRV'].indexOf($('dns-type').value) !== -1); }
+    $('dns-type').addEventListener('change', updateDnsFields);
+    function openDnsModal(record) {
+        $('dnsModalTitle').textContent = record ? 'Eintrag bearbeiten' : 'Eintrag hinzufügen';
+        $('dns-record-id').value = (record && record.id) || '';
+        $('dns-type').value = (record && record.type) || 'A';
+        $('dns-name').value = (record && record.name) || '';
+        $('dns-content').value = (record && record.content) || '';
+        $('dns-ttl').value = (record && record.ttl) || '3600';
+        $('dns-priority').value = (record && record.priority) || '10';
+        show($('dns-form-error'), false);
+        updateDnsFields();
+        $('dnsModal').showModal();
+    }
+    document.querySelector('[data-open-dns]').addEventListener('click', function () { openDnsModal(null); });
+    $('dnsForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = $('dns-record-id').value;
+        var type = $('dns-type').value;
+        var data = { type: type, name: $('dns-name').value.trim(), content: $('dns-content').value.trim(), ttl: parseInt($('dns-ttl').value, 10) };
+        if (type === 'MX' || type === 'SRV') data.priority = parseInt($('dns-priority').value, 10) || 0;
+        if (id) data.record_id = id;
+        var button = this.querySelector('[type="submit"]');
+        button.disabled = true;
+        apiCall(id ? 'update_dns' : 'create_dns', data).then(function (result) {
+            button.disabled = false;
+            if (!result.success) throw result;
+            $('dnsModal').close();
+            notify('Der Eintrag ist gespeichert. Bis er überall gilt, kann es bis zur eingestellten TTL dauern.', true);
+            loadDnsRecords();
+        }).catch(function (result) {
+            button.disabled = false;
+            $('dns-form-error').querySelector('span').textContent = failed(result);
+            show($('dns-form-error'), true);
+        });
+    });
+    function deleteDnsRecord(record) {
+        customModal.confirm('Diesen Eintrag löschen? Dienste, die ihn brauchen, sind danach nicht mehr erreichbar.', 'Eintrag löschen', { confirmText: 'Löschen', cancelText: 'Abbrechen' })
+            .then(function (ok) {
+                if (!ok) return;
+                return apiCall('delete_dns', { record_id: record.id }).then(function (result) {
+                    if (!result.success) return notify(failed(result), false);
+                    notify('Der Eintrag ist gelöscht.', true);
+                    loadDnsRecords();
+                });
+            }).catch(function () { notify(failed(), false); });
+    }
 
-function updateDnsFields() {
-    const type = document.getElementById('dns-type').value;
-    const priorityField = document.getElementById('dns-priority-field');
-    priorityField.classList.toggle('hidden', !['MX', 'SRV'].includes(type));
-}
+    // Nameserver
+    var nameservers = [];
+    function loadNameservers() {
+        show($('ns-loading'), true); show($('ns-content'), false);
+        apiCall('get_nameservers').then(function (result) {
+            nameservers = (result.nameservers && result.nameservers.length) ? result.nameservers : defaultNameservers.slice();
+            renderNameservers();
+            show($('ns-loading'), false); show($('ns-content'), true);
+        }).catch(function () { show($('ns-loading'), false); notify(failed(), false); });
+    }
+    function renderNameservers() {
+        $('ns-list').innerHTML = nameservers.map(function (ns, i) {
+            return '<div class="flex items-end gap-2"><div class="flex-1"><label class="ds-label" for="ns-' + i + '">Nameserver ' + (i + 1) + '</label>'
+                + '<input type="text" id="ns-' + i + '" data-ns="' + i + '" value="' + esc(ns) + '" autocomplete="off" spellcheck="false"></div>'
+                + (nameservers.length > 2 ? '<button type="button" class="ds-icon-btn ds-icon-btn--danger mb-0.5" data-ns-remove="' + i + '" aria-label="Nameserver ' + (i + 1) + ' entfernen"><i class="fas fa-xmark" aria-hidden="true"></i></button>' : '')
+                + '</div>';
+        }).join('');
+        document.querySelector('[data-ns-add]').hidden = nameservers.length >= 6;
+    }
+    $('ns-list').addEventListener('input', function (e) { if (e.target.dataset.ns) nameservers[e.target.dataset.ns] = e.target.value; });
+    $('ns-list').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-ns-remove]');
+        if (b) { nameservers.splice(+b.dataset.nsRemove, 1); renderNameservers(); }
+    });
+    document.querySelector('[data-ns-add]').addEventListener('click', function () {
+        nameservers.push(''); renderNameservers(); $('ns-' + (nameservers.length - 1)).focus();
+    });
+    document.querySelector('[data-ns-reset]').addEventListener('click', function () { nameservers = defaultNameservers.slice(); renderNameservers(); });
+    document.querySelector('[data-ns-save]').addEventListener('click', function () {
+        var list = nameservers.map(function (n) { return n.trim(); }).filter(Boolean);
+        if (list.length < 2) return notify('Bitte geben Sie mindestens zwei Nameserver an.', false);
+        apiCall('update_nameservers', { nameservers: list }).then(function (result) {
+            notify(result.success ? 'Die Nameserver sind gespeichert. Bis die Änderung überall gilt, kann es bis zu 48 Stunden dauern.' : failed(result), !!result.success);
+        }).catch(function () { notify(failed(), false); });
+    });
 
-document.getElementById('dnsForm').addEventListener('submit', async function(e) {
-    e.preventDefault();
+    // DNSSEC
+    function loadDnssec() {
+        show($('dnssec-loading'), true); show($('dnssec-content'), false);
+        apiCall('get_dnssec').then(function (result) {
+            var on = !!result.enabled, d = result.dnssec;
+            $('dnssec-chip').className = 'ds-status ' + (on ? 'ds-status--ok' : 'ds-status--muted');
+            $('dnssec-chip').textContent = on ? 'Aktiv' : 'Aus';
+            var toggle = $('dnssec-toggle');
+            toggle.className = 'ds-btn ds-btn--sm ' + (on ? 'ds-btn--danger' : 'ds-btn--navy');
+            toggle.textContent = on ? 'DNSSEC ausschalten' : 'DNSSEC einschalten';
+            toggle.dataset.on = on ? '1' : '';
+            $('dnssec-details').innerHTML = on && d
+                ? '<dt style="color:var(--ds-muted)">Flags</dt><dd class="font-mono">' + esc(d.flags || '–') + '</dd>'
+                  + '<dt style="color:var(--ds-muted)">Algorithmus</dt><dd class="font-mono">' + esc(d.algorithm || '–') + '</dd>'
+                  + '<dt style="color:var(--ds-muted)">Öffentlicher Schlüssel</dt><dd class="font-mono text-[13px] break-all">' + esc(d.publicKey || '–') + '</dd>'
+                : '';
+            show($('dnssec-details'), !!(on && d));
+            show($('dnssec-loading'), false); show($('dnssec-content'), true);
+        }).catch(function () { show($('dnssec-loading'), false); notify(failed(), false); });
+    }
+    $('dnssec-toggle').addEventListener('click', function () {
+        var on = !!this.dataset.on;
+        customModal.confirm(on ? 'DNSSEC ausschalten? Die Signatur fällt weg, Ihre Domain bleibt erreichbar.' : 'DNSSEC für diese Domain einschalten?',
+            on ? 'DNSSEC ausschalten' : 'DNSSEC einschalten', { confirmText: on ? 'Ausschalten' : 'Einschalten', cancelText: 'Abbrechen' })
+            .then(function (ok) {
+                if (!ok) return;
+                return apiCall(on ? 'disable_dnssec' : 'enable_dnssec').then(function (result) {
+                    notify(result.success ? (on ? 'DNSSEC ist ausgeschaltet.' : 'DNSSEC ist eingeschaltet.') : failed(result), !!result.success);
+                    loadDnssec();
+                });
+            }).catch(function () { notify(failed(), false); });
+    });
 
-    const recordId = document.getElementById('dns-record-id').value;
-    const action = recordId ? 'update_dns' : 'create_dns';
+    // Auth-Code
+    $('authcode-btn').addEventListener('click', function () {
+        var btn = this;
+        btn.disabled = true;
+        apiCall('get_authcode').then(function (result) {
+            if (!result.success || !result.auth_code) throw result;
+            $('authcode-value').value = result.auth_code;
+            show($('authcode-display'), true);
+            btn.hidden = true;
+        }).catch(function (result) { btn.disabled = false; notify(failed(result), false); });
+    });
+    document.querySelector('[data-copy-authcode]').addEventListener('click', function () {
+        var b = this;
+        navigator.clipboard.writeText($('authcode-value').value).then(function () { b.textContent = 'Kopiert'; });
+    });
 
-    const data = {
-        type: document.getElementById('dns-type').value,
-        name: document.getElementById('dns-name').value,
-        content: document.getElementById('dns-content').value,
-        ttl: parseInt(document.getElementById('dns-ttl').value),
-        priority: parseInt(document.getElementById('dns-priority').value)
+    // Schnell einrichten
+    function easyView(key) {
+        show($('easyDnsServices'), !key);
+        document.querySelectorAll('[data-easy-form]').forEach(function (f) { show(f, f.dataset.easyForm === key); });
+        var first = key && document.querySelector('[data-easy-form="' + key + '"] input');
+        if (first) first.focus();
+    }
+    document.querySelector('[data-open-easy]').addEventListener('click', function () { easyView(null); $('easyDnsModal').showModal(); });
+    document.querySelectorAll('[data-easy]').forEach(function (b) { b.addEventListener('click', function () { easyView(b.dataset.easy); }); });
+    document.querySelectorAll('[data-easy-back]').forEach(function (b) { b.addEventListener('click', function () { easyView(null); }); });
+
+    var dot = function (host) { return host.slice(-1) === '.' ? host : host + '.'; };
+    // SRV zeigt auf einen Hostnamen, nie auf eine IP (RFC 2782): auf die Domain selbst, deren A-Eintrag gleich mit entsteht
+    var srv = function (service, v, port) {
+        return [{ type: 'SRV', name: service, content: '0 5 ' + (parseInt(v.port, 10) || port) + ' ' + dot(fullDomain), ttl: 3600, priority: 0 },
+                { type: 'A', name: '', content: v.ip, ttl: 3600 }];
     };
-
-    if (recordId) data.record_id = recordId;
-
-    try {
-        const result = await apiCall(action, data);
-        if (result.success) {
-            closeDnsModal();
-            loadDnsRecords();
-            customModal.success('DNS Eintrag erfolgreich gespeichert!');
-        } else {
-            customModal.error('Fehler: ' + (result.error || 'Unbekannter Fehler'));
-        }
-    } catch (error) {
-        customModal.error('Fehler: ' + error.message);
-    }
-});
-
-async function deleteDnsRecord(recordId) {
-    const confirmed = await customModal.confirm('Möchten Sie diesen DNS Eintrag wirklich löschen?', 'Eintrag löschen');
-    if (!confirmed) return;
-
-    try {
-        const result = await apiCall('delete_dns', { record_id: recordId });
-        if (result.success) {
-            loadDnsRecords();
-            customModal.success('DNS Eintrag gelöscht!');
-        } else {
-            customModal.error('Fehler: ' + (result.error || 'Unbekannter Fehler'));
-        }
-    } catch (error) {
-        customModal.error('Fehler: ' + error.message);
-    }
-}
-
-// Nameservers
-let currentNameservers = [];
-
-async function loadNameservers() {
-    document.getElementById('ns-loading').classList.remove('hidden');
-    document.getElementById('ns-content').classList.add('hidden');
-
-    try {
-        const result = await apiCall('get_nameservers');
-        document.getElementById('ns-loading').classList.add('hidden');
-        document.getElementById('ns-content').classList.remove('hidden');
-
-        currentNameservers = result.nameservers || defaultNameservers;
-        renderNameserverInputs();
-    } catch (error) {
-        document.getElementById('ns-loading').classList.add('hidden');
-        customModal.error('Fehler: ' + error.message);
-    }
-}
-
-function renderNameserverInputs() {
-    const container = document.getElementById('ns-list');
-    container.innerHTML = currentNameservers.map((ns, i) => `
-        <div class="flex items-center gap-3">
-            <span class="w-8 text-gray-500 text-sm">NS${i + 1}</span>
-            <input type="text" value="${ns}" onchange="currentNameservers[${i}] = this.value"
-                   class="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-blue-500">
-            ${currentNameservers.length > 2 ? `
-                <button onclick="removeNameserver(${i})" class="p-2 text-red-600 hover:bg-red-50 rounded">
-                    <i class="fas fa-times"></i>
-                </button>
-            ` : '<div class="w-10"></div>'}
-        </div>
-    `).join('');
-}
-
-function addNameserverInput() {
-    if (currentNameservers.length >= 6) {
-        customModal.error('Maximal 6 Nameserver erlaubt');
-        return;
-    }
-    currentNameservers.push('');
-    renderNameserverInputs();
-}
-
-function removeNameserver(index) {
-    if (currentNameservers.length <= 2) {
-        customModal.error('Mindestens 2 Nameserver erforderlich');
-        return;
-    }
-    currentNameservers.splice(index, 1);
-    renderNameserverInputs();
-}
-
-function resetToDefaultNs() {
-    currentNameservers = [...defaultNameservers];
-    renderNameserverInputs();
-}
-
-async function saveNameservers() {
-    const nameservers = currentNameservers.filter(ns => ns.trim() !== '');
-
-    if (nameservers.length < 2) {
-        customModal.error('Mindestens 2 Nameserver erforderlich');
-        return;
-    }
-
-    try {
-        const result = await apiCall('update_nameservers', { nameservers });
-        if (result.success) {
-            customModal.success('Nameserver erfolgreich aktualisiert!');
-        } else {
-            customModal.error('Fehler: ' + (result.error || 'Unbekannter Fehler'));
-        }
-    } catch (error) {
-        customModal.error('Fehler: ' + error.message);
-    }
-}
-
-// DNSSEC
-async function loadDnssec() {
-    document.getElementById('dnssec-loading').classList.remove('hidden');
-    document.getElementById('dnssec-content').classList.add('hidden');
-
-    try {
-        const result = await apiCall('get_dnssec');
-        document.getElementById('dnssec-loading').classList.add('hidden');
-        document.getElementById('dnssec-content').classList.remove('hidden');
-
-        const isEnabled = result.enabled || false;
-        const dnssec = result.dnssec || null;
-
-        document.getElementById('dnssec-status').innerHTML = `
-            <div class="flex items-center gap-3">
-                <span class="px-3 py-1 rounded-full text-sm font-semibold ${isEnabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}">
-                    ${isEnabled ? 'Aktiviert' : 'Deaktiviert'}
-                </span>
-                <button onclick="${isEnabled ? 'disableDnssec()' : 'enableDnssec()'}"
-                        class="px-4 py-2 ${isEnabled ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-green-100 text-green-700 hover:bg-green-200'} rounded-lg font-semibold">
-                    ${isEnabled ? 'Deaktivieren' : 'Aktivieren'}
-                </button>
-            </div>
-        `;
-
-        // Show DNSSEC details if enabled
-        const detailsDiv = document.getElementById('dnssec-details');
-        if (isEnabled && dnssec) {
-            detailsDiv.classList.remove('hidden');
-            detailsDiv.innerHTML = `
-                <div class="bg-gray-50 rounded-lg p-4 mt-4">
-                    <h4 class="font-semibold text-gray-900 mb-3">DNSSEC Konfiguration</h4>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                        <div>
-                            <span class="text-gray-500">Flags:</span>
-                            <span class="font-mono ml-2">${dnssec.flags || '-'}</span>
-                        </div>
-                        <div>
-                            <span class="text-gray-500">Algorithmus:</span>
-                            <span class="font-mono ml-2">${dnssec.algorithm || '-'}</span>
-                        </div>
-                        <div class="md:col-span-3">
-                            <span class="text-gray-500">Public Key:</span>
-                            <div class="font-mono text-xs bg-white p-2 rounded border mt-1 break-all">${dnssec.publicKey || '-'}</div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        } else {
-            detailsDiv.classList.add('hidden');
-        }
-    } catch (error) {
-        document.getElementById('dnssec-loading').classList.add('hidden');
-        customModal.error('Fehler: ' + error.message);
-    }
-}
-
-async function enableDnssec() {
-    const confirmed = await customModal.confirm('Möchten Sie DNSSEC für diese Domain aktivieren?', 'DNSSEC aktivieren');
-    if (!confirmed) return;
-
-    try {
-        const result = await apiCall('enable_dnssec');
-        if (result.success) {
-            loadDnssec();
-            customModal.success('DNSSEC wurde aktiviert!');
-        } else {
-            customModal.error('Fehler: ' + (result.error || 'Unbekannter Fehler'));
-        }
-    } catch (error) {
-        customModal.error('Fehler: ' + error.message);
-    }
-}
-
-async function disableDnssec() {
-    const confirmed = await customModal.confirm(
-        'Möchten Sie DNSSEC wirklich deaktivieren? Dies kann die Sicherheit Ihrer Domain beeinträchtigen.',
-        'DNSSEC deaktivieren',
-        { confirmText: 'Deaktivieren', cancelText: 'Abbrechen' }
-    );
-    if (!confirmed) return;
-
-    try {
-        const result = await apiCall('disable_dnssec');
-        if (result.success) {
-            loadDnssec();
-            customModal.success('DNSSEC wurde deaktiviert!');
-        } else {
-            customModal.error('Fehler: ' + (result.error || 'Unbekannter Fehler'));
-        }
-    } catch (error) {
-        customModal.error('Fehler: ' + error.message);
-    }
-}
-
-// Auth Code
-async function loadAuthCode() {
-    const btn = document.getElementById('authcode-btn');
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Lade...';
-
-    try {
-        const result = await apiCall('get_authcode');
-
-        if (result.success && result.auth_code) {
-            document.getElementById('authcode-value').value = result.auth_code;
-            document.getElementById('authcode-display').classList.remove('hidden');
-            btn.classList.add('hidden');
-        } else {
-            customModal.error('Fehler: ' + (result.error || 'Auth-Code konnte nicht abgerufen werden'));
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-key mr-2"></i>Code abrufen';
-        }
-    } catch (error) {
-        customModal.error('Fehler: ' + error.message);
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-key mr-2"></i>Code abrufen';
-    }
-}
-
-function copyAuthCode() {
-    const input = document.getElementById('authcode-value');
-    input.select();
-    document.execCommand('copy');
-    customModal.success('Auth-Code wurde kopiert!');
-}
-
-// Easy DNS Modal Functions
-function openEasyDnsModal() {
-    showEasyDnsServices();
-    document.getElementById('easyDnsModal').classList.remove('hidden');
-}
-
-function closeEasyDnsModal() {
-    document.getElementById('easyDnsModal').classList.add('hidden');
-    // Reset all forms
-    document.querySelectorAll('[id^="easyDnsForm-"]').forEach(form => form.classList.add('hidden'));
-    document.getElementById('easyDnsServices').classList.remove('hidden');
-}
-
-function showEasyDnsServices() {
-    document.querySelectorAll('[id^="easyDnsForm-"]').forEach(form => form.classList.add('hidden'));
-    document.getElementById('easyDnsServices').classList.remove('hidden');
-}
-
-function showEasyDnsForm(service) {
-    document.getElementById('easyDnsServices').classList.add('hidden');
-    document.querySelectorAll('[id^="easyDnsForm-"]').forEach(form => form.classList.add('hidden'));
-    document.getElementById('easyDnsForm-' + service).classList.remove('hidden');
-}
-
-async function createEasyDns(service) {
-    let records = [];
-    let validationError = null;
-
-    switch(service) {
-        case 'minecraft':
-            const mcIp = document.getElementById('easy-minecraft-ip').value.trim();
-            const mcPort = parseInt(document.getElementById('easy-minecraft-port').value) || 25565;
-            if (!mcIp) {
-                validationError = 'Bitte geben Sie die Server IP-Adresse ein.';
-                break;
-            }
-            // Create SRV record for Minecraft
-            // SRV format: priority weight port target
-            records.push({
-                type: 'SRV',
-                name: '_minecraft._tcp',
-                content: `0 5 ${mcPort} ${mcIp}.`,
-                ttl: 3600,
-                priority: 0
+    var builders = {
+        website: function (v) { return [{ type: 'A', name: '', content: v.ip, ttl: 3600 }, { type: 'A', name: 'www', content: v.ip, ttl: 3600 }]; },
+        email: function (v) { return [{ type: 'MX', name: '', content: dot(v.server), ttl: 3600, priority: parseInt(v.priority, 10) || 10 }]; },
+        subdomain: function (v) { return [{ type: 'CNAME', name: v.name, content: dot(v.target), ttl: 3600 }]; },
+        minecraft: function (v) { return srv('_minecraft._tcp', v, 25565); },
+        fivem: function (v) { return srv('_cfx._udp', v, 30120); },
+        teamspeak: function (v) { return srv('_ts3._udp', v, 9987); }
+    };
+    document.querySelectorAll('[data-easy-form]').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var values = {};
+            new FormData(form).forEach(function (val, key) { values[key] = String(val).trim(); });
+            var list = builders[form.dataset.easyForm](values), errors = [], done = 0;
+            var button = form.querySelector('[type="submit"]'), box = form.querySelector('[data-easy-error]');
+            button.disabled = true; box.hidden = true;
+            list.reduce(function (p, record) {
+                return p.then(function () {
+                    return apiCall('create_dns', record).then(function (r) { r.success ? done++ : errors.push(failed(r)); }, function () { errors.push(failed()); });
+                });
+            }, Promise.resolve()).then(function () {
+                button.disabled = false;
+                if (!errors.length) {
+                    $('easyDnsModal').close();
+                    notify(done === 1 ? 'Der Eintrag ist angelegt.' : done + ' Einträge sind angelegt.', true);
+                    return loadDnsRecords();
+                }
+                box.querySelector('span').textContent = (done ? done + ' von ' + list.length + ' Einträgen angelegt. ' : '') + errors.join(' ');
+                box.hidden = false;
+                if (done) loadDnsRecords();
             });
-            // Also create an A record for the root domain pointing to the server
-            records.push({
-                type: 'A',
-                name: '',
-                content: mcIp,
-                ttl: 3600
-            });
-            break;
+        });
+    });
 
-        case 'website':
-            const webIp = document.getElementById('easy-website-ip').value.trim();
-            if (!webIp) {
-                validationError = 'Bitte geben Sie die Server IP-Adresse ein.';
-                break;
-            }
-            // Create A records for @ and www
-            records.push({
-                type: 'A',
-                name: '',
-                content: webIp,
-                ttl: 3600
-            });
-            records.push({
-                type: 'A',
-                name: 'www',
-                content: webIp,
-                ttl: 3600
-            });
-            break;
-
-        case 'fivem':
-            const fivemIp = document.getElementById('easy-fivem-ip').value.trim();
-            const fivemPort = parseInt(document.getElementById('easy-fivem-port').value) || 30120;
-            if (!fivemIp) {
-                validationError = 'Bitte geben Sie die Server IP-Adresse ein.';
-                break;
-            }
-            // Create SRV record for FiveM
-            records.push({
-                type: 'SRV',
-                name: '_cfx._udp',
-                content: `0 5 ${fivemPort} ${fivemIp}.`,
-                ttl: 3600,
-                priority: 0
-            });
-            // Also create an A record
-            records.push({
-                type: 'A',
-                name: '',
-                content: fivemIp,
-                ttl: 3600
-            });
-            break;
-
-        case 'email':
-            const mailServer = document.getElementById('easy-email-server').value.trim();
-            const mailPriority = parseInt(document.getElementById('easy-email-priority').value) || 10;
-            if (!mailServer) {
-                validationError = 'Bitte geben Sie den Mail Server ein.';
-                break;
-            }
-            // Create MX record
-            records.push({
-                type: 'MX',
-                name: '',
-                content: mailServer.endsWith('.') ? mailServer : mailServer + '.',
-                ttl: 3600,
-                priority: mailPriority
-            });
-            break;
-
-        case 'teamspeak':
-            const tsIp = document.getElementById('easy-teamspeak-ip').value.trim();
-            const tsPort = parseInt(document.getElementById('easy-teamspeak-port').value) || 9987;
-            if (!tsIp) {
-                validationError = 'Bitte geben Sie die Server IP-Adresse ein.';
-                break;
-            }
-            // Create SRV record for TeamSpeak 3
-            records.push({
-                type: 'SRV',
-                name: '_ts3._udp',
-                content: `0 5 ${tsPort} ${tsIp}.`,
-                ttl: 3600,
-                priority: 0
-            });
-            // Also create an A record
-            records.push({
-                type: 'A',
-                name: '',
-                content: tsIp,
-                ttl: 3600
-            });
-            break;
-
-        case 'subdomain':
-            const subName = document.getElementById('easy-subdomain-name').value.trim();
-            const subTarget = document.getElementById('easy-subdomain-target').value.trim();
-            if (!subName) {
-                validationError = 'Bitte geben Sie die Subdomain ein.';
-                break;
-            }
-            if (!subTarget) {
-                validationError = 'Bitte geben Sie das Ziel ein.';
-                break;
-            }
-            // Create CNAME record
-            records.push({
-                type: 'CNAME',
-                name: subName,
-                content: subTarget.endsWith('.') ? subTarget : subTarget + '.',
-                ttl: 3600
-            });
-            break;
-    }
-
-    if (validationError) {
-        customModal.error(validationError);
-        return;
-    }
-
-    // Create each record
-    let successCount = 0;
-    let errors = [];
-
-    for (const record of records) {
-        try {
-            const result = await apiCall('create_dns', record);
-            if (result.success) {
-                successCount++;
-            } else {
-                errors.push(result.error || 'Unbekannter Fehler');
-            }
-        } catch (error) {
-            errors.push(error.message);
-        }
-    }
-
-    if (successCount === records.length) {
-        closeEasyDnsModal();
-        loadDnsRecords();
-        customModal.success(`${successCount} DNS Eintrag${successCount > 1 ? 'e' : ''} erfolgreich erstellt!`);
-    } else if (successCount > 0) {
-        closeEasyDnsModal();
-        loadDnsRecords();
-        customModal.error(`${successCount} von ${records.length} Einträgen erstellt. Fehler: ${errors.join(', ')}`);
-    } else {
-        customModal.error('Fehler beim Erstellen der Einträge: ' + errors.join(', '));
-    }
-}
-
-// Close modal on outside click
-document.getElementById('dnsModal').addEventListener('click', function(e) {
-    if (e.target === this) closeDnsModal();
-});
-
-document.getElementById('easyDnsModal').addEventListener('click', function(e) {
-    if (e.target === this) closeEasyDnsModal();
-});
-
-// Load initial data
-document.addEventListener('DOMContentLoaded', function() {
-    <?php if ($isActive): ?>
-    loadDnsRecords();
-    <?php endif; ?>
-});
+    showTab(location.hash.slice(1) || 'dns', false);
+})();
 </script>
+<?php endif; ?>
 
 <?php
 $content = ob_get_clean();
 include __DIR__ . '/../../templates/dashboard-layout.php';
-?>
