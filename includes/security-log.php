@@ -4,17 +4,30 @@
  * Geschrieben wird über securityLog() in functions.php.
  */
 
+/** Einträge (mit IP-Adressen) bleiben so lange; cron/security-log-cleanup.php löscht ältere täglich */
+const SECURITY_LOG_RETENTION_DAYS = 90;
+
 /** Die neuesten Einträge des Kontos; ohne Tabelle oder bei einem Fehler eine leere Liste */
 function securityLogEntries($db, string $userId, int $limit = 50): array {
     try {
+        // Auch ohne laufenden Cronjob nichts zeigen, was älter als die Frist ist
         return $db->fetchAll(
-            "SELECT action, ip_address, details, created_at FROM security_logs WHERE user_id = ? ORDER BY created_at DESC LIMIT " . max(1, $limit),
+            "SELECT action, ip_address, details, created_at FROM security_logs
+             WHERE user_id = ? AND created_at >= NOW() - INTERVAL " . SECURITY_LOG_RETENTION_DAYS . " DAY
+             ORDER BY created_at DESC LIMIT " . max(1, $limit),
             [$userId]
         );
     } catch (\Throwable $e) {
         error_log('Sicherheitsprotokoll laden: ' . $e->getMessage());
         return [];
     }
+}
+
+/** Löscht alle Einträge, die älter als die Frist sind; gibt die Anzahl zurück */
+function securityLogPrune($db): int {
+    $stmt = $db->getPDO()->prepare("DELETE FROM security_logs WHERE created_at < NOW() - INTERVAL " . SECURITY_LOG_RETENTION_DAYS . " DAY");
+    $stmt->execute();
+    return $stmt->rowCount();
 }
 
 /** Beschriftung und Icon je Ereignis; $warn hebt Einträge hervor, die der Kunde prüfen sollte */
