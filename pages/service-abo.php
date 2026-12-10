@@ -165,4 +165,5 @@ document.querySelectorAll('[data-consent-form]').forEach(function (form) {
 
 <?php
 $content = ob_get_clean();
+$navCta = 'ghost';   // eigene verbindliche Aktion: Zahlungspflichtig buchen
 include 'templates/layout.php';

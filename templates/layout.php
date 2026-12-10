@@ -28,6 +28,11 @@
         }
         return '';
     };
+    // Anfrage-Knopf im Kopf (Ein-Licht-Regel): 'auto' = gold, solange kein anderer Gold-Knopf zu sehen ist;
+    // 'ghost' auf Seiten mit eigener verbindlicher Aktion (Buchen, Bezahlen); 'none' auf /order selbst
+    $navCta = $navCta ?? ($dsPath === 'order' ? 'none' : 'auto');
+    // Startzustand ohne Flackern: hat der Inhalt einen eigenen Gold-Knopf (meist im Hero), beginnt der Kopfknopf hell
+    $navCtaClass = $navCta === 'ghost' || str_contains($content ?? '', 'ds-btn--gold') ? 'ds-btn--ghost-dark' : 'ds-btn--gold';
 ?>
 <body class="min-h-screen">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10000] focus:bg-white focus:text-ink focus:px-4 focus:py-2 focus:rounded-md">Zum Inhalt springen</a>
@@ -51,7 +56,7 @@
                     <!-- Leistungen -->
                     <div class="relative" id="servicesDropdown">
                         <button type="button" onclick="toggleServicesDropdown()" aria-haspopup="true" aria-expanded="false" aria-controls="servicesMenu"
-                                class="ds-nav-link"<?php echo $dsCurrent(['services', 'discord-bots', 'webspace', 'order', 'service-abo']); ?>>
+                                class="ds-nav-link"<?php echo $dsCurrent(['services', 'discord-bots', 'webspace', 'service-abo']); ?>>
                             <?php echo t('nav.services'); ?>
                             <i class="fas fa-chevron-down text-[10px] transition-transform duration-200" id="servicesChevron" aria-hidden="true"></i>
                         </button>
@@ -126,12 +131,12 @@
                     <?php else: ?>
                         <a href="/login" class="ds-nav-link"><?php echo t('nav.login'); ?></a>
                     <?php endif; ?>
-                    <a href="/order" class="ds-btn ds-btn--gold ds-btn--sm ml-1">Projekt anfragen</a>
+                    <?php if ($navCta !== 'none'): ?><a href="/order" class="ds-btn <?php echo $navCtaClass; ?> ds-btn--sm ml-1" data-nav-cta="<?php echo $navCta; ?>">Projekt anfragen</a><?php endif; ?>
                 </div>
 
                 <!-- Handy: Anfrage direkt im Header, nicht erst im Menü -->
                 <div class="lg:hidden flex items-center gap-2">
-                <a href="/order" class="ds-btn ds-btn--gold ds-btn--sm whitespace-nowrap">Anfragen</a>
+                <?php if ($navCta !== 'none'): ?><a href="/order" class="ds-btn <?php echo $navCtaClass; ?> ds-btn--sm whitespace-nowrap" data-nav-cta="<?php echo $navCta; ?>">Anfragen</a><?php endif; ?>
                 <!-- Mobile menu button -->
                 <button type="button" onclick="toggleMobileMenu()" aria-controls="mobileMenu" aria-expanded="false" aria-label="Menü öffnen"
                         class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-md text-white" style="border:1px solid rgba(255,255,255,.15)">
@@ -172,7 +177,6 @@
                 <?php else: ?>
                     <a href="/login" class="ds-btn ds-btn--ghost-dark ds-btn--sm"><?php echo t('nav.login'); ?></a>
                 <?php endif; ?>
-                    <a href="/order" class="ds-btn ds-btn--gold">Projekt anfragen</a>
                 </div>
             </div>
         </div>
@@ -269,6 +273,22 @@
 
     <!-- JavaScript -->
     <script>
+        // Ein-Licht-Regel: der Anfrage-Knopf im Kopf ist hell, solange ein anderer Gold-Knopf im Bild ist
+        (function () {
+            var ctas = document.querySelectorAll('[data-nav-cta="auto"]');
+            var golds = [].filter.call(document.querySelectorAll('.ds-btn--gold'), function (b) { return !b.closest('nav'); });
+            if (!ctas.length || !golds.length || !('IntersectionObserver' in window)) return;
+            var visible = new Set();
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (e) { e.isIntersecting ? visible.add(e.target) : visible.delete(e.target); });
+                ctas.forEach(function (c) {
+                    c.classList.toggle('ds-btn--gold', visible.size === 0);
+                    c.classList.toggle('ds-btn--ghost-dark', visible.size > 0);
+                });
+            });
+            golds.forEach(function (b) { io.observe(b); });
+        })();
+
         // Central registry: all nav dropdowns with their menu-id and optional chevron-id
         const NAV_DROPDOWNS = [
             { menu: 'servicesMenu',  chevron: 'servicesChevron',  wrapper: 'servicesDropdown' },

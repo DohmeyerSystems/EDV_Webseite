@@ -31,7 +31,7 @@ $statusMeta = [
 $date = fn($d) => $d ? date('d.m.Y', strtotime($d)) : '–';
 $euro = fn($v) => number_format((float) $v, 2, ',', '.') . ' €';
 
-$pageTitle = 'Service-Abos – Dohmeyer Systems';
+$pageTitle = 'Service-Abos';
 ob_start();
 ?>
 
@@ -75,7 +75,16 @@ ob_start();
         $ending = !$ended && !empty($abo['cancel_at_period_end']);
         // Beendet, ohne dass je eine Zahlung einging: die Buchung wurde nicht abgeschlossen
         $neverPaid = $ended && empty($payments[$abo['id']]);
-        if ($neverPaid) [$stLabel, $stStyle, $stIcon] = ['Nicht abgeschlossen', 'background:#EEF1F6;color:#556274', 'fa-circle-minus'];
+        if ($neverPaid): ?>
+    <!-- Abgebrochene Buchung: kein Abo, nur ein Hinweis mit dem Weg zurück -->
+    <div class="ds-card px-5 md:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <p class="text-sm" style="color:var(--ds-muted)"><strong style="color:var(--ds-ink)">Buchung abgebrochen:</strong>
+            <?= htmlspecialchars($abo['service_name']) ?> am <?= $date($abo['created_at']) ?>. Es wurde nichts berechnet.</p>
+        <?php if (!empty($abo['service_id'])): ?>
+            <a href="/service-abo?service=<?= (int) $abo['service_id'] ?>" class="ds-btn ds-btn--light ds-btn--sm self-start sm:self-auto">Erneut buchen</a>
+        <?php endif; ?>
+    </div>
+    <?php continue; endif;
         // Laufend: aktuelle Periode (letzter Tag inklusive). Beendet: Laufzeit vom Start bis zum Ende,
         // denn Stripe kann nach der Kündigung schon die nächste Periode eingetragen haben
         $periodText = $ended
@@ -90,19 +99,15 @@ ob_start();
             </div>
             <span class="text-xs font-semibold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5" style="<?= $stStyle ?>"><i class="fas <?= $stIcon ?>" aria-hidden="true"></i><?= $ending ? 'Gekündigt' : $stLabel ?></span>
         </div>
-        <?php if ($neverPaid): ?>
-        <p class="px-5 md:px-6 py-5 text-sm" style="color:var(--ds-muted)">Die Buchung wurde nicht abgeschlossen, es wurde nichts berechnet.</p>
-        <?php else: ?>
         <div class="px-5 md:px-6 py-5 grid gap-4 sm:grid-cols-3 text-sm">
             <div><span class="block text-xs" style="color:var(--ds-muted)"><?= $ended ? 'Laufzeit' : 'Laufende Periode' ?></span><?= $periodText ?></div>
             <div><span class="block text-xs" style="color:var(--ds-muted)"><?= $ending ? 'Endet am' : ($abo['status'] === 'cancelled' ? 'Beendet am' : 'Nächste Abbuchung') ?></span>
                 <?= $abo['status'] === 'cancelled' ? $date($abo['cancelled_at']) : $date($abo['next_billing_date']) ?></div>
             <div><span class="block text-xs" style="color:var(--ds-muted)">Ihr Hinweis</span><?= trim((string) $abo['customer_note']) !== '' ? nl2br(htmlspecialchars($abo['customer_note'])) : '–' ?></div>
         </div>
-        <?php endif; ?>
         <?php if (!empty($payments[$abo['id']])): ?>
             <div class="px-5 md:px-6 pb-5">
-                <h3 class="text-xs font-bold uppercase tracking-[.08em] mb-2" style="color:var(--ds-muted)">Rechnungen</h3>
+                <h3 class="text-sm font-semibold mb-1">Rechnungen</h3>
                 <ul class="divide-y text-sm" style="border-color:var(--ds-border)">
                     <?php foreach ($payments[$abo['id']] as $p): ?>
                         <li class="flex flex-wrap items-center justify-between gap-x-4 py-1">

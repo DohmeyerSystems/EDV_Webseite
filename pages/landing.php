@@ -178,7 +178,7 @@ ob_start();
         <div class="grid gap-5 min-w-0" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));">
             <?php
             $audiences = [
-                ['biz', '/order', 'ds-btn--gold'],
+                ['biz', '/order', 'ds-btn--navy'],
                 ['priv', '/services#monatspakete', 'ds-btn--light'],
             ];
             foreach ($audiences as [$key, $href, $btn]): ?>

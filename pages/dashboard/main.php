@@ -28,6 +28,12 @@ $totalSpent = array_sum(array_map(
     array_filter($allOrders, fn($o) => in_array($o['status'], ['paid', 'processing', 'completed'], true))
 ));
 
+// Abo-Zahlungen zählen mit (sie kommen über Stripe, nicht über Aufträge)
+try {
+    $totalSpent += (float) ($db->fetch("SELECT COALESCE(SUM(p.amount), 0) AS s FROM service_subscription_payments p
+                                        JOIN service_subscriptions s ON s.id = p.subscription_id WHERE s.user_id = ? AND p.status = 'paid'", [$_SESSION['user_id']])['s'] ?? 0);
+} catch (Exception $e) {}
+
 // Pending invoices
 $pendingInvoices = [];
 try {
@@ -120,6 +126,12 @@ $badgeStyle = function (string $st): string {
 };
 ?>
 
+<!-- Begrüßung: eine Zeile; der nächste Schritt steht in den Hinweisen darunter -->
+<header class="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <h1 class="font-display font-extrabold text-2xl md:text-[28px] leading-tight"><?= $greeting ?>, <?= $firstName ?>.</h1>
+    <p class="text-sm" style="color:var(--ds-muted)"><?= $dateDe ?></p>
+</header>
+
 <!-- Hinweise -->
 <?php if (!empty($overdueDiscordBots)): ?>
 <div class="mb-4 rounded-xl p-4 flex flex-col sm:flex-row sm:items-start gap-3" role="alert" style="background:var(--ds-danger-bg);border:1px solid var(--ds-danger-border)">
@@ -144,7 +156,7 @@ $badgeStyle = function (string $st): string {
             <p class="text-xs mt-0.5" style="color:#3B4E6B"><?= implode(', ', array_map(fn($q) => htmlspecialchars($q['project_title'] ?: ($q['service_name'] ?? 'Projekt')) . ' (' . formatPrice($q['quoted_amount']) . ')', $openQuotes)) ?>. Mit der Annahme erhalten Sie die Rechnung per E-Mail.</p>
         </div>
     </div>
-    <a href="/dashboard/orders<?= count($openQuotes) === 1 ? '?angebot=' . (int) $openQuotes[0]['id'] : '?status=quote_sent' ?>" class="self-start sm:self-center ds-btn ds-btn--navy ds-btn--sm">Prüfen und annehmen</a>
+    <a href="/dashboard/orders<?= count($openQuotes) === 1 ? '?angebot=' . (int) $openQuotes[0]['id'] : '?status=quote_sent' ?>" class="self-start sm:self-center ds-btn ds-btn--gold ds-btn--sm">Prüfen und annehmen</a>
 </div>
 <?php endif; ?>
 
@@ -157,18 +169,9 @@ $badgeStyle = function (string $st): string {
             <p class="text-xs mt-0.5" style="color:var(--ds-gold-ink)">Bitte prüfen Sie Ihre Rechnungen und begleichen Sie offene Beträge.</p>
         </div>
     </div>
-    <a href="/dashboard/invoices" class="self-start sm:self-center ds-btn ds-btn--navy ds-btn--sm">Anzeigen</a>
+    <a href="/dashboard/invoices" class="self-start sm:self-center ds-btn <?= empty($openQuotes) ? 'ds-btn--gold' : 'ds-btn--navy' ?> ds-btn--sm">Rechnungen ansehen</a>
 </div>
 <?php endif; ?>
-
-<!-- Begrüßung -->
-<section class="ds-waves rounded-2xl text-white p-6 md:p-8 mb-6" style="background:var(--ds-navy-800)">
-    <div>
-        <p class="text-sm mb-2" style="color:var(--ds-muted-dark)"><?= $dateDe ?></p>
-        <h1 class="font-display font-extrabold text-3xl md:text-4xl leading-tight"><?= $greeting ?>, <span style="color:var(--ds-gold-light)"><?= $firstName ?></span>.</h1>
-        <p class="mt-2 text-[15px]" style="color:var(--ds-line-light)">Hier sehen Sie Ihre Leistungen, Aufträge und Rechnungen auf einen Blick.</p>
-    </div>
-</section>
 
 <!-- Kennzahlen -->
 <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-6">
@@ -176,13 +179,13 @@ $badgeStyle = function (string $st): string {
         ['Anfragen & Aufträge',   count($activeOrders),      'fa-bag-shopping', '/dashboard/orders'],
         ['Offene Rechnungen', count($pendingInvoices),   'fa-file-invoice', '/dashboard/invoices'],
         ['Aktive Leistungen', $activeServices,           'fa-server',       '#h-services'],
-        ['Ausgaben gesamt',   formatPrice($totalSpent),  'fa-euro-sign',    '/dashboard/invoices'],
+        ['Bezahlt (Projekte & Abos)', formatPrice($totalSpent), 'fa-euro-sign', '/dashboard/invoices'],
     ] as [$label, $val, $icon, $link]): ?>
     <a href="<?= $link ?>" class="ds-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
         <span class="w-11 h-11 rounded-lg grid place-items-center flex-shrink-0" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas <?= $icon ?>" aria-hidden="true"></i></span>
         <span class="min-w-0">
             <span class="block font-display font-extrabold text-2xl leading-none"><?= $val ?></span>
-            <span class="block text-sm mt-1 truncate" style="color:var(--ds-muted)"><?= $label ?></span>
+            <span class="block text-sm mt-1 leading-snug" style="color:var(--ds-muted)"><?= $label ?></span>
         </span>
     </a>
     <?php endforeach; ?>
@@ -200,7 +203,7 @@ $usedProducts = array_values(array_filter([
 ], fn($p) => ($usage[basename($p[3])] ?? 0) > 0));
 ?>
 <section class="mb-6" aria-labelledby="h-services">
-    <h2 id="h-services" class="text-xs font-bold uppercase tracking-[.1em] mb-3" style="color:var(--ds-muted)">Meine Leistungen</h2>
+    <h2 id="h-services" class="font-display font-bold text-lg mb-3">Meine Leistungen</h2>
     <?php if (!$usedProducts): ?>
     <p class="ds-card px-5 py-4 text-sm" style="color:var(--ds-muted)">Sie nutzen noch kein Hosting und keine Monatspakete. <a href="/services#monatspakete" class="font-semibold underline underline-offset-2" style="color:var(--ds-navy-600)">Monatspakete ansehen</a> oder <a href="/webspace" class="font-semibold underline underline-offset-2" style="color:var(--ds-navy-600)">Webspace</a>.</p>
     <?php else: ?>
@@ -279,7 +282,7 @@ $usedProducts = array_values(array_filter([
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
                     <span class="text-sm font-semibold"><?= formatPrice($inv['amount']) ?></span>
-                    <a href="<?= htmlspecialchars($payUrl) ?>" class="ds-btn ds-btn--gold ds-btn--sm">Bezahlen</a>
+                    <a href="<?= htmlspecialchars($payUrl) ?>" class="ds-btn ds-btn--navy ds-btn--sm">Bezahlen</a>
                 </div>
             </li>
             <?php endforeach; ?>

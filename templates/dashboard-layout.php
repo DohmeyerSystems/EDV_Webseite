@@ -3,7 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo formatPageTitle($pageTitle ?? 'Kundenbereich'); ?></title>
+    <?php
+    // Titel im Kundenbereich immer „Seite – Kundenbereich – Dohmeyer Systems“, egal wie die Seite ihn setzt
+    $dashTitle = preg_replace('/\s*[-–|]\s*' . preg_quote(SITE_NAME, '/') . '\s*$/u', '', trim((string) ($pageTitle ?? '')));
+    if (!str_contains($dashTitle, 'Kundenbereich')) $dashTitle = trim($dashTitle . ' – Kundenbereich', ' –');
+    ?>
+    <title><?php echo formatPageTitle($dashTitle); ?></title>
     <meta name="description" content="<?php echo $pageDescription ?? 'Ihr persönliches Dashboard.'; ?>">
     <meta name="robots" content="noindex">
     <?php require __DIR__ . '/partials/ds-head.php'; ?>
@@ -73,14 +78,15 @@
         ['/dashboard/licenses', 'fas fa-key', 'Lizenzen', false],
         ['/dashboard/abos', 'fas fa-rotate', 'Service-Abos', false],
     ], fn($item) => ($usage[basename($item[0])] ?? 0) > 0 || navActive($item[0], false)));
+    // Vier Gruppen: Übersicht mit Aufträgen und Rechnungen, genutzte Leistungen, Konto, Weitere (unten)
     $navItems = [
-        'Übersicht'      => [['/dashboard', 'fas fa-house', 'Dashboard', true]],
-        'Meine Leistungen' => $products,
-        'Abrechnung'     => [
+        'Übersicht'      => [
+            ['/dashboard', 'fas fa-house', 'Dashboard', true],
             ['/dashboard/orders', 'fas fa-bag-shopping', 'Anfragen & Aufträge', false],
+            ['/dashboard/projects', 'fas fa-folder-open', 'Meine Projekte', false],
             ['/dashboard/invoices', 'fas fa-file-invoice', 'Rechnungen', false],
         ],
-        'Projekte'       => [['/dashboard/projects', 'fas fa-folder-open', 'Meine Projekte', false]],
+        'Meine Leistungen' => $products,
         'Konto'          => [
             ['/dashboard/profile', 'fas fa-circle-user', 'Profil', false],
             ['/dashboard/security', 'fas fa-shield-halved', 'Sicherheit', true],
@@ -155,7 +161,7 @@
 
     <!-- Logout -->
     <div class="px-3 py-3 flex-shrink-0" style="border-top:1px solid rgba(255,255,255,.06)">
-        <a href="/logout" class="nav-item" style="color:var(--ds-danger-on-dark)">
+        <a href="/logout" class="nav-item">
             <i class="icon fas fa-arrow-right-from-bracket" aria-hidden="true"></i> Abmelden
         </a>
     </div>
@@ -194,7 +200,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <a href="/ticket" class="ds-btn ds-btn--light ds-btn--sm hidden md:inline-flex"><i class="fas fa-headset text-xs" aria-hidden="true"></i> Support</a>
-                <a href="/order" class="ds-btn ds-btn--gold ds-btn--sm"><i class="fas fa-plus text-xs" aria-hidden="true"></i> <span class="hidden sm:inline">Projekt anfragen</span><span class="sm:hidden">Neue Anfrage</span></a>
+                <a href="/order" class="ds-btn ds-btn--light ds-btn--sm"><i class="fas fa-plus text-xs" aria-hidden="true"></i> <span class="hidden sm:inline">Projekt anfragen</span><span class="sm:hidden">Anfragen</span></a>
             </div>
         </div>
     </div>

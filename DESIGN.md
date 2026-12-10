@@ -192,7 +192,7 @@ Ein Raum aus Marineblau-Stufen, ein warmes Champagner-Licht, neutrales Papiergra
 - **Marineblau Hell** (marineblau-hell): Fokusrahmen auf hellem Grund, Links in Formularen, Rand gewählter Auswahlkarten.
 
 ### Secondary
-- **Champagner** (champagner): Fläche des Gold-Buttons, die Fokusfarbe auf dunklem Grund, Textmarkierung und Akzente auf Marineblau (Häkchen, Name in der Begrüßung, Wellenlinie).
+- **Champagner** (champagner): Fläche des Gold-Buttons, die Fokusfarbe auf dunklem Grund, Textmarkierung und Akzente auf Marineblau (Häkchen, Wellenlinie).
 - **Champagner Hell** (champagner-hell): Hover des Gold-Buttons. Aktive und gehoverte Links in der Navigation.
 - **Champagner Dunkel** (champagner-dunkel): Champagner als Text oder Icon auf hellem Grund. Das helle Champagner erreicht dort nur etwa 2:1.
 
@@ -226,7 +226,13 @@ Neue Seiten verwenden direkt `navy-*` und `gold-*` oder die `--ds-*`-Variablen.
 ### Named Rules
 **Die Ein-Licht-Regel.** Champagner als Fläche gibt es nur für die eine verbindliche Hauptaktion einer Ansicht: Projekt
 anfragen, Paket buchen, Angebot zahlungspflichtig annehmen. Zweitrangige Aktionen sind Navy, hell oder Ghost. Zwei
-Gold-Buttons nebeneinander sind ein Fehler.
+Gold-Buttons nebeneinander sind ein Fehler. Daraus folgt:
+- Der Anfrage-Knopf in der Navigation ist hell (Ghost), solange ein anderer Gold-Knopf im Bild ist, sonst gold
+  (`data-nav-cta="auto"`). Seiten mit eigener verbindlicher Aktion (Service-Abo, Checkout) setzen `$navCta = 'ghost'`,
+  auf /order fehlt er (`none`). Im offenen Handy-Menü steht kein zweiter Gold-Knopf.
+- Listen mit vielen gleichen Aktionen (Bezahlen je Rechnung) sind Navy, nicht Gold.
+- Im Kundenbereich ist der Kopfknopf „Projekt anfragen“ hell. Gold trägt die offene verbindliche Aktion: zuerst ein
+  Angebot („Prüfen und annehmen“), sonst offene Rechnungen.
 
 **Die Fokus-Regel.** Der Fokusrahmen ist auf hellem Grund Marineblau Hell, auf dunklem Grund Champagner. Champagner auf
 Weiß ist zu schwach. Ein Gold-Button auf dunklem Grund bekommt einen weißen Rahmen, weil ein Champagner-Rahmen mit
@@ -357,6 +363,8 @@ Griffig und direkt.
     per Tab erreichbar noch vorgelesen.
   - Footer-Links stehen auf dem Handy ohne Abstand, dafür 44px hoch (`.ds-footer-links`).
 - **Kundenbereich:** Navigation und Übersicht zeigen nur Produktarten, die der Kunde nutzt (`customerProductUsage()`).
+  Die Seitenleiste hat vier Gruppen (Übersicht, Meine Leistungen, Konto, Weitere); Abmelden ist neutral, nicht rot.
+  Die Übersicht beginnt mit einer Zeile Begrüßung, darunter stehen die Hinweise als nächster Schritt.
 - **Externe Ziele:** Links auf eigene andere Websites (Reseller) tragen das Icon `fa-arrow-up-right-from-square` und für
   Screenreader „(eigene Website: Domain)“.
 - **Seitentitel:** „Seite – Bereich – Dohmeyer Systems“ mit Halbgeviertstrich. `formatPageTitle()` in den Layouts

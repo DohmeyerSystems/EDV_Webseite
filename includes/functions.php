@@ -634,6 +634,26 @@ function createOrder($serviceId, $projectTitle, $amount, $customerInfo) {
  * Kleinunternehmer (§ 19 UStG) dürfen keine Umsatzsteuer ausweisen; „zzgl. MwSt.“ wäre dann falsch.
  * $short: für Preiszeilen („ohne USt. (§ 19 UStG)“), sonst ein ganzer Satz.
  */
+/**
+ * Zusage zu einer offenen Projektanfrage, bezogen auf ihren Eingang: erst die Antwort (24 Stunden),
+ * danach das schriftliche Angebot (3 Werktage). Keine Zusage, die schon verstrichen ist.
+ */
+function quoteRequestPromise(string $createdAt, ?int $now = null): string
+{
+    $now     = $now ?? time();
+    $created = strtotime($createdAt) ?: $now;
+    $answer  = $created + 24 * 3600;
+    if ($now < $answer) {
+        $day = date('Y-m-d', $answer) === date('Y-m-d', $now) ? 'heute' : (date('Y-m-d', $answer) === date('Y-m-d', $now + 86400) ? 'morgen' : 'am ' . date('d.m.', $answer));
+        return "Ich antworte bis $day, " . date('H:i', $answer) . ' Uhr. Das Angebot folgt innerhalb von 3 Werktagen.';
+    }
+    $offer = $created;
+    for ($days = 0; $days < 3;) { $offer += 86400; if ((int) date('N', $offer) < 6) $days++; }
+    return $now < $offer
+        ? 'Ihre Anfrage liegt mir vor. Das Angebot bekommen Sie bis ' . date('d.m.Y', $offer) . '.'
+        : 'Ihre Anfrage liegt mir vor, das Angebot ist noch in Arbeit. Ich melde mich in Kürze bei Ihnen.';
+}
+
 function priceTaxNote(bool $short = true): string
 {
     $rate = defined('HABEN_TAX_RATE') ? (int) HABEN_TAX_RATE : 0;

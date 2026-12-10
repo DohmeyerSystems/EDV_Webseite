@@ -523,6 +523,19 @@ class EmailService {
         return $this->sendEmail(null, $adminEmail, $subject, $message, 'admin_notification');
     }
 
+    /** Hinweis an mich, wenn ein Kunde ein Angebot ablehnt, mit seinem Grund (optional) */
+    public function sendAdminQuoteRejectedNotification(array $order, string $reason = '') {
+        $adminEmail = defined('ADMIN_EMAIL') ? ADMIN_EMAIL : SMTP_FROM_EMAIL;
+        $subject = 'Angebot abgelehnt: ' . ($order['project_title'] ?? $order['order_id'] ?? '');
+        $message = '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">'
+            . '<h2 style="color: #0F1D33;">Angebot abgelehnt</h2>'
+            . '<p>Projekt: <strong>' . htmlspecialchars((string) ($order['project_title'] ?? '')) . '</strong> (' . htmlspecialchars((string) ($order['order_id'] ?? '')) . ')<br>'
+            . 'Betrag: ' . number_format((float) ($order['quoted_amount'] ?? 0), 2, ',', '.') . ' EUR</p>'
+            . '<p><strong>Grund des Kunden:</strong><br>' . ($reason !== '' ? nl2br(htmlspecialchars($reason)) : '<em>keiner angegeben</em>') . '</p>'
+            . '</div>';
+        return $this->sendEmail(null, $adminEmail, $subject, $message, 'admin_notification');
+    }
+
     /**
      * Send admin notification when a payment is received
      * In Haben ordnet der Bankabgleich die Zahlung zu (Haben ruft die Stripe-Umsätze selbst ab)

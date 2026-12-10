@@ -54,6 +54,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                             error_log("Haben quote decision failed for order $orderId: " . ($decision['error'] ?? ''));
                         }
                     }
+                    // Grund (optional) geht an mich, damit ich nachfragen oder nachbessern kann
+                    $reason = trim(mb_substr((string) ($_POST['reject_reason'] ?? ''), 0, 1000));
+                    try {
+                        require_once __DIR__ . '/../../includes/EmailService.php';
+                        (new EmailService($db->getPDO()))->sendAdminQuoteRejectedNotification($order, $reason);
+                    } catch (Throwable $e) {
+                        error_log("Quote rejected mail failed for order $orderId: " . $e->getMessage());
+                    }
                     $success = t('orders.quote_rejected');
                 }
             } catch (Exception $e) {
@@ -282,7 +290,7 @@ ob_start();
                     <?php elseif ($payUrl): ?>
                         <p class="text-sm mt-0.5" style="color:var(--ds-gold-ink)">Die Rechnung ist da – Sie können sie direkt online bezahlen.</p>
                     <?php elseif ($st === 'quote_requested'): ?>
-                        <p class="text-sm mt-0.5" style="color:var(--ds-muted)">Ich antworte innerhalb von 24 Stunden, das Angebot folgt innerhalb von 3 Werktagen.</p>
+                        <p class="text-sm mt-0.5" style="color:var(--ds-muted)"><?php echo htmlspecialchars(quoteRequestPromise($order['created_at'])); ?></p>
                     <?php endif; ?>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-3 md:justify-end">
@@ -296,7 +304,7 @@ ob_start();
                             <button type="button" class="ds-btn ds-btn--navy ds-btn--sm" onclick="document.getElementById('quote-<?php echo $id; ?>').showModal()">Angebot prüfen</button>
                         <?php endif; ?>
                         <?php if ($payUrl): ?>
-                            <a href="<?php echo htmlspecialchars($payUrl); ?>" class="ds-btn ds-btn--gold ds-btn--sm"><?php echo t('orders.pay'); ?></a>
+                            <a href="<?php echo htmlspecialchars($payUrl); ?>" class="ds-btn ds-btn--navy ds-btn--sm"><?php echo t('orders.pay'); ?></a>
                         <?php endif; ?>
                         <?php if ($receipt = usableReceiptLink($order['receipt_link'] ?? null)): ?>
                             <a href="<?php echo htmlspecialchars($receipt); ?>" class="ds-btn ds-btn--light ds-btn--sm" aria-label="Rechnung zu <?php echo htmlspecialchars($order['project_title']); ?> als PDF"><i class="fas fa-file-pdf text-xs" aria-hidden="true"></i> Rechnung</a>
@@ -425,9 +433,14 @@ ob_start();
                 <div class="ds-alert ds-alert--info"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
                     <span>Zu diesem Angebot fehlen hier die Positionen. Antworten Sie kurz auf die Angebots-Mail oder <a href="/ticket" class="font-semibold underline">schreiben Sie mir</a>, dann schicke ich sie Ihnen.</span></div>
             <?php endif; ?>
-            <p id="quote-<?php echo $id; ?>-note" class="text-[15px] mt-3" style="color:var(--ds-line-navy)">
-                Mit der Annahme beauftragen Sie mich verbindlich zu diesem Preis. Sie erhalten die Rechnung per E-Mail und können sie online bezahlen.
-            </p>
+            <h3 class="font-semibold mt-4 mb-1">Nach der Annahme</h3>
+            <ul id="quote-<?php echo $id; ?>-note" class="text-[15px] flex flex-col gap-1 list-disc pl-5" style="color:var(--ds-line-navy)">
+                <li>Sie beauftragen mich verbindlich zu diesem Preis.</li>
+                <li>Die Rechnung kommt per E-Mail, zahlbar innerhalb von 14 Tagen, auch online.</li>
+                <li>Den Starttermin stimme ich danach mit Ihnen ab.</li>
+            </ul>
+            <a href="mailto:<?php echo SITE_EMAIL; ?>?subject=<?php echo rawurlencode('Frage zum Angebot ' . ($order['haben_quote_number'] ?: $order['order_id'])); ?>"
+               class="inline-flex items-center gap-2 font-semibold text-[15px] min-h-[44px] mt-1" style="color:var(--ds-navy-600)"><i class="fas fa-envelope" aria-hidden="true"></i> Frage zum Angebot stellen</a>
             <?php if (!$address): ?>
                 <div class="ds-alert ds-alert--info mt-4"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
                     <span>Für die Rechnung brauche ich noch Ihre Anschrift. <a href="<?php echo htmlspecialchars($profileLink); ?>" class="font-semibold underline">Anschrift ergänzen</a>, danach kommen Sie hierher zurück.</span></div>
@@ -459,6 +472,11 @@ ob_start();
                 <input type="hidden" name="order_id" value="<?php echo $id; ?>">
                 <input type="hidden" name="action" value="reject_quote">
                 <p class="font-semibold">Angebot wirklich ablehnen? Das lässt sich nicht rückgängig machen.</p>
+                <div>
+                    <label for="reject-reason-<?php echo $id; ?>" class="block text-sm font-semibold mb-1" style="color:var(--ds-ink)">Was passt nicht? <span class="font-normal" style="color:var(--ds-muted)">(optional)</span></label>
+                    <textarea id="reject-reason-<?php echo $id; ?>" name="reject_reason" rows="3" maxlength="1000"
+                              placeholder="z. B. Preis, Umfang oder Zeitpunkt – dann kann ich nachbessern."></textarea>
+                </div>
                 <div class="flex flex-wrap gap-2">
                     <button type="submit" class="ds-btn ds-btn--sm" style="background:var(--ds-danger);border-color:var(--ds-danger);color:#fff">Ja, ablehnen</button>
                     <button type="button" class="ds-btn ds-btn--light ds-btn--sm" onclick="toggleReject(this, false)">Zurück</button>

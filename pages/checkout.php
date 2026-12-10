@@ -451,5 +451,6 @@ ob_start();
 
 <?php
 $content = ob_get_clean();
+$navCta = 'ghost';   // eigene verbindliche Aktion: Bezahlen
 include __DIR__ . '/../templates/layout.php';
 ?>
