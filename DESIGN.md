@@ -453,6 +453,12 @@ Griffig und direkt.
   vereinheitlicht, was Seiten in `$pageTitle` setzen.
 - **Anmeldung mit Ziel:** `/login?redirect=/pfad` führt nach der Anmeldung dorthin zurück (nur Pfade dieser Website,
   `loginRedirectPath()`) und sagt in einem Satz, wofür die Anmeldung nötig ist.
+  Der Kopfknopf „Projekt anfragen“ ist dort nicht gold, weil er vom Vorhaben wegführt. Seiten zum Buchen sind
+  auch abgemeldet sichtbar (Paket, Preis, Bedingungen); statt des Formulars steht „Konto anlegen und buchen“ (gold)
+  und „Ich habe schon ein Konto“, beide mit dem Ziel.
+- **Kosten vor der Zustimmung:** Abbuchung und Kündigung stehen in einem getönten Block über den Pflicht-Häkchen,
+  nicht unter dem Gold-Knopf. Vor einer verbindlichen Annahme steht, an wen die Rechnung geht („Rechnung an …“, mit
+  „ändern“, wenn die Anschrift aus dem Profil kommt).
 
 ### Meldungen
 - Voll umrandet und getönt, nie mit Seitenstreifen: Fehler rot, Erfolg grün, Info Marineblau-Tönung.

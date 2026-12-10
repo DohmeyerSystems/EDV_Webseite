@@ -444,7 +444,16 @@ ob_start();
             </ul>
             <a href="mailto:<?php echo SITE_EMAIL; ?>?subject=<?php echo rawurlencode('Frage zum Angebot ' . ($order['haben_quote_number'] ?: $order['order_id'])); ?>"
                class="inline-flex items-center gap-2 font-semibold text-[15px] min-h-[44px] mt-1" style="color:var(--ds-navy-600)"><i class="fas fa-envelope" aria-hidden="true"></i> Frage zum Angebot stellen</a>
-            <?php if (!$address): ?>
+            <?php if ($address):
+                // Die Anschrift aus der Anfrage geht vor; nur eine aus dem Profil lässt sich dort ändern
+                $recipient = trim(($order['company'] ? $order['company'] . ', ' : '') . $customer);
+                $fromProfile = trim((string) ($order['street'] ?? '')) === ''; ?>
+                <p class="text-[15px] mt-4 rounded-lg px-4 py-3" style="border:1px solid var(--ds-border)">
+                    <span class="block text-sm" style="color:var(--ds-muted)">Rechnung an</span>
+                    <span style="overflow-wrap:anywhere"><?php echo htmlspecialchars(($recipient !== '' ? $recipient . ', ' : '') . $address['street'] . ', ' . $address['zip'] . ' ' . $address['city']); ?></span>
+                    <?php if ($fromProfile): ?> · <a href="<?php echo htmlspecialchars($profileLink); ?>" class="font-semibold underline whitespace-nowrap" style="color:var(--ds-navy-600)">ändern</a><?php endif; ?>
+                </p>
+            <?php else: ?>
                 <div class="ds-alert ds-alert--info mt-4"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
                     <span>Für die Rechnung brauche ich noch Ihre Anschrift. <a href="<?php echo htmlspecialchars($profileLink); ?>" class="font-semibold underline">Anschrift ergänzen</a>, danach kommen Sie hierher zurück.</span></div>
             <?php endif; ?>

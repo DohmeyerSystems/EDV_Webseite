@@ -13,21 +13,22 @@ if (!$service || !serviceIsMonthly($service) || (isset($service['is_active']) &&
     exit;
 }
 $target = '/service-abo?service=' . (int) $service['id'];
-if (!isLoggedIn()) {
+// Abgemeldet sieht man das Paket mit Preis und Bedingungen; gebucht wird nach Anmeldung oder Registrierung
+$loggedIn = isLoggedIn();
+$db      = getDB();
+$userId  = $_SESSION['user_id'] ?? null;
+$error   = '';
+$fieldErrors = [];   // Häkchen, die fehlen: eigener Feldfehler statt Browser-Blase
+$billing = $loggedIn ? $db->fetch("SELECT * FROM user_billing_addresses WHERE user_id = ?", [$userId]) : null;
+// Ohne Anschrift kann Haben die Rechnung nicht festschreiben
+$hasAddress = $billing && trim((string) $billing['street']) !== '' && trim((string) $billing['zip']) !== '' && trim((string) $billing['city']) !== '';
+$running = $loggedIn ? $db->fetch("SELECT id, status FROM service_subscriptions WHERE user_id = ? AND service_id = ? AND status IN ('active', 'past_due')
+                       ORDER BY id DESC LIMIT 1", [$userId, $service['id']]) : null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$loggedIn) {
     header('Location: /login?redirect=' . urlencode($target));
     exit;
 }
-
-$db      = getDB();
-$userId  = $_SESSION['user_id'];
-$error   = '';
-$fieldErrors = [];   // Häkchen, die fehlen: eigener Feldfehler statt Browser-Blase
-$billing = $db->fetch("SELECT * FROM user_billing_addresses WHERE user_id = ?", [$userId]);
-// Ohne Anschrift kann Haben die Rechnung nicht festschreiben
-$hasAddress = $billing && trim((string) $billing['street']) !== '' && trim((string) $billing['zip']) !== '' && trim((string) $billing['city']) !== '';
-$running = $db->fetch("SELECT id, status FROM service_subscriptions WHERE user_id = ? AND service_id = ? AND status IN ('active', 'past_due')
-                       ORDER BY id DESC LIMIT 1", [$userId, $service['id']]);
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$running) {
     $note = trim((string) ($_POST['note'] ?? ''));
     if (!$hasAddress) {
@@ -94,7 +95,18 @@ ob_start();
             </article>
 
             <div class="ds-card p-7">
-                <?php if ($running): ?>
+                <?php if (!$loggedIn): ?>
+                    <h2 class="font-display text-xl font-bold mb-2">Abo buchen</h2>
+                    <p class="text-[15px] mb-4" style="color:var(--ds-muted)">Zum Buchen brauchen Sie ein Kundenkonto. Dort verwalten und kündigen Sie das Abo später auch. Nach dem Anlegen geht es direkt hier weiter.</p>
+                    <div class="text-sm leading-relaxed flex flex-col gap-1 mb-5" style="color:var(--ds-muted)">
+                        <p><strong style="color:var(--ds-ink)">Erste Abbuchung bei der Buchung: <?= $price['amount'] ?></strong>, danach jeden Monat im Voraus.</p>
+                        <p>Kündbar jederzeit zum Ende des laufenden Monats, im Kundenbereich. Bezahlung über Stripe (Karte, SEPA-Lastschrift u. a.).</p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <a href="/register?redirect=<?= rawurlencode($target) ?>" class="ds-btn ds-btn--gold justify-center">Konto anlegen und buchen <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i></a>
+                        <a href="/login?redirect=<?= rawurlencode($target) ?>" class="ds-btn ds-btn--light justify-center">Ich habe schon ein Konto</a>
+                    </div>
+                <?php elseif ($running): ?>
                     <h2 class="font-display text-xl font-bold mb-2">Schon gebucht</h2>
                     <p class="text-[15px] mb-5" style="color:var(--ds-muted)">Sie haben dieses Paket bereits als Abo. Verwalten und kündigen können Sie es im Kundenbereich.</p>
                     <a href="/dashboard/abos" class="ds-btn ds-btn--navy">Zu meinen Abos</a>
@@ -114,6 +126,10 @@ ob_start();
                             <textarea id="note" name="note" rows="4" maxlength="1000"
                                       placeholder="z. B. Adresse der Website oder des Servers, Ansprechpartner, besondere Wünsche"><?= htmlspecialchars($_POST['note'] ?? '') ?></textarea>
                         </div>
+                        <div class="text-sm leading-relaxed flex flex-col gap-1 rounded-lg px-4 py-3" style="color:var(--ds-muted);background:var(--ds-info-bg)">
+                            <p><strong style="color:var(--ds-ink)">Erste Abbuchung heute: <?= $price['amount'] ?></strong>, danach jeden Monat im Voraus.</p>
+                            <p>Kündbar jederzeit zum Ende des laufenden Monats, im Kundenbereich. Bezahlung über Stripe (Karte, SEPA-Lastschrift u. a.).</p>
+                        </div>
                         <?php foreach ([
                             'accept_terms' => 'Ich akzeptiere die <a href="/agb" target="_blank" class="underline">AGB</a> und habe die <a href="/datenschutz" target="_blank" class="underline">Datenschutzerklärung</a> gelesen.',
                             'accept_start' => 'Ich verlange ausdrücklich, dass Dohmeyer Systems vor Ende der <a href="/widerruf" target="_blank" class="underline">Widerrufsfrist</a> mit der Leistung beginnt.
@@ -131,10 +147,6 @@ ob_start();
                         <button type="submit" class="ds-btn ds-btn--gold justify-center" <?= $hasAddress ? '' : 'disabled' ?>>
                             Zahlungspflichtig buchen – weiter zu Stripe <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
                         </button>
-                        <div class="text-sm leading-relaxed flex flex-col gap-1" style="color:var(--ds-muted)">
-                            <p><strong style="color:var(--ds-ink)">Erste Abbuchung heute: <?= $price['amount'] ?></strong>, danach jeden Monat im Voraus.</p>
-                            <p>Kündbar jederzeit zum Ende des laufenden Monats, im Kundenbereich. Bezahlung über Stripe (Karte, SEPA-Lastschrift u. a.).</p>
-                        </div>
                     </form>
                 <?php endif; ?>
             </div>

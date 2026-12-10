@@ -104,7 +104,7 @@ return [
         'cta_start_project' => 'Projekt anfragen',
         'cta_contact' => 'Direkt schreiben',
         'cta_trust_1' => 'Antwort in 24 Stunden',
-        'cta_trust_2' => 'Kostenlose Erstberatung',
+        'cta_trust_2' => 'Erste Einschätzung kostenlos',
         'cta_trust_3' => 'Angebot in 3 Werktagen',
 
         // Legacy keys (keep for compatibility)

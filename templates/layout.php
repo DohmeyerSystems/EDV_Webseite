@@ -199,7 +199,7 @@
                     <h2 class="font-display font-extrabold text-white text-3xl md:text-4xl leading-tight"><?php echo t('footer.cta_title'); ?></h2>
                     <p class="text-lg leading-relaxed" style="color:var(--ds-line-light)"><?php echo t('footer.cta_subtitle'); ?></p>
                     <ul class="flex flex-wrap gap-x-6 gap-y-2 mt-2 text-sm" style="color:var(--ds-nav-text)">
-                        <li class="flex items-center gap-2"><i class="fas fa-check text-gold-400" aria-hidden="true"></i>Kostenlose Erstberatung</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-gold-400" aria-hidden="true"></i>Erste Einschätzung kostenlos</li>
                         <li class="flex items-center gap-2"><i class="fas fa-check text-gold-400" aria-hidden="true"></i>Angebot in 3 Werktagen</li>
                         <li class="flex items-center gap-2"><i class="fas fa-check text-gold-400" aria-hidden="true"></i>Antwort in unter 24 h</li>
                     </ul>

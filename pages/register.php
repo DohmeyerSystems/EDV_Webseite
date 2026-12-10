@@ -204,5 +204,7 @@ ob_start();
 
 <?php
 $content = ob_get_clean();
+// Mit Ziel (Buchen, Angebot, Rechnung) führt der Kopfknopf „Projekt anfragen“ weg vom Vorhaben: nicht gold
+if ($redirect) $navCta = 'ghost';
 include 'templates/layout.php';
 ?>
