@@ -109,9 +109,9 @@ function ds_steps(array $steps): string
     $html = '<ol class="grid gap-5" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));">';
     $n = count($steps);
     foreach ($steps as $i => $s) {
-        $border = $i === $n - 1 ? 'var(--ds-gold)' : 'var(--ds-navy-800)';
+        $border = $i === $n - 1 ? 'var(--ds-gold-dark)' : 'var(--ds-navy-800)';   // Gold auf Hell nur dunkel (Kontrast)
         $html .= '<li class="flex flex-col gap-2.5 pt-5" style="border-top:2px solid ' . $border . '">'
-            . '<span class="font-mono text-sm" style="color:var(--ds-gold-dark)">' . sprintf('%02d', $i + 1) . '</span>'
+            . '<span class="text-sm font-semibold tabular-nums" style="color:var(--ds-gold-dark)">' . sprintf('%02d', $i + 1) . '</span>'
             . '<strong class="font-display text-lg">' . $s['title'] . '</strong>'
             . '<span class="text-[15px] leading-relaxed" style="color:var(--ds-muted)">' . $s['text'] . '</span></li>';
     }
@@ -209,5 +209,23 @@ function ds_auth_open(string $eyebrow = 'Kundenkonto', string $title = 'Alles an
 function ds_auth_close(): string
 {
     return '</div></section>';
+}
+}
+
+if (!function_exists('ds_tight_punctuation')) {
+/**
+ * Display-Überschriften (h1/h2 mit font-display): Komma, Punkt, Ausrufe- und Fragezeichen nach einem Buchstaben
+ * rücken an das Wort. Plus Jakarta Sans gibt diesen Zeichen links viel Raum, bei enger Laufweite wirkt das wie ein
+ * Leerzeichen („Software ,“). Nur Textknoten, Tags und Entities bleiben unberührt.
+ */
+function ds_tight_punctuation(string $html): string
+{
+    return preg_replace_callback('~<(h[12])\b([^>]*\bfont-display\b[^>]*)>(.*?)</\1>~su', function ($m) {
+        $parts = preg_split('~(<[^>]+>)~', $m[3], -1, PREG_SPLIT_DELIM_CAPTURE);
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 0) $parts[$i] = preg_replace('~(?<=\p{L})([,.!?])~u', '<span class="ds-punct">$1</span>', $part);
+        }
+        return '<' . $m[1] . $m[2] . '>' . implode('', $parts) . '</' . $m[1] . '>';
+    }, $html) ?? $html;
 }
 }

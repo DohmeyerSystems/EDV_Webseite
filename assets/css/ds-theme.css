@@ -194,6 +194,8 @@ a.ds-card:active { transform: scale(0.99); }
     padding: 4px 8px; border-radius: 999px;
 }
 .ds-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #4ADE80; }
+/* Satzzeichen in Display-Überschriften ans Wort rücken (siehe ds_tight_punctuation) */
+.ds-punct { margin-left: -0.08em; }
 /* auf heller Fläche: dunkles Grün auf hellem Grün (das helle Grün oben ist nur für Marineblau) */
 .ds-live--light { background: var(--ds-success-bg); color: var(--ds-success); }
 .ds-live--light::before { background: var(--ds-success); }

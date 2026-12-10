@@ -187,7 +187,7 @@
 
     <!-- Main Content – padding-top set by JS to match #top-fixed height -->
     <main id="main-content" class="min-h-screen" style="padding-top:72px;">
-        <?php echo $content ?? ''; ?>
+        <?php echo ds_tight_punctuation($content ?? ''); ?>
     </main>
 
     <?php if (empty($hideFooterCta)): ?>

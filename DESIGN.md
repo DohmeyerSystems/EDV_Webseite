@@ -260,6 +260,12 @@ lesbar. Mono ist Inhalt, nie Dekoration.
 
 **Die Umbruch-Regel.** Überschriften verwenden `text-wrap: balance`, Absätze und Listen `text-wrap: pretty`. Einzelwörter allein in der letzten Zeile werden nicht geduldet.
 
+**Die Satzzeichen-Regel.** Plus Jakarta Sans lässt vor Komma, Punkt, Ausrufe- und Fragezeichen viel Raum, bei enger
+Laufweite sieht das aus wie ein Leerzeichen. `ds_tight_punctuation()` setzt diese Zeichen in Display-Überschriften
+(`h1`/`h2` mit `font-display`) in `.ds-punct` (−0,08em). `templates/layout.php` wendet es auf den ganzen Seiteninhalt an.
+
+**Die Ziffern-Regel.** Schrittnummern und Zahlen im Fließtext stehen in Inter mit `tabular-nums`, nie in Mono.
+
 **Die 16-px-Regel.** Eingabefelder haben immer 16px Schrift. Sonst zoomt iOS beim Antippen.
 
 ## Layout
@@ -386,8 +392,12 @@ Griffig und direkt.
 ### Belege und Person
 - **Echte Arbeit statt Deko:** Der Hero zeigt den reinen Screenshot eines Referenzprojekts (`…-start.webp`) im
   Browserrahmen (`.ds-hero-shot`), mit Adresse oben und Projektkarte unten links. Kein Code als Kulisse.
+  Auf dem Handy (unter `sm`) steht statt des Bildes eine kompakte Projektkarte unter den Knöpfen: Vorschaubild,
+  Name, LIVE, „Von mir umgesetzt · ansehen“.
 - **Ein Mensch:** Der Block „Ich bin Phil Dohmeyer.“ zeigt Foto (`/assets/img/phil-dohmeyer.webp`, 4:5), Rolle mit Ort
   und drei Versprechen. Ohne Foto stehen die Initialen in Champagner auf Marineblau (`.ds-monogram`).
+- **Linien auf Hell:** Gold als Linie oder Akzent auf heller Fläche ist immer Champagner Dunkel (`--ds-gold-dark`);
+  helles Champagner nur auf Marineblau.
 - **Referenzen:** Karten mit Bild 16:10, Name als `h3`, Status („LIVE“ oder „In Arbeit“) und drei Techniken.
 - **Status LIVE:** `.ds-live` (helles Grün) nur auf Marineblau. Auf heller Fläche `.ds-live ds-live--light` (Erfolgsgrün
   auf hellem Grün, 4,5:1).
@@ -403,6 +413,9 @@ Griffig und direkt.
   „Beratung anfragen“. Gold bleibt dem Formular dahinter.
 - Auf dem Handy drei Leistungspunkte, der Rest hinter „Alle Leistungen zeigen (+n)“. Die Filterleiste bleibt unter der
   Navigation stehen und scrollt quer.
+- Karten tragen keine Bereichszeile über dem Titel; den Bereich sagen Filter und Blocküberschrift. Die Startseite zeigt
+  je Bereich eine Karte (drei), der Rest steht auf /services.
+- Technik steht als Satz in den FAQ, nicht als Chip-Wand. FAQ wiederholen nicht, was der Ablauf schon zeigt.
 - Klartext zuerst, Fachbegriff in Klammern dahinter: „Typische Sicherheitslücken (nach OWASP Top 10)“. Minecraft-Begriffe
   wie Paper oder Spigot bleiben, die Zielgruppe kennt sie.
 

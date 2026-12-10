@@ -311,24 +311,18 @@ return [
         'process_step1_title' => 'Consultation',
         'process_step1_desc' => 'Detailed analysis of your requirements and goals',
         'process_step2_title' => 'Concept',
-        'process_step2_desc' => 'Development of a customized solution concept',
+        'process_step2_desc' => 'You get a written quote: scope, technology, schedule and price, as a fixed price or at a fixed hourly rate.',
         'process_step3_title' => 'Development',
         'process_step3_desc' => 'Professional implementation with cutting-edge technologies',
         'process_step4_title' => 'Support',
         'process_step4_desc' => 'Continuous maintenance and support',
 
-        // Technologies section
-        'tech_badge' => 'Technology Stack',
-        'tech_title_1' => 'Technologies &',
-        'tech_title_2' => 'Expertise',
-        'tech_subtitle' => 'Modern tools and proven technologies for optimal results',
-
         // FAQ section
         'faq_badge' => 'FAQ',
         'faq_title' => 'FAQ',
         'faq_subtitle' => 'Answers to the most frequently asked questions',
-        'faq_q1' => 'How long does a typical project take?',
-        'faq_a1' => 'Project duration varies depending on scope and complexity. Simple websites can be completed in 1-2 weeks, while more extensive applications can take 4-8 weeks.',
+        'faq_q1' => 'Which technologies do you work with?',
+        'faq_a1' => 'PHP, JavaScript and React, Java and Node.js, MySQL and Redis, plus Docker, Nginx, Linux, Git and AWS. No hype technologies, no experiments at your expense: I use what has proven itself in real projects.',
         'faq_q2' => 'Do you also offer maintenance and support?',
         'faq_a2' => 'Yes, I offer maintenance and support. This includes regular updates, security patches, performance optimization and technical support.',
         'faq_q3' => 'Can you take over existing projects?',

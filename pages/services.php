@@ -68,8 +68,7 @@ echo ds_hero([
                     ?>
                         <article class="service-card ds-card p-7 flex flex-col gap-4" data-category="<?php echo htmlspecialchars($service['category']); ?>">
                             <div>
-                                <span class="text-sm" style="color:var(--ds-muted)"><?php echo htmlspecialchars(serviceCategoryLabel($service['category'])); ?></span>
-                                <h3 class="font-display text-[22px] font-bold mt-0.5"><?php echo htmlspecialchars($service['name']); ?></h3>
+                                <h3 class="font-display text-[22px] font-bold"><?php echo htmlspecialchars($service['name']); ?></h3>
                                 <p class="text-[15px] leading-relaxed mt-1.5" style="color:var(--ds-muted)"><?php echo htmlspecialchars($service['description']); ?></p>
                             </div>
                             <?php if ($features): ?>
@@ -113,24 +112,8 @@ echo ds_hero([
     </div>
 </section>
 
-<!-- Technologien -->
-<section class="py-16 md:py-20">
-    <div class="ds-container grid lg:grid-cols-[1fr_2fr] gap-8 items-start">
-        <?php echo ds_section_head(t('services.tech_badge'), t('services.tech_title_1') . ' ' . t('services.tech_title_2'), t('services.tech_subtitle')); ?>
-        <ul class="flex flex-wrap gap-2.5">
-            <?php foreach ([
-                ['fab fa-php', 'PHP'], ['fab fa-js', 'JavaScript'], ['fab fa-react', 'React'], ['fas fa-database', 'MySQL'],
-                ['fab fa-java', 'Java'], ['fab fa-node-js', 'Node.js'], ['fab fa-docker', 'Docker'], ['fab fa-aws', 'AWS'],
-                ['fab fa-git-alt', 'Git'], ['fab fa-linux', 'Linux'], ['fas fa-server', 'Nginx'], ['fas fa-bolt', 'Redis'],
-            ] as [$icon, $name]): ?>
-                <li class="inline-flex items-center gap-2.5 text-sm font-medium bg-white px-4 py-2.5 rounded-lg" style="border:1px solid var(--ds-border)"><i class="<?php echo $icon; ?>" style="color:var(--ds-gold-dark)" aria-hidden="true"></i><?php echo $name; ?></li>
-            <?php endforeach; ?>
-        </ul>
-    </div>
-</section>
-
-<!-- FAQ -->
-<section class="py-16 md:py-20 bg-white" style="border-top:1px solid var(--ds-border);">
+<!-- FAQ (gleicher Grund wie das Kontakt-Band darunter: unten kein eigener Abstand) -->
+<section class="pt-16 md:pt-20">
     <div class="ds-container">
         <?php echo ds_section_head(t('services.faq_badge'), t('services.faq_title'), t('services.faq_subtitle'), true); ?>
         <?php echo ds_faq(array_map(fn($n) => ['q' => t("services.faq_q{$n}"), 'a' => t("services.faq_a{$n}")], [1, 2, 3, 4])); ?>

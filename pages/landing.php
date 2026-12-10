@@ -2,13 +2,12 @@
 $pageTitle = t('meta.default_title');
 $pageDescription = t('meta.default_description');
 
-// Auf der Startseite je Bereich die ersten zwei Services aus dem Katalog
+// Auf der Startseite je Bereich der erste Service aus dem Katalog (drei Karten; der Rest steht auf /services)
 $services = [];
-$perCategory = [];
 foreach (getServices() as $s) {
-    $perCategory[$s['category']] = ($perCategory[$s['category']] ?? 0) + 1;
-    if ($perCategory[$s['category']] <= 2) $services[] = $s;
+    if (!isset($services[$s['category']])) $services[$s['category']] = $s;
 }
+$services = array_values($services);
 
 $db = getDB();
 // Referenzprojekte für die Startseite
@@ -61,6 +60,19 @@ ob_start();
                 </div>
                 <?php if (!isLoggedIn()): ?>
                     <p class="text-sm" style="color:var(--ds-muted-dark)"><i class="fas fa-check mr-1.5" style="color:var(--ds-gold-light)" aria-hidden="true"></i><?php echo t('home.hero_note'); ?></p>
+                <?php endif; ?>
+                <?php if ($heroProject && $heroImage): // Handy: das Referenzprojekt als kompakte Karte statt des großen Bildes ?>
+                    <a href="/projekt/<?php echo htmlspecialchars($heroProject['slug']); ?>" class="sm:hidden flex items-center gap-3 rounded-xl p-2.5 pr-4 mt-1" style="background:var(--ds-navy-700);border:1px solid rgba(255,255,255,.12);">
+                        <img src="<?php echo htmlspecialchars($heroImage); ?>" alt="" width="96" height="47" loading="lazy" class="w-24 h-auto rounded-md flex-shrink-0" style="border:1px solid rgba(255,255,255,.10)">
+                        <span class="flex flex-col gap-1 leading-tight min-w-0">
+                            <span class="flex items-center gap-2">
+                                <strong class="text-sm text-white truncate"><?php echo htmlspecialchars($heroProject['client'] ?: $heroProject['title']); ?></strong>
+                                <?php if (($heroProject['status'] ?? '') === 'live'): ?><span class="ds-live">LIVE</span><?php endif; ?>
+                            </span>
+                            <span class="text-xs" style="color:var(--ds-muted-dark)"><?php echo t('home.hero_shot_caption'); ?></span>
+                        </span>
+                        <i class="fas fa-arrow-right text-xs ml-auto" style="color:var(--ds-gold-light)" aria-hidden="true"></i>
+                    </a>
                 <?php endif; ?>
             </div>
 
@@ -147,7 +159,6 @@ ob_start();
                 $features = !empty($service['features']) ? (json_decode($service['features'], true) ?: []) : [];
             ?>
                 <a href="<?php echo serviceOrderUrl($service); ?>" class="ds-card flex flex-col gap-3 p-7" data-reveal data-reveal-delay="<?php echo min($i, 5) * 0.05; ?>">
-                    <span class="text-sm" style="color:var(--ds-muted)"><?php echo htmlspecialchars(serviceCategoryLabel($service['category'])); ?></span>
                     <h3 class="font-display font-bold text-xl"><?php echo htmlspecialchars($service['name']); ?></h3>
                     <span class="text-[15px] leading-relaxed" style="color:var(--ds-muted)"><?php echo htmlspecialchars($service['description']); ?></span>
                     <?php if ($features): ?>
@@ -250,7 +261,7 @@ ob_start();
                 <p class="text-lg leading-relaxed max-w-2xl" style="color:var(--ds-ink-soft)"><?php echo t('home.why_text'); ?></p>
                 <ul class="grid gap-x-10 gap-y-6 md:grid-cols-3 mt-2">
                     <?php foreach ([3, 4, 6] as $n): // die drei, die nicht schon in der Leiste unter dem Hero stehen ?>
-                        <li class="flex flex-col gap-1.5 pt-4" style="border-top:2px solid var(--ds-gold)">
+                        <li class="flex flex-col gap-1.5 pt-4" style="border-top:2px solid var(--ds-gold-dark)">
                             <strong class="text-[17px]"><?php echo t("landing.why_feature_{$n}_title"); ?></strong>
                             <span class="text-[15px] leading-relaxed" style="color:var(--ds-muted)"><?php echo t("landing.why_feature_{$n}_desc"); ?></span>
                         </li>
