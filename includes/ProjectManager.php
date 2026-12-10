@@ -444,7 +444,7 @@ class ProjectManager {
      */
     public function getAssignedProjectManager($orderId) {
         $stmt = $this->pdo->prepare("
-            SELECT pma.*, u.email, u.first_name, u.last_name, u.profile_image_url
+            SELECT pma.*, u.email, u.first_name, u.last_name
             FROM project_manager_assignments pma
             JOIN users u ON pma.project_manager_id = u.id
             WHERE pma.order_id = ?
@@ -487,7 +487,7 @@ class ProjectManager {
      */
     public function getAvailableProjectManagers() {
         $stmt = $this->pdo->prepare("
-            SELECT u.id, u.email, u.first_name, u.last_name, u.profile_image_url, u.role,
+            SELECT u.id, u.email, u.first_name, u.last_name, u.role,
                    COUNT(pma.id) as active_projects
             FROM users u
             LEFT JOIN project_manager_assignments pma ON u.id = pma.project_manager_id
@@ -556,7 +556,7 @@ class ProjectManager {
     public function getMessages($orderId, $limit = 100, $offset = 0) {
         $stmt = $this->pdo->prepare("
             SELECT pm.*,
-                   u.first_name, u.last_name, u.email, u.role, u.profile_image_url,
+                   u.first_name, u.last_name, u.email, u.role,
                    GROUP_CONCAT(
                        CONCAT_WS('|', ma.id, ma.original_filename, ma.file_size, ma.mime_type)
                        SEPARATOR ':::'
@@ -785,7 +785,7 @@ class ProjectManager {
                    u.first_name as uploader_first_name, u.last_name as uploader_last_name,
                    (SELECT COUNT(*) FROM project_file_versions WHERE file_id = pf.id) as version_count
             FROM project_files pf
-            LEFT JOIN users u ON CAST(pf.uploaded_by AS CHAR) = u.id
+            LEFT JOIN users u ON pf.uploaded_by = u.id
             WHERE pf.order_id = ?
         ";
 

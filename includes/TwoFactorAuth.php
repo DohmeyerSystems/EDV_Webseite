@@ -177,15 +177,4 @@ class TwoFactorAuth {
         return $binaryString;
     }
     
-    /**
-     * Get QR code URL for Google Authenticator
-     */
-    public function getQRCodeUrl($secret, $email, $issuer = 'Dohmeyer-Systems') {
-        $otpauth = "otpauth://totp/" . urlencode($issuer . ':' . $email) . 
-                   "?secret=" . $secret . 
-                   "&issuer=" . urlencode($issuer) . 
-                   "&algorithm=SHA1&digits=6&period=30";
-        
-        return "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" . urlencode($otpauth);
-    }
 }

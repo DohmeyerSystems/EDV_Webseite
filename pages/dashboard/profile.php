@@ -44,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['user_email'] = $email;
                 $_SESSION['user_name'] = trim($firstName . ' ' . $lastName);
                 $syncHaben();
+                securityLog('logProfileUpdate', $uid);
                 $success = t('profile.profile_updated');
                 $user = getCurrentUser();
             } catch (Exception $e) {
@@ -104,6 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             try {
                 $db->execute("UPDATE users SET hashed_password = ? WHERE id = ?", [password_hash($newPassword, PASSWORD_DEFAULT), $uid]);
+                securityLog('logPasswordChange', $uid);
                 $success = t('profile.password_changed');
             } catch (Exception $e) {
                 error_log('Passwort ändern: ' . $e->getMessage());

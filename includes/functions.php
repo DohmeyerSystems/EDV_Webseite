@@ -64,11 +64,12 @@ function login($email, $password, $twoFactorCode = null) {
     // User mit Passwort direkt aus users-Tabelle holen
     $user = $db->fetch("SELECT * FROM users WHERE email = ?", [$email]);
     
-    if ($user && password_verify($password, $user['hashed_password'])) {
-        // Log successful login
-        require_once 'includes/SecurityLogger.php';
-        $logger = new SecurityLogger($db->getPDO());
-        $logger->logLogin($user['id'], true);
+    if ($user && !password_verify($password, $user['hashed_password'])) {
+        securityLog('logLogin', $user['id'], false);
+        return false;
+    }
+
+    if ($user) {
         // Check if email is verified
         if (!$user['email_verified']) {
             return 'email_not_verified';
@@ -107,8 +108,10 @@ function login($email, $password, $twoFactorCode = null) {
                     // Clear temporary session data
                     unset($_SESSION['temp_user_id'], $_SESSION['temp_user_email'], $_SESSION['temp_user_role'], $_SESSION['temp_user_name'], $_SESSION['temp_2fa_started'], $_SESSION['temp_2fa_attempts']);
                     claimGuestOrders($user['id'], $user['email']);
+                    securityLog('logLogin', $user['id'], true);
                     return true;
                 } else {
+                    securityLog('logLogin', $user['id'], false);
                     return 'invalid_2fa';
                 }
             }
@@ -121,11 +124,25 @@ function login($email, $password, $twoFactorCode = null) {
             $_SESSION['user_role'] = $user['role'] ?? 'user';
             $_SESSION['user_name'] = trim($user['first_name'] . ' ' . $user['last_name']);
             claimGuestOrders($user['id'], $user['email']);
+            securityLog('logLogin', $user['id'], true);
             return true;
         }
     }
     
     return false;
+}
+
+/**
+ * Eintrag ins Sicherheitsprotokoll (Methode von SecurityLogger, z. B. 'logLogin').
+ * Ein Fehler beim Schreiben darf die eigentliche Aktion nie verhindern.
+ */
+function securityLog(string $method, ...$args): void {
+    try {
+        require_once __DIR__ . '/SecurityLogger.php';
+        (new SecurityLogger(getDB()->getPDO()))->$method(...$args);
+    } catch (\Throwable $e) {
+        error_log('Sicherheitsprotokoll: ' . $e->getMessage());
+    }
 }
 
 /**
@@ -179,9 +196,11 @@ function completeTwoFactorLogin($twoFactorCode) {
         $_SESSION['user_role']  = $user['role'] ?? 'user';
         $_SESSION['user_name']  = trim($user['first_name'] . ' ' . $user['last_name']);
         claimGuestOrders($user['id'], $user['email']);
+        securityLog('logLogin', $user['id'], true);
         return true;
     }
 
+    securityLog('logLogin', $user['id'], false);
     return 'invalid_2fa';
 }
 

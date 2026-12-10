@@ -74,6 +74,11 @@ Seiten müssen dafür nichts tun: `index.php` setzt das Token in jedes POST-Form
 
 Test: `php tests/csrf/run.php`.
 
+### Konto-Sicherheit
+
+- **Zwei-Faktor-Anmeldung** (`/dashboard/security`): Der QR-Code entsteht im Browser (`assets/js/vendor/qrcode-generator-1.4.4.js`, MIT); der geheime Schlüssel geht an keinen fremden Dienst. Ersatzcodes zeigt die Seite einmal, direkt nach dem Einschalten oder Neuerzeugen.
+- **Sicherheitsprotokoll** (`/dashboard/security-log`): Geschrieben wird mit `securityLog('logLogin', $userId, true)` aus `includes/functions.php`; ein Fehler dort bricht die Aktion nicht ab. Protokolliert werden Anmeldungen (erfolgreich nach dem letzten Schritt, fehlgeschlagen bei falschem Passwort oder 2FA-Code), Passwortwechsel, geänderte Kontaktdaten und das Ein- und Ausschalten der 2FA. Anzeigen über `includes/security-log.php`.
+
 ---
 
 ## Verzeichnisstruktur
@@ -316,3 +321,5 @@ Per `.gitignore` ausgeschlossen (liegen weiterhin in `Dohmeyer-Systems.zip` bzw.
 5. **Defekte Dateinamen**: `includes/BannerService.php#U200e` und `lang/de_webspace.php#U200e` – im Original-ZIP mit unsichtbarem Zeichen U+200E am Ende. Folge: die deutschen Webspace-Übersetzungen werden nicht geladen (`language.php` sucht `de_*.php`). `BannerService` ist zusätzlich in `includes/functions.php` definiert, dort also folgenlos.
 6. **Unvollständiges DB-Schema**: Basistabellen (`users`, `orders`, `services`, `invoices` …) fehlen als SQL. Ein Dump vom Produktivserver (`mysqldump --no-data`) sollte nach `database/` übernommen werden.
 7. **Altlasten**: sevDesk-Testskripte, `pages/legal/legals.zip`, `uploads/nova.zip`, leeres `attached_assets/`.
+8. **Sicherheitsprotokoll ohne Löschfrist**: `security_logs` (mit IP-Adressen) wird nie geleert. Eine Frist festlegen und per Cronjob löschen. Die IP liest `SecurityLogger` zuerst aus `X-Forwarded-For`; die kann der Browser selbst setzen.
+9. **Ersatzcodes im Klartext**: `two_factor_auth.backup_codes` speichert die Codes unverschlüsselt; besser gehasht wie Passwörter.

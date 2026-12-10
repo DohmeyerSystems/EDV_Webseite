@@ -1,16 +1,14 @@
 <?php
-require_once __DIR__ . '/../../config/config.php';
-require_once __DIR__ . '/../../config/database.php';
-require_once __DIR__ . '/../../includes/functions.php';
 require_once __DIR__ . '/../../includes/TwoFactorAuthExtended.php';
+require_once __DIR__ . '/../../includes/security-log.php';
 
 if (!isLoggedIn()) {
     header('Location: /login');
     exit;
 }
 
-$pageTitle = 'Sicherheitseinstellungen - Dashboard';
-$pageDescription = 'Verwalten Sie Ihre Kontosicherheit und 2FA-Einstellungen.';
+$pageTitle = 'Sicherheit - Kundenbereich';
+$pageDescription = 'Zwei-Faktor-Anmeldung und die letzten Ereignisse an Ihrem Konto.';
 
 $db = getDB();
 $twoFactorAuth = new TwoFactorAuthExtended($db->getConnection());
@@ -18,404 +16,264 @@ $userId = $_SESSION['user_id'];
 
 $message = '';
 $error = '';
+// Ersatzcodes zeigt die Seite genau einmal: direkt nach dem Einschalten oder Neuerzeugen
+$freshCodes = null;
 
-// Handle form submissions
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action = $_POST['action'] ?? '';
-    
-    switch ($action) {
-        case 'setup_2fa':
-            try {
-                $setup = $twoFactorAuth->setupTwoFactor($userId);
-                $_SESSION['2fa_setup'] = $setup;
-                $message = '2FA-Setup gestartet. Scannen Sie den QR-Code mit Ihrer Authenticator-App.';
-            } catch (Exception $e) {
-                $error = 'Fehler beim Einrichten der 2FA: ' . $e->getMessage();
-            }
-            break;
-            
-        case 'verify_2fa':
-            try {
-                $code = $_POST['code'] ?? '';
-                $setup = $_SESSION['2fa_setup'] ?? null;
-                
-                if (!$setup || !$code) {
-                    throw new Exception('Ungültiger Verifizierungscode oder Setup-Daten');
-                }
-                
-                if ($twoFactorAuth->verifyTOTP($setup['secret'], $code)) {
-                    $twoFactorAuth->enableTwoFactor($userId);
-                    unset($_SESSION['2fa_setup']);
-                    
-                    // Log 2FA activation
-                    require_once __DIR__ . '/../../includes/SecurityLogger.php';
-                    $logger = new SecurityLogger($db->getPDO());
-                    $logger->log2FAChange($userId, true);
-                    
-                    $message = '2FA erfolgreich aktiviert! Ihre Backup-Codes wurden generiert.';
-                } else {
-                    $error = 'Ungültiger Verifizierungscode. Bitte versuchen Sie es erneut.';
-                }
-            } catch (Exception $e) {
-                $error = 'Fehler bei der Verifizierung: ' . $e->getMessage();
-            }
-            break;
-            
-        case 'disable_2fa':
-            try {
-                $password = $_POST['password'] ?? '';
-                $code = $_POST['code'] ?? '';
-
-                // Verify password – column is hashed_password, not password
-                $user = $db->fetch("SELECT hashed_password FROM users WHERE id = ?", [$userId]);
-                if (!$user || !password_verify($password, $user['hashed_password'])) {
-                    throw new Exception('Falsches Passwort');
-                }
-                
-                // Verify 2FA code
-                $userTwoFactor = $twoFactorAuth->getUserTwoFactor($userId);
-                if (!$twoFactorAuth->verifyTOTP($userTwoFactor['secret'], $code)) {
-                    throw new Exception('Ungültiger 2FA-Code');
-                }
-                
-                $twoFactorAuth->disableTwoFactor($userId);
-                
-                // Log 2FA deactivation
-                require_once __DIR__ . '/../../includes/SecurityLogger.php';
-                $logger = new SecurityLogger($db->getPDO());
-                $logger->log2FAChange($userId, false);
-                
-                $message = '2FA wurde erfolgreich deaktiviert.';
-            } catch (Exception $e) {
-                $error = 'Fehler beim Deaktivieren der 2FA: ' . $e->getMessage();
-            }
-            break;
-            
-        case 'regenerate_backup_codes':
-            try {
-                $password = $_POST['password'] ?? '';
-
-                // Verify password – column is hashed_password, not password
-                $user = $db->fetch("SELECT hashed_password FROM users WHERE id = ?", [$userId]);
-                if (!$user || !password_verify($password, $user['hashed_password'])) {
-                    throw new Exception('Falsches Passwort');
-                }
-                
-                $newCodes = $twoFactorAuth->regenerateBackupCodes($userId);
-                $message = 'Neue Backup-Codes wurden generiert.';
-            } catch (Exception $e) {
-                $error = 'Fehler beim Generieren neuer Backup-Codes: ' . $e->getMessage();
-            }
-            break;
-    }
-}
-
-// Get current 2FA status
 $twoFactorData = $twoFactorAuth->getUserTwoFactor($userId);
 $is2FAEnabled = $twoFactorData && $twoFactorData['is_enabled'];
-$setup = $_SESSION['2fa_setup'] ?? null;
+
+/** Passwort des angemeldeten Kontos prüfen */
+$passwordOk = function (string $password) use ($db, $userId): bool {
+    $user = $db->fetch("SELECT hashed_password FROM users WHERE id = ?", [$userId]);
+    return $user && password_verify($password, $user['hashed_password']);
+};
+/** Eingegebener Code ohne Leerzeichen, so wie die App ihn in Dreiergruppen zeigt */
+$postedCode = fn(): string => preg_replace('/\s+/', '', (string) ($_POST['code'] ?? ''));
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+
+    try {
+        switch ($action) {
+            case 'setup_2fa':
+                // Ein eingeschaltetes Verfahren nicht überschreiben, sonst passt die App nicht mehr
+                if (!$is2FAEnabled) {
+                    $_SESSION['2fa_setup'] = $twoFactorAuth->setupTwoFactor($userId);
+                }
+                break;
+
+            case 'cancel_2fa_setup':
+                unset($_SESSION['2fa_setup']);
+                break;
+
+            case 'verify_2fa':
+                $setup = $_SESSION['2fa_setup'] ?? null;
+                if (!$setup) {
+                    $error = 'Die Einrichtung ist abgelaufen. Bitte starten Sie sie noch einmal.';
+                } elseif (!$twoFactorAuth->verifyTOTP($setup['secret'], $postedCode())) {
+                    $error = 'Der Code passt nicht. Nehmen Sie den aktuellen Code aus der App; er wechselt alle 30 Sekunden.';
+                } else {
+                    $twoFactorAuth->enableTwoFactor($userId);
+                    unset($_SESSION['2fa_setup']);
+                    securityLog('log2FAChange', $userId, true);
+                    $freshCodes = $setup['backup_codes'];
+                    $message = 'Die Zwei-Faktor-Anmeldung ist eingeschaltet.';
+                }
+                break;
+
+            case 'disable_2fa':
+                if (!$is2FAEnabled) {
+                    break;
+                }
+                if (!$passwordOk($_POST['password'] ?? '')) {
+                    $error = 'Das Passwort stimmt nicht.';
+                } elseif (!$twoFactorAuth->verifyTOTP($twoFactorData['secret'], $postedCode())) {
+                    $error = 'Der Code aus der App passt nicht.';
+                } else {
+                    $twoFactorAuth->disableTwoFactor($userId);
+                    securityLog('log2FAChange', $userId, false);
+                    $message = 'Die Zwei-Faktor-Anmeldung ist ausgeschaltet.';
+                }
+                break;
+
+            case 'regenerate_backup_codes':
+                if (!$is2FAEnabled) {
+                    break;
+                }
+                if (!$passwordOk($_POST['password'] ?? '')) {
+                    $error = 'Das Passwort stimmt nicht.';
+                } else {
+                    $freshCodes = $twoFactorAuth->regenerateBackupCodes($userId);
+                    $message = 'Neue Ersatzcodes sind erzeugt. Die alten gelten nicht mehr.';
+                }
+                break;
+        }
+    } catch (\Throwable $e) {
+        error_log('Sicherheit (' . $action . '): ' . $e->getMessage());
+        $error = 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.';
+    }
+
+    $twoFactorData = $twoFactorAuth->getUserTwoFactor($userId);
+    $is2FAEnabled = $twoFactorData && $twoFactorData['is_enabled'];
+}
+
+$setup = $is2FAEnabled ? null : ($_SESSION['2fa_setup'] ?? null);
+$codesLeft = $is2FAEnabled ? count(json_decode($twoFactorData['backup_codes'] ?? '[]', true) ?: []) : 0;
+
+$otpauth = '';
+if ($setup) {
+    $issuer = 'Dohmeyer Systems';
+    $account = $_SESSION['user_email'] ?? (string) $userId;
+    $otpauth = 'otpauth://totp/' . rawurlencode($issuer . ':' . $account)
+        . '?secret=' . $setup['secret'] . '&issuer=' . rawurlencode($issuer);
+}
+
+$recentLogs = securityLogEntries($db, $userId, 3);
 
 ob_start();
 ?>
 
-<div class="min-h-screen bg-gray-50 py-8">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <!-- Header -->
-        <div class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-900">Sicherheitseinstellungen</h1>
-            <p class="text-gray-600 mt-2">Verwalten Sie Ihre Kontosicherheit und 2FA-Einstellungen</p>
+<header class="mb-6">
+    <h1 class="font-display font-extrabold text-3xl">Sicherheit</h1>
+    <p class="text-[15px] mt-1" style="color:var(--ds-muted)">Die Zwei-Faktor-Anmeldung und die letzten Ereignisse an Ihrem Konto.</p>
+</header>
+
+<?php if ($message): ?>
+<div class="ds-alert ds-alert--success mb-5" role="status"><i class="fas fa-circle-check mt-0.5" aria-hidden="true"></i><span><?= htmlspecialchars($message) ?></span></div>
+<?php endif; ?>
+<?php if ($error): ?>
+<div class="ds-alert ds-alert--error mb-5" role="alert"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span><?= htmlspecialchars($error) ?></span></div>
+<?php endif; ?>
+
+<div class="flex flex-col gap-6 max-w-3xl">
+    <section class="ds-card p-6 sm:p-7" aria-labelledby="h-2fa">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h2 id="h-2fa" class="font-display font-bold text-[21px]">Zwei-Faktor-Anmeldung</h2>
+            <span class="ds-status <?= $is2FAEnabled ? 'ds-status--ok' : 'ds-status--muted' ?>"><?= $is2FAEnabled ? 'Aktiv' : 'Aus' ?></span>
         </div>
 
-        <!-- Back to Dashboard -->
-        <div class="mb-6">
-            <a href="/dashboard" class="text-primary-600 hover:text-primary-700 flex items-center">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                </svg>
-                Zurück zum Dashboard
-            </a>
+        <?php if ($freshCodes): ?>
+        <div class="mt-5 rounded-xl border p-5" style="background:var(--ds-note-bg);border-color:var(--ds-note-border);color:var(--ds-note-ink)">
+            <h3 class="font-semibold text-base">Ihre Ersatzcodes</h3>
+            <p class="text-[15px] mt-1">Wenn Ihr Handy nicht zur Hand ist, melden Sie sich mit einem dieser Codes an. Jeder gilt einmal. Ich zeige sie nur jetzt; speichern Sie sie in Ihrem Passwort-Manager oder drucken Sie sie aus.</p>
+            <ul id="backup-codes" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 font-mono text-[15px] tabular-nums" aria-label="Ersatzcodes">
+                <?php foreach ($freshCodes as $code): ?>
+                <li class="rounded-lg border bg-white px-3 py-2 text-center" style="border-color:var(--ds-note-border);color:var(--ds-ink)"><?= htmlspecialchars($code) ?></li>
+                <?php endforeach; ?>
+            </ul>
+            <button type="button" class="ds-btn ds-btn--light ds-btn--sm mt-4" data-copy-codes>Codes kopieren</button>
+            <span class="text-[13px] ml-2" data-copy-status role="status"></span>
         </div>
-
-        <!-- Success/Error Messages -->
-        <?php if ($message): ?>
-            <div class="bg-green-50 border border-green-200 rounded-md p-4 mb-6">
-                <div class="flex">
-                    <svg class="h-5 w-5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                    </svg>
-                    <div class="ml-3">
-                        <p class="text-sm text-green-800"><?php echo htmlspecialchars($message); ?></p>
-                    </div>
-                </div>
-            </div>
         <?php endif; ?>
 
-        <?php if ($error): ?>
-            <div class="bg-red-50 border border-red-200 rounded-md p-4 mb-6">
-                <div class="flex">
-                    <svg class="h-5 w-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
-                    </svg>
-                    <div class="ml-3">
-                        <p class="text-sm text-red-800"><?php echo htmlspecialchars($error); ?></p>
-                    </div>
-                </div>
-            </div>
+        <?php if (!$is2FAEnabled && !$setup): ?>
+        <p class="text-[15px] mt-2" style="color:var(--ds-muted)">Beim Anmelden fragt die Seite dann zusätzlich nach einem Code aus einer Authenticator-App. So bleibt Ihr Konto sicher, auch wenn jemand Ihr Passwort kennt.</p>
+        <form method="POST" class="mt-5">
+            <input type="hidden" name="action" value="setup_2fa">
+            <button type="submit" class="ds-btn ds-btn--navy">Einrichten</button>
+        </form>
         <?php endif; ?>
 
-        <!-- Two-Factor Authentication -->
-        <div class="bg-white shadow rounded-lg p-6">
-            <div class="flex items-center justify-between mb-6">
+        <?php if ($setup): ?>
+        <ol class="mt-5 flex flex-col gap-6">
+            <li>
+                <h3 class="font-semibold text-base">1. App bereitlegen</h3>
+                <p class="text-[15px] mt-1" style="color:var(--ds-muted)">Eine Authenticator-App auf Ihrem Handy, zum Beispiel Google Authenticator, Microsoft Authenticator oder 2FAS.</p>
+            </li>
+            <li>
+                <h3 class="font-semibold text-base">2. QR-Code scannen</h3>
+                <div class="flex flex-col sm:flex-row gap-5 mt-3 items-start">
+                    <div id="totp-qr" class="w-44 h-44 shrink-0 rounded-lg border bg-white p-2" style="border-color:var(--ds-border)" data-otpauth="<?= htmlspecialchars($otpauth) ?>"></div>
+                    <div class="text-[15px]" style="color:var(--ds-muted)">
+                        <p>Scannen geht nicht? Geben Sie den Schlüssel in der App von Hand ein:</p>
+                        <p class="font-mono text-base mt-2 break-all select-all" style="color:var(--ds-ink)"><?= htmlspecialchars(trim(chunk_split($setup['secret'], 4, ' '))) ?></p>
+                    </div>
+                </div>
+            </li>
+            <li>
+                <h3 class="font-semibold text-base" id="h-verify">3. Code eingeben</h3>
+                <form method="POST" class="flex flex-col sm:flex-row gap-3 mt-3 sm:items-end" aria-labelledby="h-verify">
+                    <input type="hidden" name="action" value="verify_2fa">
+                    <div class="sm:w-48">
+                        <label for="verify-code" class="ds-label">Code aus der App</label>
+                        <input type="text" id="verify-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required class="font-mono tracking-widest">
+                    </div>
+                    <button type="submit" class="ds-btn ds-btn--navy">Einschalten</button>
+                </form>
+            </li>
+        </ol>
+        <form method="POST" class="mt-5">
+            <input type="hidden" name="action" value="cancel_2fa_setup">
+            <button type="submit" class="ds-btn ds-btn--light ds-btn--sm">Abbrechen</button>
+        </form>
+        <?php endif; ?>
+
+        <?php if ($is2FAEnabled): ?>
+        <p class="text-[15px] mt-2" style="color:var(--ds-muted)">Beim Anmelden fragt die Seite zusätzlich nach einem Code aus Ihrer Authenticator-App.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8 mt-6 pt-6 border-t" style="border-color:var(--ds-border)">
+            <form method="POST" class="flex flex-col gap-4" aria-labelledby="h-codes">
+                <input type="hidden" name="action" value="regenerate_backup_codes">
                 <div>
-                    <h2 class="text-xl font-semibold text-gray-900">
-                        <i class="fas fa-shield-alt mr-2 text-blue-600"></i>
-                        Zwei-Faktor-Authentifizierung
-                    </h2>
-                    <p class="text-gray-600 mt-2">
-                        Erhöhen Sie die Sicherheit Ihres Kontos mit einem zusätzlichen Schutzfaktor
+                    <h3 id="h-codes" class="font-semibold text-base">Ersatzcodes</h3>
+                    <p class="text-[15px] mt-1" style="color:var(--ds-muted)">
+                        <?= $codesLeft === 1 ? 'Sie haben noch 1 Ersatzcode.' : 'Sie haben noch ' . $codesLeft . ' Ersatzcodes.' ?>
+                        Neue Codes ersetzen alle alten.
                     </p>
                 </div>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium <?= $is2FAEnabled ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' ?>">
-                    <i class="fas <?= $is2FAEnabled ? 'fa-check-circle' : 'fa-times-circle' ?> mr-1"></i>
-                    <?= $is2FAEnabled ? 'Aktiviert' : 'Deaktiviert' ?>
-                </span>
-            </div>
-
-                <?php if (!$is2FAEnabled && !$setup): ?>
-                    <!-- Setup 2FA -->
-                    <div class="border border-gray-200 rounded-lg p-4">
-                        <h3 class="text-sm font-medium text-gray-900 mb-2">2FA einrichten</h3>
-                        <p class="text-sm text-gray-600 mb-4">
-                            Installieren Sie eine Authenticator-App wie Google Authenticator oder Authy auf Ihrem Smartphone.
-                        </p>
-                        <form method="POST">
-                            <input type="hidden" name="action" value="setup_2fa">
-                            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-md text-sm hover:bg-blue-700">
-                                <i class="fas fa-shield-alt mr-2"></i>
-                                2FA einrichten
-                            </button>
-                        </form>
-                    </div>
-                <?php endif; ?>
-
-                <?php if ($setup): ?>
-                    <!-- QR Code and Verification -->
-                    <div class="border border-gray-200 rounded-lg p-4">
-                        <h3 class="text-sm font-medium text-gray-900 mb-4">2FA-Setup abschließen</h3>
-                        
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div>
-                                <h4 class="text-sm font-medium text-gray-900 mb-2">1. QR-Code scannen</h4>
-                                <div class="bg-white p-4 border border-gray-200 rounded-lg text-center">
-                                    <?php
-                                    $username = $_SESSION['email'] ?? $_SESSION['user_id'] ?? 'User';
-                                    $qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" . urlencode(
-                                        "otpauth://totp/Dohmeyer-Systems:" . $username . "?secret=" . $setup['secret'] . "&issuer=Dohmeyer-Systems"
-                                    );
-                                    ?>
-                                    <img src="<?= $qrCodeUrl ?>" alt="2FA QR Code" class="mx-auto">
-                                </div>
-                                <p class="text-xs text-gray-500 mt-2">
-                                    Oder manuell eingeben: <code class="bg-gray-100 px-1 rounded"><?= $setup['secret'] ?></code>
-                                </p>
-                            </div>
-                            
-                            <div>
-                                <h4 class="text-sm font-medium text-gray-900 mb-2">2. Code eingeben</h4>
-                                <form method="POST">
-                                    <input type="hidden" name="action" value="verify_2fa">
-                                    <div class="space-y-3">
-                                        <input type="text" name="code" placeholder="6-stelliger Code" maxlength="6" required
-                                               class="w-full border border-gray-300 rounded-md px-3 py-2 text-center text-lg tracking-widest">
-                                        <button type="submit" class="w-full bg-green-600 text-white px-4 py-2 rounded-md text-sm hover:bg-green-700">
-                                            <i class="fas fa-check mr-2"></i>
-                                            2FA aktivieren
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-
-                        <!-- Backup Codes Preview -->
-                        <div class="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-md">
-                            <h4 class="text-sm font-medium text-yellow-800 mb-2">Backup-Codes</h4>
-                            <p class="text-sm text-yellow-700 mb-3">
-                                Nach der Aktivierung erhalten Sie Backup-Codes. Bewahren Sie diese sicher auf!
-                            </p>
-                            <div class="grid grid-cols-2 gap-2 text-xs font-mono">
-                                <?php foreach ($setup['backup_codes'] as $code): ?>
-                                    <div class="bg-white p-2 rounded border"><?= $code ?></div>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-                    </div>
-                <?php endif; ?>
-
-                <?php if ($is2FAEnabled): ?>
-                    <!-- 2FA Management -->
-                    <div class="space-y-4">
-                        <!-- Backup Codes -->
-                        <div class="border border-gray-200 rounded-lg p-4">
-                            <div class="flex items-center justify-between mb-3">
-                                <h3 class="text-sm font-medium text-gray-900">Backup-Codes</h3>
-                                <button onclick="toggleBackupCodes()" class="text-sm text-blue-600 hover:text-blue-800">
-                                    <span id="toggle-text">Anzeigen</span>
-                                </button>
-                            </div>
-                            
-                            <div id="backup-codes" class="hidden">
-                                <?php if ($twoFactorData['backup_codes']): ?>
-                                    <?php $backupCodes = json_decode($twoFactorData['backup_codes'], true); ?>
-                                    <div class="grid grid-cols-2 gap-2 text-xs font-mono mb-4">
-                                        <?php foreach ($backupCodes as $code): ?>
-                                            <div class="bg-gray-50 p-2 rounded border"><?= $code ?></div>
-                                        <?php endforeach; ?>
-                                    </div>
-                                <?php endif; ?>
-                                
-                                <form method="POST" class="inline">
-                                    <input type="hidden" name="action" value="regenerate_backup_codes">
-                                    <input type="password" name="password" placeholder="Passwort bestätigen" required
-                                           class="border border-gray-300 rounded-md px-3 py-1 text-sm mr-2">
-                                    <button type="submit" class="bg-yellow-600 text-white px-3 py-1 rounded-md text-sm hover:bg-yellow-700">
-                                        Neue Codes generieren
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-
-                        <!-- Disable 2FA -->
-                        <div class="border border-red-200 rounded-lg p-4 bg-red-50">
-                            <h3 class="text-sm font-medium text-red-900 mb-2">2FA deaktivieren</h3>
-                            <p class="text-sm text-red-700 mb-4">
-                                Warnung: Das Deaktivieren der 2FA verringert die Sicherheit Ihres Kontos.
-                            </p>
-                            
-                            <form method="POST" onsubmit="return confirm('Sind Sie sicher, dass Sie 2FA deaktivieren möchten?')">
-                                <input type="hidden" name="action" value="disable_2fa">
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                    <input type="password" name="password" placeholder="Aktuelles Passwort" required
-                                           class="border border-gray-300 rounded-md px-3 py-2 text-sm">
-                                    <input type="text" name="code" placeholder="2FA-Code" maxlength="6" required
-                                           class="border border-gray-300 rounded-md px-3 py-2 text-sm">
-                                </div>
-                                <button type="submit" class="mt-3 bg-red-600 text-white px-4 py-2 rounded-md text-sm hover:bg-red-700">
-                                    <i class="fas fa-times mr-2"></i>
-                                    2FA deaktivieren
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </div>
-
-
-
-        <!-- Security Log -->
-        <div class="bg-white shadow rounded-lg p-6">
-            <div class="flex items-center justify-between mb-6">
                 <div>
-                    <h2 class="text-xl font-semibold text-gray-900">
-                        <i class="fas fa-history mr-2 text-blue-600"></i>
-                        Sicherheitsprotokoll
-                    </h2>
-                    <p class="text-gray-600 mt-2">
-                        Übersicht über Ihre letzten Sicherheitsereignisse
-                    </p>
+                    <label for="codes-password" class="ds-label">Ihr Passwort</label>
+                    <input type="password" id="codes-password" name="password" autocomplete="current-password" required>
                 </div>
-                <a href="/dashboard/security-log" class="inline-flex items-center px-3 py-2 text-sm font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100">
-                    <i class="fas fa-list mr-2"></i>
-                    Vollständiges Protokoll
-                </a>
-            </div>
-            
-            <?php
-            // Get recent security logs for preview
-            try {
-                $stmt = $db->prepare("
-                    SELECT * FROM security_logs 
-                    WHERE user_id = ? 
-                    ORDER BY created_at DESC 
-                    LIMIT 3
-                ");
-                $stmt->execute([$userId]);
-                $recentLogs = $stmt->fetchAll(PDO::FETCH_ASSOC);
-                
-                $actionLabels = [
-                    'login' => 'Anmeldung',
-                    'logout' => 'Abmeldung',
-                    'failed_login' => 'Fehlgeschlagene Anmeldung',
-                    'password_change' => 'Passwort geändert',
-                    '2fa_enabled' => '2FA aktiviert',
-                    '2fa_disabled' => '2FA deaktiviert',
-                    'profile_update' => 'Profil aktualisiert'
-                ];
-                
-                $actionIcons = [
-                    'login' => 'fa-sign-in-alt',
-                    'logout' => 'fa-sign-out-alt',
-                    'failed_login' => 'fa-exclamation-triangle',
-                    'password_change' => 'fa-key',
-                    '2fa_enabled' => 'fa-shield-alt',
-                    '2fa_disabled' => 'fa-shield-alt',
-                    'profile_update' => 'fa-user-edit'
-                ];
-            } catch (Exception $e) {
-                $recentLogs = [];
-            }
-            ?>
-            
-            <?php if (empty($recentLogs)): ?>
-                <div class="text-center py-8">
-                    <i class="fas fa-shield-alt text-3xl text-gray-300 mb-3"></i>
-                    <p class="text-gray-500">Keine aktuellen Sicherheitsereignisse</p>
+                <div><button type="submit" class="ds-btn ds-btn--light">Neue Ersatzcodes erzeugen</button></div>
+            </form>
+
+            <form method="POST" class="flex flex-col gap-4 md:pl-10 md:border-l" style="border-color:var(--ds-border)" aria-labelledby="h-disable">
+                <input type="hidden" name="action" value="disable_2fa">
+                <div>
+                    <h3 id="h-disable" class="font-semibold text-base">Ausschalten</h3>
+                    <p class="text-[15px] mt-1" style="color:var(--ds-muted)">Danach reicht wieder das Passwort allein.</p>
                 </div>
-            <?php else: ?>
-                <div class="space-y-3">
-                    <?php foreach ($recentLogs as $log): ?>
-                        <?php
-                        $action = $log['action'];
-                        $label = $actionLabels[$action] ?? ucfirst($action);
-                        $icon = $actionIcons[$action] ?? 'fa-info-circle';
-                        ?>
-                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                            <div class="flex items-center">
-                                <div class="flex-shrink-0">
-                                    <i class="fas <?php echo $icon; ?> text-gray-600"></i>
-                                </div>
-                                <div class="ml-3">
-                                    <p class="text-sm font-medium text-gray-900"><?php echo htmlspecialchars($label); ?></p>
-                                    <p class="text-xs text-gray-500">IP: <?php echo htmlspecialchars($log['ip_address']); ?></p>
-                                </div>
-                            </div>
-                            <span class="text-xs text-gray-500">
-                                <?php echo date('d.m.Y H:i', strtotime($log['created_at'])); ?>
-                            </span>
-                        </div>
-                    <?php endforeach; ?>
+                <div>
+                    <label for="disable-password" class="ds-label">Ihr Passwort</label>
+                    <input type="password" id="disable-password" name="password" autocomplete="current-password" required>
                 </div>
-            <?php endif; ?>
+                <div>
+                    <label for="disable-code" class="ds-label">Code aus der App</label>
+                    <input type="text" id="disable-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required class="font-mono tracking-widest">
+                </div>
+                <div><button type="submit" class="ds-btn ds-btn--danger">Zwei-Faktor-Anmeldung ausschalten</button></div>
+            </form>
         </div>
-    </div>
+        <?php endif; ?>
+    </section>
+
+    <section class="ds-card p-6 sm:p-7" aria-labelledby="h-log">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="h-log" class="font-display font-bold text-[21px]">Letzte Ereignisse</h2>
+            <?php if ($recentLogs): ?><a href="/dashboard/security-log" class="ds-btn ds-btn--light ds-btn--sm">Ganzes Protokoll</a><?php endif; ?>
+        </div>
+        <?php if (!$recentLogs): ?>
+        <p class="text-[15px] mt-2" style="color:var(--ds-muted)">Noch keine Einträge. Hier erscheinen Anmeldungen und Änderungen an Passwort und Zwei-Faktor-Anmeldung.</p>
+        <?php else: ?>
+        <ul class="mt-3 divide-y" style="border-color:var(--ds-border)">
+            <?php foreach ($recentLogs as $entry): ?>
+            <?= securityLogRow($entry) ?>
+            <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+    </section>
 </div>
 
+<?php if ($setup || $freshCodes): ?>
+<script src="/assets/js/vendor/qrcode-generator-1.4.4.js"></script>
 <script>
-function toggleBackupCodes() {
-    const element = document.getElementById('backup-codes');
-    const toggleText = document.getElementById('toggle-text');
-    
-    if (element.classList.contains('hidden')) {
-        element.classList.remove('hidden');
-        toggleText.textContent = 'Verbergen';
-    } else {
-        element.classList.add('hidden');
-        toggleText.textContent = 'Anzeigen';
+(function () {
+    // QR-Code im Browser erzeugen: der geheime Schlüssel verlässt die Seite nicht
+    var box = document.getElementById('totp-qr');
+    if (box && window.qrcode) {
+        qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+        var qr = qrcode(0, 'M');
+        qr.addData(box.getAttribute('data-otpauth'));
+        qr.make();
+        box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true, title: 'QR-Code für die Authenticator-App' });
     }
-}
+
+    var copy = document.querySelector('[data-copy-codes]');
+    if (copy && navigator.clipboard) {
+        copy.addEventListener('click', function () {
+            var codes = Array.prototype.map.call(document.querySelectorAll('#backup-codes li'), function (li) { return li.textContent.trim(); });
+            navigator.clipboard.writeText(codes.join('\n')).then(function () {
+                document.querySelector('[data-copy-status]').textContent = 'Kopiert.';
+            });
+        });
+    } else if (copy) {
+        copy.hidden = true;
+    }
+})();
 </script>
+<?php endif; ?>
 
 <?php
 $content = ob_get_clean();
 include __DIR__ . '/../../templates/dashboard-layout.php';
-?>

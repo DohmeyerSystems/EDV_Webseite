@@ -349,6 +349,8 @@ Griffig und direkt.
 - **Navy:** Marineblau mit Weiß. Starke Nebenaktion auf hellem Grund.
 - **Hell:** Fläche hell mit Rand linie-hover. Ruhige Nebenaktion.
 - **Ghost dunkel:** transparent mit halbweißem Rand. Nebenaktion auf Marineblau.
+- **Gefahr (`ds-btn--danger`):** Weiß mit rotem Rand und roter Schrift, nie gefüllt. Für Ausschalten, Kündigen,
+  Löschen; davor steht eine Bestätigung im Formular (Passwort, Code) oder inline im Dialog.
 - **Hover / Focus / Active:**
   - Farbwechsel in 150ms.
   - Beim Drücken `scale(0.97)` in 160ms mit `--ease-out`.
@@ -386,6 +388,22 @@ Griffig und direkt.
   nur. `--open` Champagner-Tönung, `--ok` Erfolg, `--danger` Fehler, `--warn` Warnung, `--muted` grau, ohne Zusatz
   Marineblau-Tönung.
 
+### Reiter
+- Reiter (`.ds-tabs`, `.ds-tab`) sind Links mit eigener URL (`?tab=messages`), aktiv über `aria-current="page"`: Tinte
+  mit 2px-Strich unten in Marineblau, sonst gedämpft. 48px hoch, auf dem Handy waagerecht scrollbar.
+- Eine Zahl am Reiter (`.ds-tab__count`) ist grau; Ungelesenes in Marineblau mit „neu“ für Screenreader.
+- Ein unbekannter Reiter in der URL zeigt den ersten.
+
+### Projekt: Schritte und Nachrichten
+- **Schritte (`.ds-steps`):** Punkt links (28px), dazwischen eine 2px-Linie. Erledigt grün mit Haken, in Arbeit
+  Marineblau mit Punkt, geplant leerer Ring, pausiert in Warnfarbe. Daneben Titel, Status-Chip, Termin in 13px.
+- **Fortschritt:** ein Satz („2 von 4 Schritten erledigt“) und darunter ein 8px-Balken in Marineblau, keine Prozentzahl
+  als Blickfang.
+- **Nachrichten (`.ds-msgs`, `.ds-msg`):** eingelassene Fläche mit Rand, keine Karte. Eigene Nachrichten rechts in
+  Marineblau, fremde links in Weiß mit Namen. Das Nachladen wartet, solange Text im Feld steht oder es den Fokus hat.
+- **Datei-Knopf (`.ds-file-btn`):** heller Knopf mit unsichtbarem, aber fokussierbarem Dateifeld; die gewählten Namen
+  stehen daneben.
+
 ### Navigation
 - **Leiste:**
   - Marineblau Nacht.
@@ -408,7 +426,8 @@ Griffig und direkt.
   Leistungen, Konto, Weitere. Abmelden ist neutral, nicht rot. Auf der Website heißt der Link „Kundenbereich“.
   Die Übersicht beginnt mit einer Zeile Begrüßung, darunter stehen die Hinweise als nächster Schritt. Kennzahl-Kacheln
   gibt es nicht; ist nichts offen, sagt eine Zeile „Alles erledigt.“
-- **Kundenbereich, Seiten:** kein „Zurück zum Dashboard“ (die Seitenleiste ist immer da). Listen sind eine Karte mit
+- **Kundenbereich, Seiten:** kein „Zurück zum Dashboard“ (die Seitenleiste ist immer da). Seitentitel und Eintrag in
+  der Seitenleiste heißen gleich („Sicherheitsprotokoll“). Listen sind eine Karte mit
   Zeilen: Titel und Status-Chip oben, darunter Nummer und Datum, rechts Betrag (`whitespace-nowrap`) und Aktionen als
   `ds-btn--sm`. Formulare stehen in Karten ohne innere Karte; der Knopf sitzt links unter den Feldern, nicht über die
   volle Breite.

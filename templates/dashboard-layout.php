@@ -88,7 +88,7 @@
         'Konto'          => [
             ['/dashboard/profile', 'fas fa-circle-user', 'Profil', false],
             ['/dashboard/security', 'fas fa-shield-halved', 'Sicherheit', true],
-            ['/dashboard/security-log', 'fas fa-list-check', 'Aktivitätslog', false],
+            ['/dashboard/security-log', 'fas fa-list-check', 'Sicherheitsprotokoll', false],
         ],
     ];
 ?>
