@@ -284,15 +284,15 @@ Per `.gitignore` ausgeschlossen (liegen weiterhin in `Dohmeyer-Systems.zip` bzw.
 
 **Sicherheit (hohe Priorität)**
 
-1. **Hartcodierte Live-Zugangsdaten im Code** (Lexware und Mollie sind entfernt, ihre alten Schlüssel stehen aber noch in der Git-Historie und sollten widerrufen werden): `config/config.php` enthält als Fallback-Werte echte Schlüssel (GitHub-Token, Skrime, Pterodactyl Application + Client, Discord-Webhook, Turnstile-Secret, `CRON_SECRET`, SMTP-Zugang (Microsoft 365); auskommentiert auch Plesk), `config/database.php` das DB-Passwort, `test-token.php` einen sevDesk-Token. Empfehlung: alle betroffenen Schlüssel rotieren, Fallbacks durch `''` ersetzen und Werte nur noch über `.env` setzen.
-2. **`.env.php` statt `.env`**: `config/config.php` liest nur `.env`. Die Datei `.env.php` wird nicht geladen – die Seite läuft daher vermutlich auf den hartcodierten Fallbacks. Zusätzlich hat `.env.php` kein `<?php`-Tag; ist sie im Webroot erreichbar, gibt PHP ihren Inhalt als Klartext aus.
+1. **Alte Zugangsdaten in der Git-Historie**: Bis Dezember 2026 standen echte Schlüssel als Fallback-Werte im Code (`config/config.php`: GitHub-Token, Skrime, Pterodactyl Application + Client, Discord-Webhook, Turnstile-Secret, `CRON_SECRET`, `SESSION_SECRET`, SMTP-Zugang (Microsoft 365), auskommentiert Plesk; `config/database.php`: DB-Passwort; `test-token.php`: sevDesk-Token; dazu die alten Lexware- und Mollie-Schlüssel). Die Fallbacks sind jetzt leer, die Werte kommen nur noch aus `.env`. Weil das Repository öffentlich war, bleiben die alten Werte in der Historie lesbar: **jeden dieser Schlüssel rotieren**, ein Entfernen aus dem Code reicht nicht.
+2. **`.env` ist Pflicht**: `config/config.php` liest nur `.env` im Hauptverzeichnis, nicht `.env.php`. Ohne die früheren Fallbacks fehlt jeder Schlüssel, der nicht in `.env` steht (Mails, Domains, Bots, CAPTCHA). Vorlage: `.env.example`. Eine alte `.env.php` auf dem Server löschen: Sie hat kein `<?php`-Tag und würde im Webroot als Klartext ausgeliefert.
 3. **Direkt abrufbare sensible Dateien** – per `.htaccess` gesperrt (403), **auf dem Server noch zu prüfen**:
    versteckte Dateien (`.env`, `.env.php`, `.git`), die Verzeichnisse `config/`, `database/`, `scripts/`, `tests/`,
    `tools/`, `node_modules/`, `uploads/` (Auslieferung nur über `api/download*.php`), `cache/`, `includes/`,
    `templates/`, `lang/`, `pages/`, `client/`, die Cron-Jobs ohne Secret-Prüfung, Debug-/Testskripte im Webroot sowie
    `.sql`, `.log`, `.pem`, `.zip` u. a. Prüfen mit `bash tools/check-htaccess.sh https://<domain>`.
    Die Sperre greift nur unter Apache mit `AllowOverride` für mod_rewrite; unter nginx braucht es eigene Regeln.
-4. **Debug-/Testskripte im Webroot**: `debug-query.php` (gibt Benutzerdaten ohne Login-Prüfung aus), `debug-discord-bots.php`, `test-token.php`, `test_existing_sevdesk_order.php`. Per `.htaccess` gesperrt; trotzdem vom Produktivserver entfernen.
+4. **Debug-/Testskripte**: `debug-query.php`, `debug-discord-bots.php`, `test-token.php` und `test_existing_sevdesk_order.php` sind aus dem Repository entfernt; auf dem Produktivserver ebenfalls löschen.
 5. **Kein CSRF-Schutz**: Formulare im Kundenbereich und im Admin (z. B. Angebot annehmen) prüfen kein CSRF-Token, und das Sitzungscookie setzt kein `SameSite`. Eine fremde Seite könnte so einen angemeldeten Kunden ein Angebot annehmen lassen. Empfehlung: `session.cookie_samesite=Lax` und ein Token je Formular.
 
 **Funktional**

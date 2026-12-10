@@ -25,7 +25,7 @@ if (is_readable($envFile)) {
 // Plesk Obsidian configuration (Webspace Hosting)
 //define('PLESK_HOST',     $_ENV['PLESK_HOST']     ?? 'https://vweb01.hostdesk.eu:8443');  // e.g. https://plesk.example.com:8443
 //define('PLESK_USERNAME', $_ENV['PLESK_USERNAME'] ?? 'admin');
-//define('PLESK_API_KEY',  $_ENV['PLESK_API_KEY']  ?? '02032716-bea3-8992-d16a-7370c352f9e2');  // Admin password or secret key
+//define('PLESK_API_KEY',  $_ENV['PLESK_API_KEY']  ?? '');  // Admin password or secret key
 //define('WEBSPACE_SUBDOMAIN_BASE', $_ENV['WEBSPACE_SUBDOMAIN_BASE'] ?? 'dohmeyer-systems.de');
 
 // Load from JSON file if exists (Admin Panel settings), otherwise use .env
@@ -55,7 +55,7 @@ define('DB_PORT', $_ENV['MYSQL_PORT'] ?? '3306');
 
 // Session configuration
 define('SESSION_LIFETIME', 7 * 24 * 60 * 60); // 7 days
-define('SESSION_SECRET', $_ENV['SESSION_SECRET'] ?? 'change-this-secret-key');
+define('SESSION_SECRET', $_ENV['SESSION_SECRET'] ?? '');
 
 // Stripe (ersetzt Mollie) – siehe includes/StripeService.php und includes/payments.php
 // STRIPE_SECRET_KEY: geheimer oder eingeschränkter Schlüssel (sk_live_… / rk_live_…; zum Testen sk_test_…)
@@ -68,10 +68,10 @@ define('STRIPE_API_BASE', $_ENV['STRIPE_API_BASE'] ?? '');
 define('PAYMENT_LINK_SECRET', $_ENV['PAYMENT_LINK_SECRET'] ?? '');
 
 // Cron job secret for external HTTP calls
-define('CRON_SECRET', $_ENV['CRON_SECRET'] ?? ')@ZC{_Fj{dX96}BGU#}.RMA=Dhtn}(6~');
+define('CRON_SECRET', $_ENV['CRON_SECRET'] ?? '');
 
 // GitHub API (for private repo access, e.g. HostDesk changelog)
-define('GITHUB_API_TOKEN', $_ENV['GITHUB_API_TOKEN'] ?? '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');
+define('GITHUB_API_TOKEN', $_ENV['GITHUB_API_TOKEN'] ?? '');
 
 // Buchhaltung „Haben“ (ersetzt Lexware Office) – siehe includes/HabenService.php
 // HABEN_API_URL: z. B. https://haben.dohmeyer-systems.de/api/v1
@@ -86,17 +86,17 @@ define('HABEN_PRICE_MODE', ($_ENV['HABEN_PRICE_MODE'] ?? 'netto') === 'brutto' ?
 // Standard-Stundensatz in Euro für Angebote (im Formular vorbelegt, je Angebot änderbar); netto oder brutto wie HABEN_PRICE_MODE
 define('QUOTE_HOURLY_RATE', (float) str_replace(',', '.', $_ENV['QUOTE_HOURLY_RATE'] ?? '0'));
 
-define('SKRIME_API_KEY', $_ENV['SKRIME_API_KEY'] ?? 'sKfbkxHJNOys1ul6RZrdcGRYXCHBIaKA0ZfX1FQZ5tLjm9xG29yWY6GxG2TVHtx97OkVrdqUk8IivaKxVSGEk4VJ2fnQ57rr3WwDwvBsPBaRf2ElmpDWKnl3aor2fzgQ');
+define('SKRIME_API_KEY', $_ENV['SKRIME_API_KEY'] ?? '');
 define('SKRIME_API_URL', 'https://skrime.eu/api');
 
 // Discord Webhook configuration
 define('ADMIN_EMAIL', $_ENV['ADMIN_EMAIL'] ?? 'vertrieb@dohmeyer-systems.de');
-define('DISCORD_WEBHOOK_URL', $_ENV['DISCORD_WEBHOOK_URL'] ?? 'https://discord.com/api/webhooks/1467138310001524879/w6FncMo9kTJDl1yDWj-hvfzDgSTd7JIX2O22qsizxa-QoyFbjlbDEe18EjD-fU0LBt3E');
+define('DISCORD_WEBHOOK_URL', $_ENV['DISCORD_WEBHOOK_URL'] ?? '');
 
 // Pterodactyl Panel configuration (Discord Bot Hosting)
 define('PTERODACTYL_PANEL_URL', $_ENV['PTERODACTYL_PANEL_URL'] ?? 'https://game01.dohmeyer-systems.de');
-define('PTERODACTYL_API_KEY', $_ENV['PTERODACTYL_API_KEY'] ?? 'ptla_Z0CGdFp17fqlKy5kt5eF7ZEgskOn214248e601diecT'); // Application API key
-define('PTERODACTYL_CLIENT_API_KEY', $_ENV['PTERODACTYL_CLIENT_API_KEY'] ?? 'ptlc_rOqSSaZz9nwiLIvkUnkMZyeIRW7wPb2Blrj1m3UwIIy'); // Client API key (optional)
+define('PTERODACTYL_API_KEY', $_ENV['PTERODACTYL_API_KEY'] ?? ''); // Application API key
+define('PTERODACTYL_CLIENT_API_KEY', $_ENV['PTERODACTYL_CLIENT_API_KEY'] ?? ''); // Client API key (optional)
 define('PTERODACTYL_DEFAULT_LOCATION_ID', $_ENV['PTERODACTYL_DEFAULT_LOCATION_ID'] ?? 1);
 define('PTERODACTYL_DEFAULT_NEST_ID', $_ENV['PTERODACTYL_DEFAULT_NEST_ID'] ?? 5); // Nest ID for bot eggs
 
@@ -107,16 +107,16 @@ if (file_exists($smtpConfigFile)) {
     $smtpConfig = json_decode(file_get_contents($smtpConfigFile), true);
     define('SMTP_HOST', $smtpConfig['host'] ?? 'smtp.office365.com');
     define('SMTP_PORT', $smtpConfig['port'] ?? 587);
-    define('SMTP_USERNAME', $smtpConfig['username'] ?? 'p.dohmeyer@dohmeyer-systems.de');
-    define('SMTP_PASSWORD', $smtpConfig['password'] ?? 'HeikoCindy-8');
+    define('SMTP_USERNAME', $smtpConfig['username'] ?? '');
+    define('SMTP_PASSWORD', $smtpConfig['password'] ?? '');
     define('SMTP_FROM_EMAIL', $smtpConfig['from_email'] ?? 'no-reply@dohmeyer-systems.de');
     define('SMTP_FROM_NAME', $smtpConfig['from_name'] ?? 'Dohmeyer-Systems');
     define('SMTP_ENCRYPTION', $smtpConfig['encryption'] ?? 'tls');
 } else {
     define('SMTP_HOST', $_ENV['SMTP_HOST'] ?? 'smtp.office365.com');
     define('SMTP_PORT', $_ENV['SMTP_PORT'] ?? 587);
-    define('SMTP_USERNAME', $_ENV['SMTP_USERNAME'] ?? 'p.dohmeyer@dohmeyer-systems.de');
-    define('SMTP_PASSWORD', $_ENV['SMTP_PASSWORD'] ?? 'HeikoCindy-8');
+    define('SMTP_USERNAME', $_ENV['SMTP_USERNAME'] ?? '');
+    define('SMTP_PASSWORD', $_ENV['SMTP_PASSWORD'] ?? '');
     define('SMTP_FROM_EMAIL', $_ENV['SMTP_FROM_EMAIL'] ?? 'no-reply@dohmeyer-systems.de');
     define('SMTP_FROM_NAME', $_ENV['SMTP_FROM_NAME'] ?? 'Dohmeyer-Systems');
     define('SMTP_ENCRYPTION', $_ENV['SMTP_ENCRYPTION'] ?? 'tls'); // 'tls' or 'ssl'
@@ -130,7 +130,7 @@ define('DEBUG', ENVIRONMENT === 'development');
 // Site Key is public (used in HTML), Secret Key is private (server-side verify).
 // Leave empty to disable Turnstile (e.g. local development).
 define('TURNSTILE_SITE_KEY',   $_ENV['TURNSTILE_SITE_KEY']   ?? '0x4AAAAAADJBWhE0knA5TVS3');
-define('TURNSTILE_SECRET_KEY', $_ENV['TURNSTILE_SECRET_KEY'] ?? '0x4AAAAAADJBWpXfq3E2-49yBMEQWtLu0aM');
+define('TURNSTILE_SECRET_KEY', $_ENV['TURNSTILE_SECRET_KEY'] ?? '');
 
 
 // Error reporting

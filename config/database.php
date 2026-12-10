@@ -7,7 +7,7 @@ class Database {
         $host = $_ENV['MYSQL_HOST'] ?? 'localhost';
         $dbname = $_ENV['MYSQL_DATABASE'] ?? 'dh_systems';
         $username = $_ENV['MYSQL_USER'] ?? 'dh_systems';
-        $password = $_ENV['MYSQL_PASSWORD'] ?? '21232f29!';
+        $password = $_ENV['MYSQL_PASSWORD'] ?? '';
         $port = $_ENV['MYSQL_PORT'] ?? '3306';
         
         try {

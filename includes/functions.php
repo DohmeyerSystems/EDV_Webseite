@@ -407,8 +407,9 @@ function updateUserProfile($userId, $data) {
 function verifyTurnstile(string $token, string $remoteIp = ''): bool {
     $secret = defined('TURNSTILE_SECRET_KEY') ? TURNSTILE_SECRET_KEY : '';
 
-    // Not configured → skip check (development / staging without keys)
+    // Nicht eingerichtet → Prüfung überspringen (Entwicklung). Im Log sichtbar, damit es live nicht unbemerkt fehlt.
     if (empty($secret)) {
+        error_log('[Turnstile] TURNSTILE_SECRET_KEY fehlt in der .env – CAPTCHA-Prüfung übersprungen.');
         return true;
     }
 
