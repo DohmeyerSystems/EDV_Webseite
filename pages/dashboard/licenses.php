@@ -4,9 +4,26 @@ requireAuth();
 $db  = getDB();
 $pdo = $db->getConnection();
 
-require_once __DIR__ . '/../../includes/LicenseService.php';
-$svc      = new LicenseService($pdo);
+require_once __DIR__ . '/../../includes/subscriptions.php';   // Lizenz-Abos: kündigen, zurücknehmen (includes/license-subscriptions.php)
+$svc      = licenseService();
+
+// Abo einer Lizenz kündigen (zum Ende der bezahlten Periode) oder die Kündigung zurücknehmen
+$actionError = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['cancel_license', 'renew_license'], true)) {
+    $sub = $db->fetch("SELECT * FROM license_subscriptions WHERE id = ? AND user_id = ? AND status IN ('active', 'past_due')",
+        [(int) ($_POST['subscription_id'] ?? 0), $_SESSION['user_id']]);
+    if ($sub) {
+        $cancel = $_POST['action'] === 'cancel_license';
+        $result = $cancel ? licenseSubscriptionCancel($sub) : licenseSubscriptionRenew($sub);
+        if ($result['success']) {
+            header('Location: /dashboard/licenses?' . ($cancel ? 'cancelled' : 'renewed') . '=1#lic-' . (int) $sub['license_id']);
+            exit;
+        }
+        $actionError = $result['error'];
+    }
+}
 $licenses = $svc->myLicenses((string)$_SESSION['user_id']);
+$statuspage = licenseProductBySlug('statuspage');
 
 $currentUser      = getCurrentUser();
 $currentUserName  = trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''));
@@ -43,19 +60,46 @@ ob_start();
     <?php endif; ?>
 </div>
 
+<?php if (($_GET['payment'] ?? '') === 'success'): ?>
+    <div class="ds-alert ds-alert--success mb-5" role="status"><i class="fas fa-circle-check mt-0.5" aria-hidden="true"></i>
+        <span>Danke für Ihre Bestellung. Sobald die Zahlung bestätigt ist, erscheint die Lizenz hier, meist nach wenigen Sekunden. Laden Sie die Seite dann neu.</span></div>
+<?php elseif (isset($_GET['cancelled'])): ?>
+    <div class="ds-alert ds-alert--info mb-5" role="status"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
+        <span>Gekündigt. Die Lizenz läuft bis zum Ende des bezahlten Monats, es kommt keine weitere Abbuchung. Bis dahin können Sie die Kündigung zurücknehmen.</span></div>
+<?php elseif (isset($_GET['renewed'])): ?>
+    <div class="ds-alert ds-alert--success mb-5" role="status"><i class="fas fa-circle-check mt-0.5" aria-hidden="true"></i>
+        <span>Kündigung zurückgenommen. Das Abo läuft weiter wie bisher.</span></div>
+<?php endif; ?>
+<?php if ($actionError): ?>
+    <div class="ds-alert ds-alert--error mb-5" role="alert"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span><?= htmlspecialchars($actionError) ?></span></div>
+<?php endif; ?>
+
 <?php if (empty($licenses)): ?>
     <div class="ds-card p-10 md:p-14 text-center">
         <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas fa-key text-xl" aria-hidden="true"></i></span>
         <h2 class="font-display text-xl font-bold mb-2">Noch keine Lizenzen</h2>
         <p class="text-[15px] mb-6" style="color:var(--ds-muted)">Sobald Sie eine Software oder ein Plugin mit Lizenz erwerben, erscheint der Schlüssel hier.</p>
-        <a href="/hostdesk" class="ds-btn ds-btn--navy">HostDesk ansehen</a>
+        <?php if (licenseProductOrderable($statuspage)): ?>
+            <a href="/statusseite" class="ds-btn ds-btn--navy"><?= htmlspecialchars($statuspage['name']) ?> ansehen</a>
+            <p class="text-sm mt-4"><a href="/hostdesk" class="font-semibold underline" style="color:var(--ds-navy-600)">HostDesk ansehen</a></p>
+        <?php else: ?>
+            <a href="/hostdesk" class="ds-btn ds-btn--navy">HostDesk ansehen</a>
+        <?php endif; ?>
     </div>
 <?php else: ?>
 
 <div class="flex flex-col gap-5">
     <?php foreach ($licenses as $lic):
         $allowedIps = json_decode($lic['allowed_ips'] ?? 'null', true) ?? [];
+        // Abgelaufen zählt auch, wenn validate den Status noch nicht umgestellt hat
+        if ($lic['status'] === 'active' && $lic['expires_at'] && strtotime($lic['expires_at']) < time()) {
+            $lic['status'] = 'expired';
+        }
         $canEdit    = !in_array($lic['status'], ['suspended', 'expired'], true);
+        $licSub     = licenseSubscriptionForLicense((int) $lic['id']);
+        $subRunning = $licSub && in_array($licSub['status'], ['active', 'past_due'], true);
+        $release    = licenseLatestRelease((int) $lic['product_id']);
+        $changesLeft = licenseBindingChangesLeft((int) $lic['id']);
         $isHostdesk = $lic['product_slug'] === 'hostdesk';
         [$stLabel, $stStyle, $stIcon] = $statusMeta[$lic['status']] ?? [ucfirst($lic['status']), 'background:var(--ds-surface-muted);color:var(--ds-muted)', 'fa-circle'];
         [$tyIcon, $tyLabel] = $typeLabels[$lic['type']] ?? ['fa-key', $lic['type']];
@@ -64,7 +108,7 @@ ob_start();
         $hasBinding = !empty($lic['domain']) || !empty($allowedIps);
         $domainJs = htmlspecialchars(json_encode($lic['domain'] ?? ''), ENT_QUOTES);
     ?>
-    <article class="ds-card overflow-hidden" aria-labelledby="lic-title-<?= (int) $lic['id'] ?>">
+    <article id="lic-<?= (int) $lic['id'] ?>" class="ds-card overflow-hidden scroll-mt-24" aria-labelledby="lic-title-<?= (int) $lic['id'] ?>">
 
         <!-- Kopfzeile -->
         <div class="flex flex-wrap items-center justify-between gap-3 px-5 md:px-6 py-4" style="background:var(--ds-navy-800)">
@@ -134,6 +178,56 @@ ob_start();
                 </div>
             </dl>
 
+            <?php if ($release): ?>
+            <!-- Download der neuesten Version, nur mit gültiger Lizenz -->
+            <div class="pt-5" style="border-top:1px solid var(--ds-surface-muted)">
+                <p class="text-xs font-bold uppercase tracking-[.1em] mb-2" style="color:var(--ds-muted)">Download</p>
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <p class="text-[15px]"><strong>Version <?= htmlspecialchars($release['version']) ?></strong>
+                        <span style="color:var(--ds-muted)">vom <?= date('d.m.Y', strtotime($release['created_at'])) ?> · <?= licenseFormatSize((int) $release['file_size']) ?></span></p>
+                    <?php if ($lic['status'] === 'active'): ?>
+                        <a href="/api/licenses/<?= (int) $lic['id'] ?>/download" class="ds-btn ds-btn--navy ds-btn--sm self-start sm:self-auto" download>
+                            <i class="fas fa-download text-xs" aria-hidden="true"></i> Herunterladen</a>
+                    <?php else: ?>
+                        <span class="text-sm" style="color:var(--ds-muted)">Downloads und Updates gibt es nur mit gültiger Lizenz.</span>
+                    <?php endif; ?>
+                </div>
+                <?php if (!empty($release['changelog'])): ?>
+                    <details class="mt-2 text-sm">
+                        <summary class="cursor-pointer font-semibold inline-flex items-center min-h-[44px]" style="color:var(--ds-navy-600)">Was ist neu in <?= htmlspecialchars($release['version']) ?></summary>
+                        <div class="whitespace-pre-line leading-relaxed pb-1" style="color:var(--ds-ink-soft)"><?= htmlspecialchars($release['changelog']) ?></div>
+                    </details>
+                <?php endif; ?>
+                <p class="text-xs mt-1 break-all" style="color:var(--ds-muted)">SHA-256: <code class="font-mono"><?= htmlspecialchars($release['sha256']) ?></code></p>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($licSub): ?>
+            <!-- Abo hinter der Lizenz -->
+            <div class="rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style="background:var(--ds-bg);border:1px solid var(--ds-border)">
+                <p class="text-sm">
+                    <strong>Abo: <?= number_format((float) $licSub['monthly_price'], 2, ',', '.') ?> € / Monat</strong>
+                    <span style="color:var(--ds-muted)">·
+                    <?php if (!$subRunning): ?>beendet am <?= date('d.m.Y', strtotime($licSub['cancelled_at'] ?? $licSub['updated_at'] ?? 'now')) ?>
+                    <?php elseif ($licSub['cancel_at_period_end']): ?>gekündigt, läuft bis <?= $licSub['current_period_end'] ? date('d.m.Y', strtotime($licSub['current_period_end'])) : '–' ?>
+                    <?php elseif ($licSub['status'] === 'past_due'): ?>Abbuchung offen, Stripe versucht es erneut
+                    <?php else: ?>nächste Abbuchung am <?= $licSub['next_billing_date'] ? date('d.m.Y', strtotime($licSub['next_billing_date'])) : '–' ?><?php endif; ?></span>
+                </p>
+                <?php if ($subRunning && $licSub['cancel_at_period_end']): ?>
+                    <form method="POST" class="self-start sm:self-auto">
+                        <input type="hidden" name="action" value="renew_license">
+                        <input type="hidden" name="subscription_id" value="<?= (int) $licSub['id'] ?>">
+                        <button type="submit" class="ds-btn ds-btn--light ds-btn--sm">Kündigung zurücknehmen</button>
+                    </form>
+                <?php elseif ($subRunning): ?>
+                    <button type="button" class="ds-btn ds-btn--light ds-btn--sm self-start sm:self-auto js-cancel-license" data-sub="<?= (int) $licSub['id'] ?>"
+                            data-product="<?= htmlspecialchars($lic['product_name']) ?>" data-until="<?= $licSub['current_period_end'] ? date('d.m.Y', strtotime($licSub['current_period_end'])) : '' ?>">Abo kündigen</button>
+                <?php elseif ($lic['status'] === 'expired' && ($product = licenseProductBySlug($lic['product_slug'])) && licenseProductOrderable($product)): ?>
+                    <a href="/<?= licenseProductPath($lic['product_slug']) ?>" class="ds-btn ds-btn--navy ds-btn--sm self-start sm:self-auto">Neu bestellen</a>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
             <!-- Hinweise -->
             <?php if ($lic['status'] === 'suspended'): ?>
                 <div class="rounded-lg px-4 py-3 text-sm flex items-start gap-3" role="alert" style="background:var(--ds-warn-bg);border:1px solid var(--ds-warn-border);color:var(--ds-warn)">
@@ -141,12 +235,12 @@ ob_start();
                 </div>
             <?php elseif ($lic['status'] === 'expired'): ?>
                 <div class="rounded-lg px-4 py-3 text-sm flex items-start gap-3" role="alert" style="background:var(--ds-danger-bg);border:1px solid var(--ds-danger-border);color:var(--ds-danger-ink)">
-                    <i class="fas fa-circle-xmark mt-0.5" aria-hidden="true"></i><span>Diese Lizenz ist abgelaufen. Bitte erneuern Sie Ihr Abonnement. <a href="/dashboard/invoices" class="underline font-semibold">Zu den Rechnungen</a></span>
+                    <i class="fas fa-circle-xmark mt-0.5" aria-hidden="true"></i><span>Diese Lizenz ist abgelaufen; die Software ist gesperrt. <?php if ($licSub): ?>Mit einer neuen Bestellung behalten Sie Schlüssel und Bindung.<?php else: ?>Bitte erneuern Sie Ihr Abonnement. <a href="/dashboard/invoices" class="underline font-semibold">Zu den Rechnungen</a><?php endif; ?></span>
                 </div>
             <?php elseif ($canEdit && !$hasBinding && !$isHostdesk): ?>
                 <div class="rounded-lg px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background:var(--ds-note-bg);border:1px solid var(--ds-note-border);color:var(--ds-note-ink)">
                     <span><i class="fas fa-triangle-exclamation mr-2" aria-hidden="true"></i><strong>Noch nicht aktiviert:</strong> Tragen Sie Ihre Domain oder IP-Adresse ein, damit die Lizenz funktioniert.</span>
-                    <button type="button" class="ds-btn ds-btn--navy ds-btn--sm js-binding" data-id="<?= (int) $lic['id'] ?>" data-domain="<?= htmlspecialchars($lic['domain'] ?? '') ?>" data-ips="<?= htmlspecialchars(json_encode($allowedIps)) ?>">Jetzt eintragen</button>
+                    <button type="button" class="ds-btn ds-btn--navy ds-btn--sm js-binding" data-id="<?= (int) $lic['id'] ?>" data-domain="<?= htmlspecialchars($lic['domain'] ?? '') ?>" data-ips="<?= htmlspecialchars(json_encode($allowedIps)) ?>" data-left="<?= $hasBinding ? $changesLeft : '' ?>">Jetzt eintragen</button>
                 </div>
             <?php endif; ?>
 
@@ -157,7 +251,7 @@ ob_start();
                         <i class="fas fa-pen-to-square text-xs" aria-hidden="true"></i> Domain/IP-Änderung beantragen
                     </button>
                 <?php elseif ($canEdit): ?>
-                    <button type="button" class="ds-btn ds-btn--light ds-btn--sm js-binding" data-id="<?= (int) $lic['id'] ?>" data-domain="<?= htmlspecialchars($lic['domain'] ?? '') ?>" data-ips="<?= htmlspecialchars(json_encode($allowedIps)) ?>">
+                    <button type="button" class="ds-btn ds-btn--light ds-btn--sm js-binding" data-id="<?= (int) $lic['id'] ?>" data-domain="<?= htmlspecialchars($lic['domain'] ?? '') ?>" data-ips="<?= htmlspecialchars(json_encode($allowedIps)) ?>" data-left="<?= $hasBinding ? $changesLeft : '' ?>">
                         <i class="fas fa-globe text-xs" aria-hidden="true"></i> Domain / IP bearbeiten
                     </button>
                 <?php endif; ?>
@@ -189,7 +283,7 @@ ob_start();
             <button type="button" class="js-close w-10 h-10 rounded-lg grid place-items-center" aria-label="Schließen" style="color:var(--ds-muted)"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="p-6 flex flex-col gap-5">
-            <p class="text-sm" style="color:var(--ds-muted)">Die Lizenzprüfung schlägt fehl, wenn die Anfrage von einer anderen Domain oder IP kommt.</p>
+            <p class="text-sm" style="color:var(--ds-muted)">Die Lizenzprüfung schlägt fehl, wenn die Anfrage von einer anderen Domain oder IP kommt. Tragen Sie mindestens eins von beiden ein.</p>
             <div>
                 <label class="block text-sm font-semibold mb-1.5" for="bindDomain">Domain</label>
                 <input id="bindDomain" type="text" placeholder="example.com" class="w-full px-3 py-2">
@@ -200,6 +294,7 @@ ob_start();
                 <textarea id="bindIps" rows="3" placeholder="1.2.3.4&#10;5.6.7.8" class="w-full px-3 py-2 font-mono resize-none"></textarea>
                 <p class="text-xs mt-1" style="color:var(--ds-muted)">Eine IP pro Zeile. Leer lassen = keine Einschränkung.</p>
             </div>
+            <p id="bindingLimit" class="hidden text-sm" style="color:var(--ds-muted)"></p>
             <div id="bindingError" class="hidden rounded-lg px-3 py-2 text-sm" role="alert" style="background:var(--ds-danger-bg);border:1px solid var(--ds-danger-border);color:var(--ds-danger-ink)"></div>
             <div class="flex gap-3">
                 <button type="button" id="bindingSaveBtn" class="ds-btn ds-btn--navy flex-1">Speichern</button>
@@ -208,6 +303,21 @@ ob_start();
         </div>
     </div>
 </div>
+
+<!-- Abo einer Lizenz kündigen -->
+<dialog id="licCancelDialog" class="ds-dialog" aria-labelledby="licCancelTitle">
+    <div class="ds-dialog__head">
+        <h2 id="licCancelTitle" class="font-display font-bold text-xl">Abo kündigen?</h2>
+        <form method="dialog"><button class="ds-dialog__close" aria-label="Schließen"><i class="fas fa-xmark" aria-hidden="true"></i></button></form>
+    </div>
+    <p class="text-[15px]" style="color:var(--ds-muted)" id="licCancelText"></p>
+    <form method="POST" class="flex flex-wrap gap-3 mt-6">
+        <input type="hidden" name="action" value="cancel_license">
+        <input type="hidden" name="subscription_id" id="licCancelSub" value="">
+        <button type="submit" class="ds-btn ds-btn--danger">Kündigen</button>
+        <button type="button" class="ds-btn ds-btn--light" data-close>Abbrechen</button>
+    </form>
+</dialog>
 
 <!-- Modal: Offline-Token -->
 <div id="offlineModal" class="hidden fixed inset-0 z-[10000] flex items-center justify-center p-4" style="background:rgba(6,13,24,.6)" role="dialog" aria-modal="true" aria-labelledby="offlineTitle">
@@ -294,6 +404,15 @@ ob_start();
         setTimeout(() => { label.textContent = orig; }, 2000);
     }
 
+    // Abo kündigen: Bestätigung mit dem Datum, bis zu dem die Lizenz läuft
+    document.querySelectorAll('.js-cancel-license').forEach((btn) => btn.addEventListener('click', () => {
+        $('licCancelSub').value = btn.dataset.sub;
+        $('licCancelText').textContent = btn.dataset.product + ' läuft bis ' + (btn.dataset.until ? 'zum ' + btn.dataset.until : 'zum Ende des bezahlten Monats')
+            + ', es kommt keine weitere Abbuchung. Danach sperrt die Software, Downloads und Updates enden. Bis dahin können Sie die Kündigung zurücknehmen.';
+        $('licCancelDialog').showModal();
+    }));
+    document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
     // Kopieren
     document.querySelectorAll('.js-copy').forEach((btn) => btn.addEventListener('click', () => {
         navigator.clipboard.writeText(btn.dataset.copy).then(() => flash(btn, 'Kopiert'));
@@ -316,6 +435,12 @@ ob_start();
         $('bindDomain').value = btn.dataset.domain || '';
         $('bindIps').value = ips.join('\n');
         $('bindingError').classList.add('hidden');
+        // Grenze für Wechsel; das erste Eintragen zählt nicht
+        const left = btn.dataset.left;
+        $('bindingLimit').classList.toggle('hidden', left === '');
+        $('bindingLimit').textContent = left === '0'
+            ? 'Sie haben die Bindung in den letzten 30 Tagen schon <?= LICENSE_BINDING_CHANGES_PER_30_DAYS ?>-mal geändert. Eilt es, schreiben Sie mir ein Ticket.'
+            : 'Sie können die Bindung noch ' + left + '-mal in 30 Tagen ändern.';
         openModal('bindingModal', 'bindDomain');
     }));
     $('bindingSaveBtn').addEventListener('click', async () => {
@@ -331,12 +456,11 @@ ob_start();
             });
             const data = await res.json();
             if (!res.ok) { err.textContent = data.error || 'Fehler beim Speichern.'; err.classList.remove('hidden'); return; }
-            const d = $(`domain-display-${bindingId}`), i = $(`ips-display-${bindingId}`);
-            if (d) d.textContent = domain || 'nicht gesetzt';
-            if (i) i.textContent = ips.length ? ips.join(', ') : 'keine Einschränkung';
-            closeModal($('bindingModal'));
+            // Neu laden: der Aktivierungs-Hinweis und die verbleibenden Wechsel ändern sich mit
+            location.hash = 'lic-' + bindingId;
+            location.reload();
         } catch (e) {
-            err.textContent = 'Netzwerkfehler. Bitte versuche es erneut.'; err.classList.remove('hidden');
+            err.textContent = 'Keine Verbindung. Bitte versuchen Sie es erneut.'; err.classList.remove('hidden');
         } finally {
             btn.disabled = false; btn.textContent = 'Speichern';
         }

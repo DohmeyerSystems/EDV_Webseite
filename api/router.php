@@ -1333,6 +1333,44 @@ try {
             sendJsonResponse($svc->verifyOfflineToken($token, $productSlug));
             break;
 
+        // ── POST /api/licenses/update-check  – Software fragt nach Updates ──────
+        // Prüft die Lizenz wie validate (Bindung, Ablauf) und liefert die neueste Version mit einem Download-Link,
+        // der LICENSE_DOWNLOAD_TOKEN_TTL Sekunden gilt. Ohne gültige Lizenz: 403, kein Link.
+        case 'licenses/update-check':
+            if ($method !== 'POST') sendErrorResponse('Method not allowed', 405);
+            require_once __DIR__ . '/../includes/license-subscriptions.php';
+            $licenseKey  = trim($input['license_key']     ?? '');
+            $productSlug = trim($input['product_slug']    ?? '');
+            $domain      = trim($input['domain']          ?? ($_SERVER['HTTP_HOST'] ?? ''));
+            $ip          = trim($input['server_ip']       ?? ($_SERVER['REMOTE_ADDR'] ?? ''));
+            $current     = trim($input['current_version'] ?? '');
+            if (!$licenseKey || !$productSlug) sendErrorResponse('license_key und product_slug erforderlich', 400);
+            [$status, $body] = licenseUpdateCheck($licenseKey, $productSlug, $domain ?: null, $ip ?: null, $current);
+            sendJsonResponse($body, $status);
+            break;
+
+        // ── GET /api/licenses/download?token=…  – Download aus der Update-Prüfung ──
+        case 'licenses/download':
+            if ($method !== 'GET') sendErrorResponse('Method not allowed', 405);
+            require_once __DIR__ . '/../includes/license-subscriptions.php';
+            $resolved = licenseResolveDownloadToken((string) ($_GET['token'] ?? ''));
+            if (isset($resolved['error'])) sendErrorResponse($resolved['error'], $resolved['status']);
+            licenseService()->logActivation((int) $resolved['license']['id'], $_SERVER['REMOTE_ADDR'] ?? null, null, 'validate', 'download ' . $resolved['release']['version']);
+            licenseSendRelease($resolved['release']);
+
+        // ── GET /api/licenses/{id}/download[?release=…]  – Download im Kundenbereich ──
+        case (preg_match('#^licenses/(\d+)/download$#', $route, $m) ? $route : '!!'):
+            if ($method !== 'GET') sendErrorResponse('Method not allowed', 405);
+            if (!isLoggedIn()) sendErrorResponse('Nicht authentifiziert', 401);
+            require_once __DIR__ . '/../includes/license-subscriptions.php';
+            $lic = licenseService()->getLicenseById((int) $m[1]);
+            if (!$lic || (string) $lic['user_id'] !== (string) $_SESSION['user_id']) sendErrorResponse('Lizenz nicht gefunden', 404);
+            if (!licenseIsUsable($lic)) sendErrorResponse('Downloads gibt es nur mit gültiger Lizenz.', 403);
+            $release = isset($_GET['release']) ? licenseReleaseById((int) $_GET['release']) : licenseLatestRelease((int) $lic['product_id']);
+            if (!$release || !$release['published'] || (int) $release['product_id'] !== (int) $lic['product_id']) sendErrorResponse('Version nicht gefunden', 404);
+            licenseService()->logActivation((int) $lic['id'], $_SERVER['REMOTE_ADDR'] ?? null, null, 'validate', 'download ' . $release['version'] . ' (Kundenbereich)');
+            licenseSendRelease($release);
+
         // ── GET /api/licenses/mine  – customer's own licenses ─────────────────
         case 'licenses/mine':
             if ($method !== 'GET') sendErrorResponse('Method not allowed', 405);
@@ -1389,6 +1427,15 @@ try {
                 $validIps[] = $ip;
             }
 
+            // Wechsel der Bindung: höchstens LICENSE_BINDING_CHANGES_PER_30_DAYS in 30 Tagen (das erste Eintragen zählt nicht)
+            require_once __DIR__ . '/../includes/license-subscriptions.php';
+            if (!licenseBindingChangeAllowed($lic, $domain !== '' ? $domain : null, $validIps)) {
+                $nextFree = licenseBindingNextFreeAt($lid);
+                sendErrorResponse('Sie haben die Bindung in den letzten 30 Tagen schon ' . LICENSE_BINDING_CHANGES_PER_30_DAYS . '-mal geändert. '
+                    . ($nextFree ? 'Die nächste Änderung ist ab ' . date('d.m.Y', strtotime($nextFree)) . ' möglich. ' : '')
+                    . 'Eilt es, schreiben Sie mir ein Ticket.', 429);
+            }
+            licenseRecordBindingChange($lic, $domain !== '' ? $domain : null, $validIps, $_SESSION['user_id']);
             $svc->updateLicense($lid, [
                 'domain'      => $domain !== '' ? $domain : null,
                 'allowed_ips' => !empty($validIps) ? $validIps : null,

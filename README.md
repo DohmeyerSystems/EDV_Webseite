@@ -19,6 +19,7 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 | **Webspace** | Webspace-Abos, Provisionierung über Plesk; Reselling läuft auf dohmeyer-reseller.de (`/reselling/webspace` leitet per 301 dorthin) | `includes/PleskService.php`, `pages/webspace.php` |
 | **Discord-Bot-Hosting** | Bot-Server bestellen/verwalten, Provisionierung über Pterodactyl, Planwechsel | `includes/PterodactylService.php`, `includes/DiscordService.php`, `pages/dashboard/discord-bot-*.php` |
 | **HostDesk & Lizenzen** | Produktseite HostDesk, Lizenzverwaltung mit RSA-signierten Lizenzen, Abo-Abrechnung | `pages/hostdesk.php`, `includes/LicenseService.php`, `includes/LicenseCrypto.php`, `client/dohmeyer-license.php` |
+| **Software-Lizenzen im Abo** | Statusseiten-Software als Monatsabo: Bestellung über Stripe, Schlüssel, Bindung und Download im Kundenbereich, Updates nur mit gültiger Lizenz, Sperre nach Ablauf | `pages/license-product.php`, `includes/license-subscriptions.php`, `pages/dashboard/licenses.php`, `pages/admin/license-releases.php` |
 | **Support** | Ticketsystem mit Anhängen (auch ohne Login per Ticket-Lookup) | `pages/ticket.php`, `pages/admin/tickets.php`, `api/tickets.php` |
 | **Statusseite** | Service-Monitoring, Incidents, Wartungen, Badges, öffentliche API-Doku | `includes/StatusService.php`, `pages/status/`, `pages/admin/status/` |
 | **Admin** | Benutzer, Bestellungen, Rechnungen, Angebote, Services, Portfolio, Jobs, Banner, E-Mail-Einstellungen, Stripe-Monitor | `pages/admin/`, `templates/admin-layout.php` |
@@ -129,6 +130,9 @@ Test: `php tests/csrf/run.php`.
    ```bash
    php scripts/run-stripe-migration.php
    ```
+   ```bash
+   php scripts/run-license-subscription-migration.php
+   ```
 6. **Schreibrechte** für `uploads/` und `cache/`.
 7. **Cronjobs** einrichten:
 
@@ -136,7 +140,7 @@ Test: `php tests/csrf/run.php`.
 |---|---|---|
 | `cron/status-health-checks.php` | alle 5 Minuten | Health-Checks der Statusseite |
 | `cron/process-plan-downgrades.php` | täglich 02:00 | geplante Plan-Downgrades ausführen |
-| `cron/license-subscription-billing.php` | täglich | Lizenz-Abos abrechnen (1 Rechnung pro Monat) |
+| `cron/license-subscription-billing.php` | täglich | Lizenzen ohne Stripe-Abo abrechnen (1 Rechnung pro Monat) |
 | `cron/suspend-overdue-servers.php` | täglich | überfällige Discord-Bot-Server sperren (fragt bei Stripe-Abos erst Stripe) |
 | `cron/stripe-legacy-renewals.php` | täglich, z. B. 09:20 | Altabos aus der Mollie-Zeit: Zahlungslink zur Umstellung auf Stripe |
 | `cron/quote-invoice-mails.php` | stündlich | Rechnungen zu angenommenen Angeboten senden, die bei der Annahme noch Entwurf waren |
@@ -220,9 +224,9 @@ Lexware Office ist vollständig ersetzt durch **Haben**, die eigene Buchhaltung 
 | Admin erstellt Angebot (`/admin/quotes`) | Angebot mit den Positionen aus dem Formular anlegen und festschreiben (`orders.haben_quote_id`); Haben schickt es mit seiner Mail-Vorlage und dem PDF an den Kunden, dazu den Link zum Annehmen im Kundenbereich |
 | Kunde nimmt Angebot an (Kundenbereich → Bestellungen) | Rechnung aus dem Angebot und festschreiben (`orders.haben_invoice_id`); Haben schickt sie mit Zahlungslink (`/checkout?invoice=…`) an den Kunden. Bleibt sie wegen einer Rückfrage Entwurf, sendet `cron/quote-invoice-mails.php` sie nach dem Festschreiben |
 | Kunde lehnt Angebot ab | Absage am Angebot vermerken |
-| Bezahlte Stripe-Periode eines Abos (Discord-Bot, Webspace, HostDesk) | Rechnung mit „bereits bezahlt“ (Stripe) und dem Leistungszeitraum der Periode, Referenz `stripe-<Stripe-Rechnung>`: ein wiederholter Webhook erzeugt keine zweite Rechnung |
+| Bezahlte Stripe-Periode eines Abos (Discord-Bot, Webspace, HostDesk, Lizenz-Abo) | Rechnung mit „bereits bezahlt“ (Stripe) und dem Leistungszeitraum der Periode, Referenz `stripe-<Stripe-Rechnung>`: ein wiederholter Webhook erzeugt keine zweite Rechnung |
 | Bezahlte Bestellung, Domain | Rechnung mit „bereits bezahlt“ (Stripe), Referenz `stripe-<Zahlung>` |
-| Lizenz-Abo (Cron) | Rechnung je Lizenz und Monat, Referenz `license-<id>-<JJJJ-MM>` |
+| Lizenz ohne Stripe-Abo (Cron) | Rechnung je Lizenz und Monat, Referenz `license-<id>-<JJJJ-MM>` |
 | Manuelle Rechnung (`/admin/invoices`) | Rechnung anlegen und festschreiben |
 | Kunde bezahlt offene Rechnung online | Stripe Checkout über den offenen Betrag; in Haben kommt die Zahlung über den Stripe-Abruf im Bankabgleich an |
 | PDFs im Kundenportal | `/api/haben-pdf.php` lädt das beim Festschreiben gespeicherte PDF, nur für eigene Belege (Admins alle) |
@@ -277,6 +281,7 @@ Mollie ist vollständig ersetzt. Einmalzahlungen (Bestellung, offene Rechnung, D
 | Upgrade Discord-Bot | Preis sofort, Anteil sofort abgebucht | Ressourcen sofort, anteilige Rechnung über `invoice.paid` |
 | Downgrade Discord-Bot | neuer Preis ab nächster Periode | Ressourcen zum Periodenende (`cron/process-plan-downgrades.php`) |
 | Kündigung Discord-Bot | zum Periodenende | Server bis dahin aktiv, `customer.subscription.deleted` sperrt |
+| Lizenz-Abo (Statusseite) | Checkout (Modus subscription), dann monatlich | erste Zahlung legt die Lizenz an, jede weitere verlängert sie bis zur nächsten Abbuchung plus 3 Tage; Kündigung im Kundenbereich zum Periodenende, `customer.subscription.deleted` lässt die Lizenz dann auslaufen |
 | Kündigung Webspace | zum Periodenende (gesperrter Webspace: sofort) | Webspace bis dahin aktiv, Kündigung zurücknehmbar; `customer.subscription.deleted` löscht ihn in Plesk. Altabos ohne Stripe-Abo beendet `cron/webspace-cancellations.php` |
 | HostDesk-Freigabe (Admin) | – | E-Mail mit signiertem Zahlungslink (`/api/stripe-pay.php`), der beim Klick ein frisches Checkout startet (eine Checkout-Sitzung verfällt nach 24 h, der Link nicht) |
 | Abbuchung fehlgeschlagen | Stripe wiederholt | Hinweis an den Admin; bei SEPA sperrt der Cron erst, wenn Stripe das Abo nicht mehr als aktiv führt |
@@ -292,6 +297,39 @@ php tests/stripe/run.php
 ```
 
 Ohne Netz prüft das Formular-Kodierung, Webhook-Signatur, Zahlungslinks und das Lesen der Stripe-Objekte (vor und nach API-Version 2025-03). Mit `STRIPE_OPENAPI_SPEC` (OpenAPI-Beschreibung von Stripe, z. B. aus [stripe-mock](https://github.com/stripe/stripe-mock) unter `embedded/openapi/spec3.json`) prüft er jeden Parameternamen der Anfragen, mit `STRIPE_MOCK_URL` dieselben Abläufe gegen stripe-mock. Nie gegen das echte Stripe-Konto.
+
+## Software-Lizenzen im Abo
+
+Zuerst die Statusseiten-Software (Produkt `statuspage`, Seite `/statusseite`). Weitere Produkte: Eintrag in
+`license_products` (Typ `software`), Route in `index.php` und `LICENSE_PRODUCT_PATHS` in `includes/license-subscriptions.php`.
+
+### Einrichtung
+
+1. `php scripts/run-license-subscription-migration.php` (Tabellen `license_subscriptions`, `license_subscription_payments`, `license_releases`, `license_binding_changes`, Spalte `licenses.subscription_id`, Produkt `statuspage` ohne Preis).
+2. Monatspreis unter **Admin → Lizenz-Produkte** setzen. Ohne Preis zeigt `/statusseite` „Noch nicht bestellbar“.
+3. Version hochladen unter **Admin → Versionen** (`.zip` oder `.tar.gz`, Versionsnummer wie `1.4.0`). Die Dateien liegen in `uploads/releases/`, das die `.htaccess` sperrt; `upload_max_filesize` und `post_max_size` in PHP begrenzen die Größe.
+
+### Regeln
+
+| | |
+| --- | --- |
+| Laufzeit | monatlich im Voraus über Stripe, kündbar im Kundenbereich zum Ende des bezahlten Monats, Kündigung bis dahin zurücknehmbar |
+| Bindung | Domain und/oder IP-Adressen; der Kunde trägt sie im Kundenbereich ein, danach bis zu 3 Wechsel in 30 Tagen (`LICENSE_BINDING_CHANGES_PER_30_DAYS`), mehr per Ticket |
+| Ablauf | Lizenz gilt bis zur nächsten Abbuchung plus 3 Tage (`LICENSE_GRACE_DAYS`), damit eine wiederholte Abbuchung nicht sofort sperrt. Nach einer Kündigung endet sie ohne diese Tage zum Periodenende. Offline-Tokens gelten höchstens bis zum Ablauf |
+| Updates und Download | nur mit aktiver, nicht abgelaufener Lizenz; im Kundenbereich und über die Update-Prüfung |
+| Neu bestellen | nach Ablauf über `/statusseite`; das neue Abo übernimmt Schlüssel und Bindung der alten Lizenz |
+
+### Schnittstelle für die Software
+
+Die Software bindet `client/dohmeyer-license.php` ein (Produkt-Slug `statuspage`, öffentlicher Schlüssel aus **Admin → Lizenz-Produkte**). Der Client prüft beim Start und sperrt ohne gültige Lizenz; `dhlc_check_update()` fragt nach Updates.
+
+| Anfrage | Antwort |
+| --- | --- |
+| `POST /api/licenses/validate` mit `license_key`, `product_slug`, `domain`, optional `server_ip` | `valid`, `expires_at`, `offline_token` (RSA-signiert, höchstens 7 Tage, nie über den Ablauf hinaus) |
+| `POST /api/licenses/update-check` mit denselben Feldern und `current_version` | ohne gültige Lizenz 403; sonst `update_available`, `latest_version`, `changelog`, `sha256`, `size`, `download_url` (15 Minuten gültig) |
+| `GET /api/licenses/download?token=…` | die Datei; prüft beim Abruf noch einmal, ob die Lizenz gilt |
+
+Der alte Abrechnungs-Cron (`cron/license-subscription-billing.php`) lässt Lizenzen aus, die Stripe abbucht (Lizenz-Abos und HostDesk).
 
 ## Nicht im Repository
 

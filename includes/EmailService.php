@@ -186,6 +186,25 @@ class EmailService {
         return $ok;
     }
 
+    /** Lizenz-Abo gestartet (erste Zahlung über Stripe): Schlüssel und nächster Schritt (Bindung eintragen) */
+    public function sendLicenseSubscriptionStartedEmail($userId, $userEmail, $userName, string $productName, string $licenseKey) {
+        $h = fn($v) => htmlspecialchars((string) $v);
+        $subject = 'Ihre Lizenz für ' . $productName;
+        $message = '
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <p>Hallo ' . $h($userName ?: 'Kunde') . ',</p>
+            <p>vielen Dank für Ihre Bestellung. Die Zahlung ist eingegangen, Ihre Lizenz für <strong>' . $h($productName) . '</strong> ist angelegt:</p>
+            <p style="font-family: monospace; font-size: 20px; letter-spacing: .1em; padding: 12px 16px; background: #f4f1ea; border-radius: 8px; text-align: center;">' . $h($licenseKey) . '</p>
+            <p>Damit sie funktioniert, tragen Sie bitte im Kundenbereich die Domain oder IP-Adresse Ihres Servers ein. Dort laden Sie auch die aktuelle Version herunter.</p>
+            <p style="text-align:center;margin:28px 0;">
+                <a href="' . $h(SITE_URL . '/dashboard/licenses') . '" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;">Zu meinen Lizenzen</a>
+            </p>
+            <p>Die Rechnung finden Sie im Kundenbereich unter „Rechnungen“. Das Abo ist monatlich kündbar, jederzeit bei der Lizenz im Kundenbereich.</p>
+            <p style="color: #666; font-size: 14px; margin-top: 32px;">Mit freundlichen Grüßen<br>Phil Dohmeyer · Dohmeyer Systems</p>
+        </div>';
+        return $this->sendEmail($userId, $userEmail, $subject, $message, 'license_subscription');
+    }
+
     /**
      * Send ticket confirmation email to customer
      */

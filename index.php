@@ -107,6 +107,11 @@ switch($route) {
     case 'hostdesk':
         require_once 'pages/hostdesk.php';
         break;
+
+    case 'statusseite':   // Software-Lizenz im Monatsabo; weitere Produkte: LICENSE_PRODUCT_PATHS
+        $licenseProductSlug = 'statuspage';
+        require_once 'pages/license-product.php';
+        break;
 		
     case 'webspace':
         require_once 'pages/webspace.php';
@@ -342,6 +347,12 @@ switch($route) {
         requireAuth();
         requireRole('admin');
         require_once 'pages/admin/license-products.php';
+        break;
+
+    case 'admin/licenses/releases':
+        requireAuth();
+        requireRole('admin');
+        require_once 'pages/admin/license-releases.php';
         break;
 		
 

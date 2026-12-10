@@ -159,6 +159,9 @@
         <a href="/admin/licenses/products" class="nav-item <?= adminNavActive('/admin/licenses/products') ?>">
             <i class="icon fas fa-box"></i> Lizenz-Produkte
         </a>
+        <a href="/admin/licenses/releases" class="nav-item <?= adminNavActive('/admin/licenses/releases') ?>">
+            <i class="icon fas fa-download"></i> Versionen
+        </a>
 
         <!-- Projekte & Content -->
         <div class="sidebar-section-label">Projekte & Content</div>

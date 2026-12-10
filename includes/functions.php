@@ -884,6 +884,14 @@ function loginPurpose(?string $path): ?string
         }
         return 'um das Monatspaket zu buchen';
     }
+    if (preg_match('~^/([a-z-]+)(\?|$)~', $path, $m)) {
+        require_once __DIR__ . '/license-subscriptions.php';
+        $slug = array_search($m[1], LICENSE_PRODUCT_PATHS, true);
+        $product = $slug !== false ? licenseProductBySlug($slug) : null;
+        if (licenseProductOrderable($product)) {
+            return sprintf('um die Lizenz „%s“ für %s € im Monat zu bestellen', $product['name'], number_format((float) $product['price_monthly'], 2, ',', '.'));
+        }
+    }
     $map = [
         '~^/(accept-quote|dashboard/orders)~'              => 'um Ihr Angebot anzusehen und anzunehmen',
         '~^/(checkout|payment/invoice|dashboard/invoices)~' => 'um Ihre Rechnung zu bezahlen',

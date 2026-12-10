@@ -266,6 +266,11 @@ class LicenseService
     // ── Build / refresh an RSA-signed offline token ───────────────────────────
     private function buildOfflineToken(array $license, array $product): string
     {
+        // Offline gilt der Token höchstens bis zum Ablauf der Lizenz: nach Ablauf gesperrt, auch ohne Internet
+        $validUntil = time() + self::TOKEN_TTL;
+        if (!empty($license['expires_at'])) {
+            $validUntil = min($validUntil, strtotime($license['expires_at']));
+        }
         $payload = [
             'license_key' => $license['license_key'],
             'product_id'  => (int)$license['product_id'],
@@ -275,7 +280,7 @@ class LicenseService
             'domain'      => $license['domain'],
             'expires_at'  => $license['expires_at'],
             'issued_at'   => time(),
-            'valid_until' => time() + self::TOKEN_TTL,
+            'valid_until' => $validUntil,
         ];
         return LicenseCrypto::sign($payload);
     }
@@ -390,7 +395,8 @@ class LicenseService
     // ── Get license by id ─────────────────────────────────────────────────────
     public function getLicenseById(int $id): ?array
     {
-        $stmt = $this->pdo->prepare("SELECT * FROM licenses WHERE id = ?");
+        // product_slug: die Bindungs-Route erkennt daran HostDesk (Änderung nur per Ticket)
+        $stmt = $this->pdo->prepare("SELECT l.*, lp.slug AS product_slug FROM licenses l LEFT JOIN license_products lp ON lp.id = l.product_id WHERE l.id = ?");
         $stmt->execute([$id]);
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }

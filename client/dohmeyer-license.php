@@ -1,6 +1,6 @@
 <?php
 /**
- * Dohmeyer Systems – License Client v1.0
+ * Dohmeyer Systems – License Client v1.1 (v1.1: dhlc_check_update)
  * ========================================
  * Füge diese Datei in dein Projekt ein und binde sie am Anfang deines
  * Bootstrap- oder index.php ein:
@@ -121,6 +121,42 @@ function _dhlc_verify_offline_token(string $token, string $slug): bool
     }
 
     return true;
+}
+
+/**
+ * Nach Updates fragen. Liefert null bei Netzfehler, sonst die Antwort des Servers:
+ * valid, update_available, latest_version, changelog, sha256, size, download_url (15 Minuten gültig).
+ * Ohne gültige Lizenz gibt es keinen download_url. Die heruntergeladene Datei vor dem Entpacken mit sha256 prüfen:
+ *
+ *     $u = dhlc_check_update('1.2.0');
+ *     if ($u && !empty($u['update_available'])) {
+ *         $zip = file_get_contents($u['download_url']);
+ *         if (hash('sha256', $zip) !== $u['sha256']) { throw new RuntimeException('Prüfsumme falsch'); }
+ *     }
+ */
+function dhlc_check_update(string $currentVersion): ?array
+{
+    $ctx = stream_context_create([
+        'http' => [
+            'method'  => 'POST',
+            'header'  => "Content-Type: application/json\r\nUser-Agent: DohmeyerLicenseClient/1.1",
+            'content' => json_encode([
+                'license_key'     => DHLC_LICENSE_KEY,
+                'product_slug'    => DHLC_PRODUCT_SLUG,
+                'domain'          => $_SERVER['HTTP_HOST'] ?? gethostname(),
+                'current_version' => $currentVersion,
+            ]),
+            'timeout' => 8,
+            'ignore_errors' => true,
+        ],
+        'ssl' => ['verify_peer' => true],
+    ]);
+    $body = @file_get_contents(rtrim(DHLC_SERVER_URL, '/') . '/api/licenses/update-check', false, $ctx);
+    if ($body === false) {
+        return null;
+    }
+    $data = json_decode($body, true);
+    return is_array($data) ? $data : null;
 }
 
 /**
