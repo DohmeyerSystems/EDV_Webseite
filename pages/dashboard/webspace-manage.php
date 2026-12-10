@@ -22,12 +22,23 @@ require_once __DIR__ . '/../../includes/PleskService.php';
 $plesk     = new PleskService();
 $pleskHost = defined('PLESK_HOST') ? rtrim((string) PLESK_HOST, '/') : '';
 $selfUrl   = '/dashboard/webspaces/manage?id=' . $subId;
-$canCancel = in_array($sub['status'], ['active', 'suspended'], true);
+$isRunning = in_array($sub['status'], ['active', 'suspended'], true);
+$canCancel = $isRunning && empty($sub['cancelled_at']);
+$canRenew  = $isRunning && !empty($sub['cancelled_at']);
+$paidUntil = webspacePaidUntil($sub);
+// Gesperrt heißt: Die bezahlte Zeit ist vorbei, die Kündigung greift also gleich
+$cancelNow = $sub['status'] === 'suspended' || !$paidUntil || $paidUntil < date('Y-m-d');
 
 $flash   = '';
 $flashOk = false;
 if (($_GET['error'] ?? '') === 'stripe') {
     $flash = 'Die Kündigung hat nicht geklappt, es wurde nichts geändert. Bitte versuchen Sie es noch einmal oder schreiben Sie mir ein Ticket.';
+} elseif (isset($_GET['cancelled'])) {
+    $flash   = 'Gekündigt. Der Webspace läuft bis zum ' . formatDate((string) $paidUntil) . ', danach lösche ich ihn.';
+    $flashOk = true;
+} elseif (isset($_GET['renewed'])) {
+    $flash   = 'Die Kündigung ist zurückgenommen. Ihr Webspace läuft weiter.';
+    $flashOk = true;
 } elseif (isset($_GET['reset'])) {
     $flash   = 'Das Plesk-Passwort ist neu gesetzt. Das alte gilt nicht mehr.';
     $flashOk = true;
@@ -49,25 +60,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($action === 'cancel' && $canCancel) {
-        // Stripe-Abo sofort beenden, damit keine weitere Abbuchung kommt (der Webspace wird gleich gelöscht)
+        // Mit Stripe-Abo: zum Periodenende (Stripe beendet es dann, der Webhook löscht den Webspace),
+        // gesperrt: sofort, weil die bezahlte Zeit schon vorbei ist
         if (!empty($sub['stripe_subscription_id'])) {
-            require_once __DIR__ . '/../../includes/payments.php';
-            $stripeCancel = stripe()->cancelSubscription($sub['stripe_subscription_id']);
-            if (!$stripeCancel['success'] && ($stripeCancel['code'] ?? '') !== 'resource_missing') {
-                error_log('[Webspace] Stripe-Kündigung fehlgeschlagen: ' . $stripeCancel['error']);
+            $stripeResult = $cancelNow
+                ? stripe()->cancelSubscription($sub['stripe_subscription_id'])
+                : stripe()->updateSubscription($sub['stripe_subscription_id'], ['cancel_at_period_end' => true]);
+            if (!$stripeResult['success'] && ($stripeResult['code'] ?? '') !== 'resource_missing') {
+                error_log('[Webspace] Stripe-Kündigung fehlgeschlagen: ' . $stripeResult['error']);
                 header('Location: ' . $selfUrl . '&error=stripe');
                 exit;
             }
         }
-        if ($sub['plesk_sub_id'] && $plesk->isConfigured()) {
-            $deleted = $plesk->deleteDomain($sub['plesk_sub_id']);
-            if (empty($deleted['success'])) {
-                error_log('[Webspace] Löschen in Plesk fehlgeschlagen (Abo ' . $subId . '): ' . ($deleted['error'] ?? 'unbekannt'));
+        $db->execute("UPDATE webspace_subscriptions SET cancelled_at = NOW() WHERE id = ? AND user_id = ?", [$subId, $userId]);
+        if ($cancelNow) {
+            webspaceEnd($db->fetch("SELECT * FROM webspace_subscriptions WHERE id = ?", [$subId]));
+            header('Location: /dashboard/webspaces?cancelled=1');
+            exit;
+        }
+        header('Location: ' . $selfUrl . '&cancelled=1');
+        exit;
+    }
+
+    if ($action === 'renew' && $canRenew) {
+        if (!empty($sub['stripe_subscription_id'])) {
+            $stripeResult = stripe()->updateSubscription($sub['stripe_subscription_id'], ['cancel_at_period_end' => false]);
+            if (!$stripeResult['success']) {
+                error_log('[Webspace] Kündigung zurücknehmen fehlgeschlagen: ' . $stripeResult['error']);
+                $flash = 'Das ließ sich gerade nicht ändern. Bitte versuchen Sie es in ein paar Minuten noch einmal.';
             }
         }
-        $db->execute("UPDATE webspace_subscriptions SET status = 'cancelled', cancelled_at = NOW() WHERE id = ? AND user_id = ?", [$subId, $userId]);
-        header('Location: /dashboard/webspaces?cancelled=1');
-        exit;
+        if ($flash === '' || $flashOk) {
+            $db->execute("UPDATE webspace_subscriptions SET cancelled_at = NULL WHERE id = ? AND user_id = ?", [$subId, $userId]);
+            header('Location: ' . $selfUrl . '&renewed=1');
+            exit;
+        }
     }
 }
 
@@ -136,9 +163,14 @@ ob_start();
 <?php endif; ?>
 
 <div class="flex flex-col gap-6 max-w-3xl">
+    <?php if ($canRenew): ?>
+    <div class="ds-alert ds-alert--info flex-wrap" role="status"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i><span class="flex-1 min-w-[12rem]">Gekündigt. Der Webspace läuft bis zum <?= htmlspecialchars(formatDate((string) $paidUntil)) ?>, danach lösche ich ihn mit allen Dateien, Postfächern und Datenbanken.</span>
+        <form method="POST" class="shrink-0"><input type="hidden" name="action" value="renew"><button type="submit" class="ds-btn ds-btn--light ds-btn--sm">Kündigung zurücknehmen</button></form>
+    </div>
+    <?php endif; ?>
     <?php if ($sub['status'] === 'suspended'): ?>
     <div class="ds-alert ds-alert--error" role="status"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span>Der Webspace ist gesperrt, meist weil eine Abbuchung nicht geklappt hat. Schauen Sie unter <a href="/dashboard/invoices" class="font-semibold underline">Rechnungen</a> nach oder schreiben Sie mir ein <a href="/ticket" class="font-semibold underline">Ticket</a>.</span></div>
-    <?php elseif ($sub['status'] === 'active' && !$ready): ?>
+    <?php elseif ($sub['status'] === 'active' && !$ready && !$canRenew): ?>
     <div class="ds-alert ds-alert--info" role="status"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i><span>Ich richte Ihren Webspace gerade ein. Sobald er bereit ist, stehen hier Ihre Zugangsdaten für Plesk und FTP.</span></div>
     <?php endif; ?>
 
@@ -179,7 +211,7 @@ ob_start();
     <?php if ($canCancel): ?>
     <section class="ds-card p-6 sm:p-7" aria-labelledby="cancel-title">
         <h2 id="cancel-title" class="font-display font-bold text-[21px]">Kündigen</h2>
-        <p class="text-[15px] mt-1 mb-5" style="color:var(--ds-muted)">Die Kündigung gilt sofort: Die Abbuchung endet, und ich lösche den Webspace mit allen Dateien, Postfächern und Datenbanken. Sichern Sie vorher, was Sie behalten möchten.</p>
+        <p class="text-[15px] mt-1 mb-5" style="color:var(--ds-muted)"><?php if ($cancelNow): ?>Die Kündigung gilt sofort: Die Abbuchung endet, und ich lösche den Webspace mit allen Dateien, Postfächern und Datenbanken. Sichern Sie vorher, was Sie behalten möchten.<?php else: ?>Der Webspace läuft bis zum Ende des bezahlten Monats am <?= htmlspecialchars(formatDate((string) $paidUntil)) ?>, es kommt keine weitere Abbuchung. Danach lösche ich ihn mit allen Dateien, Postfächern und Datenbanken. Bis dahin können Sie die Kündigung zurücknehmen.<?php endif; ?></p>
         <button type="button" class="ds-btn ds-btn--danger ds-btn--sm" data-dialog="cancelDialog">Webspace kündigen</button>
     </section>
     <?php endif; ?>
@@ -206,15 +238,21 @@ ob_start();
         <h2 id="cancelTitle" class="font-display font-bold text-xl">Webspace kündigen?</h2>
         <form method="dialog"><button class="ds-dialog__close" aria-label="Schließen"><i class="fas fa-xmark" aria-hidden="true"></i></button></form>
     </div>
+    <?php if ($cancelNow): ?>
     <p class="text-[15px]" style="color:var(--ds-muted)">Ich lösche <strong class="break-all" style="color:var(--ds-ink)"><?= htmlspecialchars($sub['domain']) ?></strong> sofort mit allen Dateien, Postfächern und Datenbanken. Das lässt sich nicht rückgängig machen.</p>
+    <?php else: ?>
+    <p class="text-[15px]" style="color:var(--ds-muted)"><strong class="break-all" style="color:var(--ds-ink)"><?= htmlspecialchars($sub['domain']) ?></strong> läuft bis zum <?= htmlspecialchars(formatDate((string) $paidUntil)) ?>. Danach lösche ich ihn mit allen Dateien, Postfächern und Datenbanken; sichern Sie bis dahin, was Sie behalten möchten.</p>
+    <?php endif; ?>
     <form method="POST" class="flex flex-col gap-5 mt-5">
         <input type="hidden" name="action" value="cancel">
+        <?php if ($cancelNow): ?>
         <label class="flex gap-2.5 items-start text-sm">
             <input type="checkbox" required class="mt-1" data-confirm-delete>
             <span>Ich habe gesichert, was ich behalten möchte.</span>
         </label>
+        <?php endif; ?>
         <div class="flex flex-wrap gap-3">
-            <button type="submit" class="ds-btn ds-btn--danger" disabled>Endgültig kündigen</button>
+            <button type="submit" class="ds-btn ds-btn--danger"<?= $cancelNow ? ' disabled' : '' ?>><?= $cancelNow ? 'Endgültig kündigen' : 'Kündigen' ?></button>
             <button type="button" class="ds-btn ds-btn--light" data-close>Abbrechen</button>
         </div>
     </form>

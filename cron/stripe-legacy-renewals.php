@@ -59,6 +59,7 @@ foreach (array_diff(SUBSCRIPTION_TYPES, ['service']) as $type) {
             FROM $table s $join
             WHERE s.status = 'active'
               AND s.stripe_subscription_id IS NULL
+              " . ($type === 'webspace' ? 'AND s.cancelled_at IS NULL' : '') . "   -- gekündigt zum Periodenende: kein Zahlungslink
               AND s.next_billing_date IS NOT NULL
               AND s.next_billing_date <= ?
               " . ($resend ? '' : 'AND s.legacy_link_sent_at IS NULL'), [$until]);

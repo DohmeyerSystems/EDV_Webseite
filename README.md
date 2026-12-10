@@ -141,6 +141,7 @@ Test: `php tests/csrf/run.php`.
 | `cron/stripe-legacy-renewals.php` | täglich, z. B. 09:20 | Altabos aus der Mollie-Zeit: Zahlungslink zur Umstellung auf Stripe |
 | `cron/quote-invoice-mails.php` | stündlich | Rechnungen zu angenommenen Angeboten senden, die bei der Annahme noch Entwurf waren |
 | `cron/security-log-cleanup.php` | täglich | Sicherheitsprotokoll: Einträge nach 90 Tagen löschen (`SECURITY_LOG_RETENTION_DAYS`) |
+| `cron/webspace-cancellations.php` | täglich | gekündigte Webspaces ohne Stripe-Abo (Altabos) nach dem letzten bezahlten Tag löschen |
 
 Die monatliche Abbuchung der Abos übernimmt Stripe Billing selbst, dafür gibt es keinen Cronjob.
 
@@ -276,7 +277,7 @@ Mollie ist vollständig ersetzt. Einmalzahlungen (Bestellung, offene Rechnung, D
 | Upgrade Discord-Bot | Preis sofort, Anteil sofort abgebucht | Ressourcen sofort, anteilige Rechnung über `invoice.paid` |
 | Downgrade Discord-Bot | neuer Preis ab nächster Periode | Ressourcen zum Periodenende (`cron/process-plan-downgrades.php`) |
 | Kündigung Discord-Bot | zum Periodenende | Server bis dahin aktiv, `customer.subscription.deleted` sperrt |
-| Kündigung Webspace | sofort | Webspace wird gelöscht |
+| Kündigung Webspace | zum Periodenende (gesperrter Webspace: sofort) | Webspace bis dahin aktiv, Kündigung zurücknehmbar; `customer.subscription.deleted` löscht ihn in Plesk. Altabos ohne Stripe-Abo beendet `cron/webspace-cancellations.php` |
 | HostDesk-Freigabe (Admin) | – | E-Mail mit signiertem Zahlungslink (`/api/stripe-pay.php`), der beim Klick ein frisches Checkout startet (eine Checkout-Sitzung verfällt nach 24 h, der Link nicht) |
 | Abbuchung fehlgeschlagen | Stripe wiederholt | Hinweis an den Admin; bei SEPA sperrt der Cron erst, wenn Stripe das Abo nicht mehr als aktiv führt |
 

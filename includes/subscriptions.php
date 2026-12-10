@@ -354,6 +354,14 @@ function subscriptionChanged(array $subscription, string $eventType): string
             $db->execute("UPDATE discord_bot_subscriptions SET cancelled_at = NULL, cancel_reason = NULL WHERE id = ?", [$localId]);
         }
     }
+    if ($type === 'webspace') {
+        // Kündigung über das Stripe-Portal oder den Kundenbereich: cancelled_at markiert „gekündigt zum Periodenende“
+        if (!empty($subscription['cancel_at_period_end']) && empty($row['cancelled_at'])) {
+            $db->execute("UPDATE webspace_subscriptions SET cancelled_at = NOW() WHERE id = ?", [$localId]);
+        } elseif (empty($subscription['cancel_at_period_end']) && !empty($row['cancelled_at']) && $row['status'] !== 'cancelled') {
+            $db->execute("UPDATE webspace_subscriptions SET cancelled_at = NULL WHERE id = ?", [$localId]);
+        }
+    }
     return "$type $localId: Stripe-Status " . ($subscription['status'] ?? '?') . (!empty($subscription['cancel_at_period_end']) ? ', kündigt zum Periodenende' : '');
 }
 
@@ -380,9 +388,7 @@ function subscriptionEnded(string $type, array $row): string
     }
     if ($type === 'webspace') {
         if (($row['status'] ?? '') !== 'cancelled') {
-            $db->execute("UPDATE webspace_subscriptions SET status = 'cancelled', cancelled_at = COALESCE(cancelled_at, NOW()) WHERE id = ?", [$row['id']]);
-            habenNotifyAdmin('Webspace-Abo beendet', "Webspace {$row['domain']} (Abo {$row['id']}): Das Stripe-Abo ist beendet. "
-                . 'Bitte den Webspace in Plesk prüfen und ggf. sperren oder löschen.');
+            webspaceEnd($row);
         }
         return "webspace {$row['id']}: Abo beendet";
     }
@@ -397,6 +403,33 @@ function subscriptionEnded(string $type, array $row): string
     $db->execute("UPDATE hostdesk_subscriptions SET status = 'cancelled' WHERE id = ?", [$row['id']]);
     // Die Lizenz läuft mit ihrem expires_at (Ende der bezahlten Periode) von selbst aus
     return "hostdesk {$row['id']}: Abo beendet, Lizenz läuft zum Periodenende aus";
+}
+
+/**
+ * Webspace beenden. Hat der Kunde gekündigt (cancelled_at gesetzt), lösche ich ihn in Plesk, wie in der Kündigung
+ * angekündigt. Endet das Abo ohne Kündigung (Abbuchungen gescheitert), bleibt er für eine Prüfung von Hand stehen.
+ */
+function webspaceEnd(array $row): void
+{
+    $db = getDB();
+    $byCustomer = !empty($row['cancelled_at']);
+    $note = 'Bitte den Webspace in Plesk prüfen und ggf. sperren oder löschen.';
+    if ($byCustomer && !empty($row['plesk_sub_id'])) {
+        require_once __DIR__ . '/PleskService.php';
+        $plesk = new PleskService();
+        $deleted = $plesk->isConfigured() ? $plesk->deleteDomain($row['plesk_sub_id']) : ['success' => false, 'error' => 'Plesk nicht eingerichtet'];
+        $note = !empty($deleted['success']) ? 'Gekündigt vom Kunden, in Plesk gelöscht.'
+            : 'Gekündigt vom Kunden; Löschen in Plesk fehlgeschlagen (' . ($deleted['error'] ?? 'unbekannt') . '), bitte von Hand löschen.';
+    }
+    $db->execute("UPDATE webspace_subscriptions SET status = 'cancelled', cancelled_at = COALESCE(cancelled_at, NOW()) WHERE id = ?", [$row['id']]);
+    habenNotifyAdmin('Webspace-Abo beendet', "Webspace {$row['domain']} (Abo {$row['id']}): Das Abo ist beendet. $note");
+}
+
+/** Letzter bezahlter Tag eines Webspaces (Y-m-d) oder null, wenn keiner bekannt ist */
+function webspacePaidUntil(array $row): ?string
+{
+    $end = $row['current_period_end'] ?: $row['next_billing_date'];
+    return $end ?: null;
 }
 
 // ── Leistung je Typ (vorher in den Mollie-Webhooks) ───────────────────────────

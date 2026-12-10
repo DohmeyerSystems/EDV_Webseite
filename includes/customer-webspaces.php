@@ -3,6 +3,7 @@
  * Webspaces im Kundenbereich: Status und Kurzzeile, gemeinsam für Liste und Verwaltung
  */
 require_once __DIR__ . '/products.php';
+require_once __DIR__ . '/subscriptions.php';   // webspacePaidUntil(), webspaceEnd()
 
 /** Zugangsdaten liegen vor, sobald Plesk den Webspace angelegt hat; vorher richte ich ihn von Hand ein */
 function webspaceIsReady(array $sub): bool
@@ -14,6 +15,10 @@ function webspaceIsReady(array $sub): bool
 function webspaceStatus(array $sub): array
 {
     $status = $sub['status'] ?? '';
+    if (in_array($status, ['active', 'suspended'], true) && !empty($sub['cancelled_at'])) {
+        $until = webspacePaidUntil($sub);
+        return [$until ? 'Gekündigt zum ' . formatDate($until) : 'Gekündigt', 'ds-status--muted'];
+    }
     if ($status === 'active') {
         return webspaceIsReady($sub) ? ['Aktiv', 'ds-status--ok'] : ['Wird eingerichtet', 'ds-status--open'];
     }
@@ -31,6 +36,8 @@ function webspaceMeta(array $sub): string
     $status = $sub['status'] ?? '';
     if ($status === 'cancelled' && !empty($sub['cancelled_at'])) {
         $parts[] = 'gekündigt am ' . formatDate($sub['cancelled_at']);
+    } elseif ($status === 'active' && !empty($sub['cancelled_at']) && webspacePaidUntil($sub)) {
+        $parts[] = 'läuft bis ' . formatDate(webspacePaidUntil($sub));
     } elseif ($status === 'active' && !empty($sub['next_billing_date'])) {
         $parts[] = 'nächste Abbuchung am ' . formatDate($sub['next_billing_date']);
     } elseif (!empty($sub['created_at'])) {
