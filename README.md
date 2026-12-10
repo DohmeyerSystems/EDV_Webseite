@@ -305,8 +305,8 @@ Zuerst die Statusseiten-Software (Produkt `statuspage`, Seite `/statusseite`). W
 
 ### Einrichtung
 
-1. `php scripts/run-license-subscription-migration.php` (Tabellen `license_subscriptions`, `license_subscription_payments`, `license_releases`, `license_binding_changes`, Spalte `licenses.subscription_id`, Produkt `statuspage` ohne Preis).
-2. Monatspreis unter **Admin → Lizenz-Produkte** setzen. Ohne Preis zeigt `/statusseite` „Noch nicht bestellbar“.
+1. `php scripts/run-license-subscription-migration.php` (Tabellen `license_subscriptions`, `license_subscription_payments`, `license_releases`, `license_binding_changes`, Spalte `licenses.subscription_id`, Produkt `statuspage` für 19,00 € im Monat).
+2. Den Preis ändern Sie unter **Admin → Lizenz-Produkte**. Ohne Preis zeigt `/statusseite` „Noch nicht bestellbar“.
 3. Version hochladen unter **Admin → Versionen** (`.zip` oder `.tar.gz`, Versionsnummer wie `1.4.0`). Die Dateien liegen in `uploads/releases/`, das die `.htaccess` sperrt; `upload_max_filesize` und `post_max_size` in PHP begrenzen die Größe.
 
 ### Regeln

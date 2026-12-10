@@ -7,8 +7,8 @@
  *    includes/subscriptions.php)
  *  - license_releases: Versionen eines Produkts zum Herunterladen, Dateien unter uploads/releases/
  *  - license_binding_changes: Wechsel von Domain/IP durch den Kunden (Grenze je 30 Tage)
- *  - das Lizenzprodukt statuspage (ohne Preis; den Preis setzt der Admin unter /admin/licenses/products, vorher
- *    ist es nicht buchbar)
+ *  - das Lizenzprodukt statuspage für 19,00 € im Monat (ändern unter /admin/licenses/products; ohne Preis ist es
+ *    nicht bestellbar)
  * Dazu bekommen licenses die Spalte subscription_id. Idempotent, läuft auf MySQL und MariaDB.
  *
  * Usage: php scripts/run-license-subscription-migration.php [--dry-run]
@@ -125,10 +125,13 @@ if ($tableExists('licenses') && !$columnExists('licenses', 'subscription_id')) {
 }
 
 if (!$exists('SELECT 1 FROM license_products WHERE slug = ?', ['statuspage'])) {
-    $run("INSERT INTO license_products (name, slug, description, type, price_monthly, active) VALUES (?, ?, ?, 'software', NULL, 1)",
+    $run("INSERT INTO license_products (name, slug, description, type, price_monthly, active) VALUES (?, ?, ?, 'software', 19.00, 1)",
         ['Statusseite', 'statuspage', 'Statusseiten-Software zum Selbsthosten, Lizenz im Monatsabo']);
+} elseif ($exists('SELECT 1 FROM license_products WHERE slug = ? AND price_monthly IS NULL', ['statuspage'])) {
+    // Nur ein fehlender Preis wird gesetzt; einen im Admin geänderten Preis lässt die Migration stehen
+    $run("UPDATE license_products SET price_monthly = 19.00 WHERE slug = 'statuspage' AND price_monthly IS NULL");
 } else {
     echo "- Produkt statuspage vorhanden\n";
 }
 
-echo "\nFertig. Monatspreis setzen unter /admin/licenses/products, Versionen hochladen unter /admin/licenses/releases.\n";
+echo "\nFertig. Preis ändern unter /admin/licenses/products, Versionen hochladen unter /admin/licenses/releases.\n";
