@@ -4,6 +4,7 @@
  * Name, Beschreibung und Monatspreis kommen aus license_products (/admin/licenses/products); ohne Preis ist das
  * Produkt nicht buchbar. Bestellt wird wie beim Service-Abo: lokales Abo, dann Stripe Checkout (Typ license),
  * die Lizenz entsteht mit der ersten Zahlung (includes/license-subscriptions.php).
+ * Gibt es pages/license-products/{slug}.php, liefert sie den Verkaufsteil (Hero, Bilder, Fragen) um den Bestellbereich.
  */
 require_once __DIR__ . '/../includes/subscriptions.php';
 
@@ -28,7 +29,7 @@ try {
     $running = null;
     $orderable = false;   // Migration noch nicht gelaufen
 }
-$price     = number_format((float) $product['price_monthly'], 2, ',', '.') . ' €';
+$price     = number_format((float) $product['price_monthly'], 2, ',', '.') . "\u{00A0}€";   // Betrag und € bleiben zusammen
 $consentTexts = [
     'accept_terms' => 'Ich akzeptiere die <a href="/agb" target="_blank" class="underline">AGB</a> und habe die <a href="/datenschutz" target="_blank" class="underline">Datenschutzerklärung</a> gelesen.',
     'accept_start' => 'Ich verlange ausdrücklich, dass Dohmeyer Systems vor Ende der <a href="/widerruf" target="_blank" class="underline">Widerrufsfrist</a> mit der Bereitstellung
@@ -87,16 +88,24 @@ $terms = [
     ['fa-lock', 'Nach Ablauf gesperrt', 'Endet das Abo, sperrt die Software zum Ende der bezahlten Zeit. Scheitert eine Abbuchung, haben Sie '
         . LICENSE_GRACE_DAYS . ' Tage Zeit, bevor sie sperrt.'],
 ];
-$pageTitle = $product['name'] . ' – Lizenz bestellen – Dohmeyer Systems';
-$pageDescription = $product['description'] ?: $product['name'] . ' als Lizenz im Monatsabo.';
+$salesFile = __DIR__ . '/license-products/' . basename((string) $product['slug']) . '.php';
+$sales = is_file($salesFile) ? require $salesFile : null;
+
+$pageTitle = $sales['title'] ?? $product['name'] . ' – Lizenz bestellen – Dohmeyer Systems';
+$pageDescription = $sales['description'] ?? ($product['description'] ?: $product['name'] . ' als Lizenz im Monatsabo.');
 $hideFooterCta = true;
 
 ob_start();
+echo $sales['top'] ?? '';
 ?>
 
-<section class="py-12 md:py-16">
+<section id="bestellen" class="py-12 md:py-16 scroll-mt-20">
     <div class="ds-container" style="max-width:960px">
-        <a href="/services" class="inline-flex items-center gap-2 text-sm font-semibold mb-6" style="color:var(--ds-navy-600)"><i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> Alle Leistungen</a>
+        <?php if ($sales): ?>
+            <h2 class="font-display font-extrabold text-3xl md:text-[40px] leading-tight mb-8">Preis und Bestellung</h2>
+        <?php else: ?>
+            <a href="/services" class="inline-flex items-center gap-2 text-sm font-semibold mb-6" style="color:var(--ds-navy-600)"><i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> Alle Leistungen</a>
+        <?php endif; ?>
 
         <?php if (($_GET['payment'] ?? '') === 'cancelled'): ?>
             <div class="ds-alert ds-alert--info mb-6" role="status"><i class="fas fa-circle-info mt-0.5" aria-hidden="true"></i>
@@ -106,7 +115,8 @@ ob_start();
         <div class="grid gap-6 md:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
             <article class="ds-card p-7 flex flex-col gap-5" aria-labelledby="lic-title">
                 <div>
-                    <h1 id="lic-title" class="font-display text-3xl font-extrabold"><?= ds_tight_punctuation(htmlspecialchars($product['name'])) ?></h1>
+                    <?php $titleTag = $sales ? 'h3' : 'h1'; // mit Verkaufsteil trägt der Hero die Seitenüberschrift ?>
+                    <<?= $titleTag ?> id="lic-title" class="font-display text-3xl font-extrabold"><?= ds_tight_punctuation(htmlspecialchars($product['name'])) ?></<?= $titleTag ?>>
                     <?php if (!empty($product['description'])): ?>
                         <p class="text-[15px] leading-relaxed mt-2" style="color:var(--ds-muted)"><?= htmlspecialchars($product['description']) ?></p>
                     <?php endif; ?>
@@ -129,12 +139,13 @@ ob_start();
             </article>
 
             <div class="ds-card p-7">
+                <?php $h = $sales ? 'h3' : 'h2'; ?>
                 <?php if (!$orderable): ?>
-                    <h2 class="font-display text-xl font-bold mb-2">Noch nicht bestellbar</h2>
+                    <<?= $h ?> class="font-display text-xl font-bold mb-2">Noch nicht bestellbar</<?= $h ?>>
                     <p class="text-[15px] mb-5" style="color:var(--ds-muted)">Ich bereite den Verkauf gerade vor. Wenn Sie Bescheid bekommen möchten, sobald es losgeht, schreiben Sie mir kurz.</p>
                     <a href="mailto:<?= htmlspecialchars(SITE_EMAIL) ?>?subject=<?= rawurlencode('Bescheid geben: ' . $product['name']) ?>" class="ds-btn ds-btn--navy">Nachricht schreiben</a>
                 <?php elseif (!$loggedIn): ?>
-                    <h2 class="font-display text-xl font-bold mb-2">Lizenz bestellen</h2>
+                    <<?= $h ?> class="font-display text-xl font-bold mb-2">Lizenz bestellen</<?= $h ?>>
                     <p class="text-[15px] mb-4" style="color:var(--ds-muted)">Zum Bestellen brauchen Sie ein Kundenkonto. Dort finden Sie später Lizenzschlüssel, Bindung und Download. Nach dem Anlegen geht es direkt hier weiter.</p>
                     <div class="text-sm leading-relaxed flex flex-col gap-1 mb-5" style="color:var(--ds-muted)">
                         <p><strong style="color:var(--ds-ink)">Erste Abbuchung bei der Bestellung: <?= $price ?></strong>, danach jeden Monat im Voraus.</p>
@@ -145,11 +156,11 @@ ob_start();
                         <a href="/login?redirect=<?= rawurlencode($target) ?>" class="ds-btn ds-btn--light justify-center">Ich habe schon ein Konto</a>
                     </div>
                 <?php elseif ($running): ?>
-                    <h2 class="font-display text-xl font-bold mb-2">Schon bestellt</h2>
+                    <<?= $h ?> class="font-display text-xl font-bold mb-2">Schon bestellt</<?= $h ?>>
                     <p class="text-[15px] mb-5" style="color:var(--ds-muted)">Sie haben bereits eine laufende Lizenz. Schlüssel, Bindung, Download und Kündigung finden Sie im Kundenbereich. Für eine zweite Lizenz schreiben Sie mir bitte.</p>
                     <a href="/dashboard/licenses" class="ds-btn ds-btn--navy">Zu meinen Lizenzen</a>
                 <?php else: ?>
-                    <h2 class="font-display text-xl font-bold mb-4">Lizenz bestellen</h2>
+                    <<?= $h ?> class="font-display text-xl font-bold mb-4">Lizenz bestellen</<?= $h ?>>
                     <?php if ($error): ?>
                         <div class="ds-alert ds-alert--error mb-4" role="alert"><i class="fas fa-circle-exclamation mt-0.5" aria-hidden="true"></i><span><?= htmlspecialchars($error) ?></span></div>
                     <?php endif; ?>
@@ -183,6 +194,8 @@ ob_start();
         </div>
     </div>
 </section>
+
+<?= $sales['bottom'] ?? '' ?>
 
 <script>
 // Fehlende Häkchen: Fehler unter dem Häkchen zeigen und dorthin springen, statt der Browser-Blase

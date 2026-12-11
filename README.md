@@ -19,7 +19,7 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 | **Webspace** | Webspace-Abos, Provisionierung über Plesk; Reselling läuft auf dohmeyer-reseller.de (`/reselling/webspace` leitet per 301 dorthin) | `includes/PleskService.php`, `pages/webspace.php` |
 | **Discord-Bot-Hosting** | Bot-Server bestellen/verwalten, Provisionierung über Pterodactyl, Planwechsel | `includes/PterodactylService.php`, `includes/DiscordService.php`, `pages/dashboard/discord-bot-*.php` |
 | **HostDesk & Lizenzen** | Produktseite HostDesk, Lizenzverwaltung mit RSA-signierten Lizenzen, Abo-Abrechnung | `pages/hostdesk.php`, `includes/LicenseService.php`, `includes/LicenseCrypto.php`, `client/dohmeyer-license.php` |
-| **Software-Lizenzen im Abo** | Statusseiten-Software als Monatsabo: Bestellung über Stripe, Schlüssel, Bindung und Download im Kundenbereich, Updates nur mit gültiger Lizenz, Sperre nach Ablauf | `pages/license-product.php`, `includes/license-subscriptions.php`, `pages/dashboard/licenses.php`, `pages/admin/license-releases.php` |
+| **Software-Lizenzen im Abo** | Statusseiten-Software als Monatsabo: Verkaufsseite `/statusseite` mit Bildern aus Beispieldaten und Link zur Live-Statusseite, Bestellung über Stripe, Schlüssel, Bindung und Download im Kundenbereich, Updates nur mit gültiger Lizenz, Sperre nach Ablauf | `pages/license-product.php`, `pages/license-products/` (Verkaufsteil je Produkt), `assets/img/statusseite/`, `includes/license-subscriptions.php`, `pages/dashboard/licenses.php`, `pages/admin/license-releases.php` |
 | **Support** | Ticketsystem mit Anhängen (auch ohne Login per Ticket-Lookup) | `pages/ticket.php`, `pages/admin/tickets.php`, `api/tickets.php` |
 | **Status** | läuft nicht mehr in der Website, sondern mit der Statusseiten-Software auf status.dohmeyer-systems.de; `/status` und `/admin/status` leiten dorthin um. Die alten Tabellen `status_*` bleiben in der Datenbank, nichts liest sie mehr | `includes/products.php` (`STATUS_PAGE_URL`) |
 | **Admin** | Benutzer, Bestellungen, Rechnungen, Angebote, Services, Portfolio, Jobs, Banner, E-Mail-Einstellungen, Stripe-Monitor | `pages/admin/`, `templates/admin-layout.php` |
@@ -301,6 +301,8 @@ Ohne Netz prüft das Formular-Kodierung, Webhook-Signatur, Zahlungslinks und das
 
 Zuerst die Statusseiten-Software (Produkt `statuspage`, Seite `/statusseite`). Weitere Produkte: Eintrag in
 `license_products` (Typ `software`), Route in `index.php` und `LICENSE_PRODUCT_PATHS` in `includes/license-subscriptions.php`.
+Optional ein Verkaufsteil in `pages/license-products/<slug>.php` (Hero, Bilder, Fragen um den Bestellbereich); die Bilder der
+Statusseite entstehen mit Beispieldaten einer erfundenen Firma und tragen auf der Seite diesen Hinweis.
 
 ### Einrichtung
 

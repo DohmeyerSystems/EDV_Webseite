@@ -26,7 +26,8 @@ function ds_buttons(array $buttons, string $extraClass = ''): string
 
 /**
  * Hero für Unterseiten.
- * $o: eyebrow, title (HTML), text, buttons, chips (['icon' => 'fab fa-node-js', 'label' => 'Node.js']), aside (HTML), center (bool)
+ * $o: eyebrow, title (HTML), text, buttons, after (HTML unter den Buttons), chips (['icon' => 'fab fa-node-js', 'label' => 'Node.js']),
+ *     aside (HTML), center (bool)
  */
 function ds_hero(array $o): string
 {
@@ -46,6 +47,7 @@ function ds_hero(array $o): string
         . '<h1 class="font-display font-extrabold leading-[1.06] tracking-tight" style="font-size:clamp(34px,4.6vw,58px);">' . $o['title'] . '</h1>'
         . (!empty($o['text']) ? '<p class="text-lg leading-relaxed max-w-2xl" style="color:var(--ds-line-light);">' . $o['text'] . '</p>' : '')
         . ds_buttons($o['buttons'] ?? [], 'mt-1' . ($center ? ' justify-center' : ''))
+        . ($o['after'] ?? '')
         . $chips
         . '</div>';
 

@@ -20,7 +20,7 @@ module.exports = {
     root + '/api/pay-invoice.php',
     // alle Seiten außer Admin, Projektverwaltung und Statusseite
     root + '/pages/*.php',
-    root + '/pages/{components,dashboard,legal,payment}/**/*.php',
+    root + '/pages/{components,dashboard,legal,payment,license-products}/**/*.php',
   ],
   theme: {
     extend: {
