@@ -63,13 +63,12 @@ switch($route) {
         break;		
 		
     case 'status':
-        require_once 'pages/status/index.php';
-        break;
-		
     case 'status/api':
     case 'status/api-docs':
-        require_once 'pages/status/api-docs.php';
-        break;
+        // Der Status läuft auf einer eigenen Seite mit der Statusseiten-Software: dauerhaft dorthin
+        require_once 'includes/products.php';
+        header('Location: ' . STATUS_PAGE_URL, true, 301);
+        exit;
 
     case 'dashboard':
         requireAuth();
@@ -290,34 +289,14 @@ switch($route) {
         break;	
 
     case 'admin/status':
-        requireAuth();
-        requireRole('admin');
-        require_once 'pages/admin/status/index.php';
-        break;
-
     case 'admin/status/services':
-        requireAuth();
-        requireRole('admin');
-        require_once 'pages/admin/status/services.php';
-        break;
-
     case 'admin/status/incidents':
-        requireAuth();
-        requireRole('admin');
-        require_once 'pages/admin/status/incidents.php';
-        break;
-
     case 'admin/status/maintenance':
-        requireAuth();
-        requireRole('admin');
-        require_once 'pages/admin/status/maintenance.php';
-        break;
-
     case 'admin/status/settings':
-        requireAuth();
-        requireRole('admin');
-        require_once 'pages/admin/status/settings.php';
-        break;
+        // Verwaltet wird der Status in der Statusseiten-Software
+        require_once 'includes/products.php';
+        header('Location: ' . STATUS_PAGE_URL . '/admin', true, 301);
+        exit;
 
     case 'admin/domains':
         requireAuth();

@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/../includes/products.php'; // STATUS_PAGE_URL für den Menüpunkt Statusseite ?>
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -178,22 +179,8 @@
             <i class="icon fas fa-bullhorn"></i> Banners
         </a>
 
-        <!-- Status-Seite -->
-        <div class="sidebar-section-label">Status-Seite</div>
-        <a href="/admin/status" class="nav-item <?= adminNavActive('/admin/status', true) ?>">
-            <i class="icon fas fa-chart-bar"></i> Übersicht
-        </a>
-        <a href="/admin/status/services" class="nav-item <?= adminNavActive('/admin/status/services') ?>">
-            <i class="icon fas fa-server"></i> Services
-        </a>
-        <a href="/admin/status/incidents" class="nav-item <?= adminNavActive('/admin/status/incidents') ?>">
-            <i class="icon fas fa-exclamation-circle"></i> Incidents
-        </a>
-        <a href="/admin/status/maintenance" class="nav-item <?= adminNavActive('/admin/status/maintenance') ?>">
-            <i class="icon fas fa-tools"></i> Wartungen
-        </a>
-        <a href="/admin/status/settings" class="nav-item <?= adminNavActive('/admin/status/settings') ?>">
-            <i class="icon fas fa-cog"></i> Einstellungen
+        <a href="<?= STATUS_PAGE_URL ?>/admin" class="nav-item" target="_blank" rel="noopener">
+            <i class="icon fas fa-signal"></i> Statusseite <i class="fas fa-arrow-up-right-from-square text-[10px] opacity-70 ml-auto" aria-hidden="true"></i><span class="sr-only"> (eigene Seite, neues Fenster)</span>
         </a>
 
         <!-- Einstellungen & System -->

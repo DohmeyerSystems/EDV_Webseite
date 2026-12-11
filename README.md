@@ -21,7 +21,7 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 | **HostDesk & Lizenzen** | Produktseite HostDesk, Lizenzverwaltung mit RSA-signierten Lizenzen, Abo-Abrechnung | `pages/hostdesk.php`, `includes/LicenseService.php`, `includes/LicenseCrypto.php`, `client/dohmeyer-license.php` |
 | **Software-Lizenzen im Abo** | Statusseiten-Software als Monatsabo: Bestellung über Stripe, Schlüssel, Bindung und Download im Kundenbereich, Updates nur mit gültiger Lizenz, Sperre nach Ablauf | `pages/license-product.php`, `includes/license-subscriptions.php`, `pages/dashboard/licenses.php`, `pages/admin/license-releases.php` |
 | **Support** | Ticketsystem mit Anhängen (auch ohne Login per Ticket-Lookup) | `pages/ticket.php`, `pages/admin/tickets.php`, `api/tickets.php` |
-| **Statusseite** | Service-Monitoring, Incidents, Wartungen, Badges, öffentliche API-Doku | `includes/StatusService.php`, `pages/status/`, `pages/admin/status/` |
+| **Status** | läuft nicht mehr in der Website, sondern mit der Statusseiten-Software auf status.dohmeyer-systems.de; `/status` und `/admin/status` leiten dorthin um. Die alten Tabellen `status_*` bleiben in der Datenbank, nichts liest sie mehr | `includes/products.php` (`STATUS_PAGE_URL`) |
 | **Admin** | Benutzer, Bestellungen, Rechnungen, Angebote, Services, Portfolio, Jobs, Banner, E-Mail-Einstellungen, Stripe-Monitor | `pages/admin/`, `templates/admin-layout.php` |
 | **Mehrsprachigkeit** | Deutsch / Englisch | `includes/language.php`, `lang/` |
 
@@ -50,13 +50,13 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
   ```
 
   Klassen, die PHP aus Variablen zusammensetzt (`text-<?= $color ?>-600`), stehen in der `safelist` der Konfiguration.
-  Admin, Projektverwaltung und Statusseite laden noch das Play-CDN mit eigenem Farbschema.
+  Admin und Projektverwaltung laden noch das Play-CDN mit eigenem Farbschema.
 
 ### Routing
 
 ```
 Request ─▶ .htaccess ─▶ index.php
-                         ├─ /api/*  ─▶ api/router.php  (JSON-API: auth, orders, payments, tickets, status, licenses …)
+                         ├─ /api/*  ─▶ api/router.php  (JSON-API: auth, orders, payments, tickets, licenses …)
                          └─ sonst   ─▶ switch($route) ─▶ pages/*.php
 ```
 
@@ -92,13 +92,13 @@ Test: `php tests/csrf/run.php`.
 ├── assets/              # CSS, JS, Bilder, Screenshots
 ├── client/              # License-Client zum Einbinden in Kundenprojekte
 ├── config/              # config.php, database.php, Lizenz-Public-Key, *.example.json
-├── cron/                # Abrechnungs-, Status- und Wartungsjobs
+├── cron/                # Abrechnungs- und Wartungsjobs
 ├── database/            # SQL-Migrationen (nur Teil-Schema, siehe „Bekannte Lücken“)
 ├── includes/            # Services (Stripe, Haben, Plesk, Pterodactyl, Skrime, E-Mail …) und functions.php
 ├── lang/                # Übersetzungen de/en (+ Ergänzungsdateien *_discord, *_webspace)
-├── pages/               # Seiten: öffentlich, dashboard/, admin/, pm/, status/, payment/, legal/
+├── pages/               # Seiten: öffentlich, dashboard/, admin/, pm/, payment/, legal/
 ├── scripts/             # Einmalige Migrations-/Backfill-Skripte
-├── templates/           # Layouts (öffentlich, Dashboard, Admin, PM, Status)
+├── templates/           # Layouts (öffentlich, Dashboard, Admin, PM)
 ├── tests/               # Tests: tests/haben, tests/quotes, tests/stripe, tests/csrf (je run.php)
 ├── uploads/             # Laufzeit-Uploads (nicht im Git)
 └── cache/               # Laufzeit-Cache (nicht im Git)
@@ -138,7 +138,6 @@ Test: `php tests/csrf/run.php`.
 
 | Skript | Intervall | Zweck |
 |---|---|---|
-| `cron/status-health-checks.php` | alle 5 Minuten | Health-Checks der Statusseite |
 | `cron/process-plan-downgrades.php` | täglich 02:00 | geplante Plan-Downgrades ausführen |
 | `cron/license-subscription-billing.php` | täglich | Lizenzen ohne Stripe-Abo abrechnen (1 Rechnung pro Monat) |
 | `cron/suspend-overdue-servers.php` | täglich | überfällige Discord-Bot-Server sperren (fragt bei Stripe-Abos erst Stripe) |

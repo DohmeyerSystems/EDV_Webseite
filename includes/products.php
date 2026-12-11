@@ -7,6 +7,9 @@
 /** Webspace-Reselling läuft auf einer eigenen Seite; alle Links (Menü, Footer, Startseite) zeigen dorthin */
 const RESELLER_SITE_URL = 'https://dohmeyer-reseller.de';
 
+/** Eigene Statusseite (läuft mit der Statusseiten-Software); /status und /admin/status leiten dorthin */
+const STATUS_PAGE_URL = 'https://status.dohmeyer-systems.de';
+
 /** Webspace-Pakete, Schlüssel = slug; plesk_plan ist der Serviceplan in Plesk */
 const WEBSPACE_PACKAGES = [
     'starter' => [

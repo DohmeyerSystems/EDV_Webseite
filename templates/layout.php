@@ -245,7 +245,7 @@
                     <a href="<?php echo RESELLER_SITE_URL; ?>" class="inline-flex items-center gap-2 hover:text-white transition-colors">Webspace-Reselling <i class="fas fa-arrow-up-right-from-square text-[11px] opacity-70" aria-hidden="true"></i><span class="sr-only"> (eigene Website: dohmeyer-reseller.de)</span></a>
                     <a href="/hostdesk" class="hover:text-white transition-colors">HostDesk</a>
                     <a href="/statusseite" class="hover:text-white transition-colors">Statusseiten-Software</a>
-                    <a href="/status" class="hover:text-white transition-colors">Status</a>
+                    <a href="<?php echo STATUS_PAGE_URL; ?>" class="inline-flex items-center gap-2 hover:text-white transition-colors">Status <i class="fas fa-arrow-up-right-from-square text-[11px] opacity-70" aria-hidden="true"></i><span class="sr-only"> (eigene Seite: status.dohmeyer-systems.de)</span></a>
                 </div>
 
                 <div class="ds-footer-links flex flex-col gap-3">
