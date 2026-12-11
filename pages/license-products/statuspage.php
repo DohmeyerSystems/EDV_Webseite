@@ -24,7 +24,7 @@ $aside = '<figure class="relative sm:pb-10 sm:pr-10">'
     .   '</span>'
     .   '<img src="' . $img . 'oeffentlich-stoerung.webp" alt="" width="1400" height="1214" class="block w-full h-auto aspect-[1400/1000] object-cover object-top" fetchpriority="high">'
     . '</span>'
-    . '<img src="' . $img . 'handy-stoerung.webp" alt="" width="540" height="969" loading="lazy"'
+    . '<img src="' . $img . 'handy-stoerung.webp" alt="" width="540" height="969"'
     .   ' class="hidden sm:block absolute right-0 bottom-0 w-[150px] lg:w-[170px] h-auto rounded-[22px]"'
     .   ' style="border:6px solid var(--ds-navy-900);box-shadow:0 20px 50px rgba(0,0,0,.45);">'
     . '<figcaption class="text-xs mt-3" style="color:var(--ds-muted-dark)">Beispiel mit erfundenen Daten</figcaption>'
@@ -39,7 +39,8 @@ $top = ds_hero([
         ['label' => 'Live ansehen', 'href' => STATUS_PAGE_URL, 'variant' => 'ghost-dark', 'icon' => 'fa-arrow-up-right-from-square',
          'attrs' => 'target="_blank" rel="noopener"'],
     ],
-    'after'   => '<p class="text-sm leading-relaxed" style="color:var(--ds-muted-dark)">Meine eigene Statusseite auf <a href="' . STATUS_PAGE_URL
+    'after'   => ($orderable ? '<p class="text-sm" style="color:var(--ds-muted-dark)">' . $price . ' im Monat, monatlich kündbar. ' . htmlspecialchars(priceTaxNote(false)) . '</p>' : '')
+               . '<p class="text-sm leading-relaxed" style="color:var(--ds-muted-dark)">Meine eigene Statusseite auf <a href="' . STATUS_PAGE_URL
                . '" target="_blank" rel="noopener" class="underline underline-offset-2 text-white">' . htmlspecialchars($liveHost) . $newWindow . '</a> läuft mit genau dieser Software.</p>',
     'aside'   => $aside,
 ]);
@@ -50,7 +51,7 @@ $rows = [
         'img' => 'verwaltung-meldung.webp', 'w' => 1600, 'h' => 1125,
         'alt' => 'Verwaltung der Statusseite: offene Störung mit dem Formular für eine neue Meldung, Vorlagen und der Benachrichtigung an 148 Abonnenten.',
         'cap' => 'Verwaltung: neue Meldung zu einer offenen Störung',
-        'title' => 'Eine Meldung ist in einer Minute geschrieben',
+        'title' => 'Im Ernstfall: Dienste wählen, Vorlage einsetzen, veröffentlichen',
         'text' => 'Im Ernstfall haben Sie keinen Kopf für Formulare. Sie wählen die betroffenen Dienste, die Stufe und schreiben zwei Sätze; den Rest erledigt die Statusseite.',
         'points' => [
             'Zwei Stufen: Eingeschränkt oder Ausfall',
@@ -93,7 +94,7 @@ $rows = [
         'text' => 'Name, Logo und Akzentfarbe sind Ihre. Die Seite läuft unter Ihrer Adresse, etwa status.ihre-firma.de, hell, dunkel oder nach Einstellung des Besuchers.',
         'points' => [
             'Akzentfarbe mit Kontrastprüfung, damit Knöpfe und Links lesbar bleiben',
-            'Eigene Domain mit Weiterleitung und HTTPS',
+            'Eigene Domain mit Umleitung auf HTTPS (das Zertifikat kommt vom Hoster)',
             'Dienste in Gruppen, auf Wunsch eingeklappt',
             'Deutsch und Englisch, auch in den E-Mails an Abonnenten',
         ],
@@ -114,8 +115,12 @@ echo $top;
                 <div class="grid gap-8 lg:gap-14 items-center [&>*]:min-w-0 <?= $flip ? 'lg:grid-cols-[1fr_1.3fr]' : 'lg:grid-cols-[1.3fr_1fr]' ?>" data-reveal>
                     <figure class="<?= $flip ? 'lg:order-2' : '' ?>">
                         <a href="<?= $img . $r['img'] ?>" target="_blank" rel="noopener" class="block rounded-[14px]">
+                            <picture>
+                            <?php // Auf dem Handy dieselbe Ansicht in Handybreite: die Desktop-Aufnahme wäre dort nicht lesbar ?>
+                            <source media="(max-width: 639px)" srcset="<?= $img . str_replace('.webp', '-handy.webp', $r['img']) ?>" width="640" height="1247">
                             <img src="<?= $img . $r['img'] ?>" alt="<?= htmlspecialchars($r['alt']) ?>" width="<?= $r['w'] ?>" height="<?= $r['h'] ?>" loading="lazy" decoding="async"
                                  class="block w-full h-auto rounded-[14px]" style="border:1px solid var(--ds-border);box-shadow:0 1px 2px rgba(15,29,51,.06)">
+                            </picture>
                             <span class="sr-only">(Bild in voller Größe, neues Fenster)</span>
                         </a>
                         <figcaption class="text-xs mt-2.5" style="color:var(--ds-muted)"><?= htmlspecialchars($r['cap']) ?> (Beispieldaten)</figcaption>
@@ -169,7 +174,7 @@ echo $top;
                 </div>
                 <div>
                     <dt class="font-semibold"><i class="fas fa-wand-magic-sparkles text-sm mr-2" style="color:var(--ds-navy-600)" aria-hidden="true"></i>Einrichtung</dt>
-                    <dd class="mt-1" style="color:var(--ds-ink-soft)">Paket aus dem Kundenbereich hochladen, Adresse öffnen: Der Installer fragt nach Lizenzschlüssel, Datenbank und erstem Konto.</dd>
+                    <dd class="mt-1" style="color:var(--ds-ink-soft)">Paket aus dem Kundenbereich hochladen und dort die Domain als Bindung der Lizenz eintragen. Dann die Adresse öffnen: Der Installer fragt nach Lizenzschlüssel, Datenbank und erstem Konto (im Docker-Paket nur nach Lizenz und Konto).</dd>
                 </div>
             </dl>
             <p class="text-sm mt-6 rounded-lg px-4 py-3" style="background:var(--ds-info-bg);color:var(--ds-ink-soft)">
@@ -188,6 +193,9 @@ $faq = [
     ['q' => 'Wo liegen die Daten?',
      'a' => 'Bei Ihnen. Die Statusseite läuft auf Ihrem Webspace oder Server, Dienste, Meldungen und Abonnenten stehen in Ihrer Datenbank. '
           . 'Mit meinem Lizenzserver spricht sie nur, um die Lizenz zu prüfen und Updates zu holen.'],
+    ['q' => 'Wer hilft, wenn bei der Einrichtung oder im Betrieb etwas hakt?',
+     'a' => 'Ich. Fragen, Fehler und Wünsche schicken Sie über das <a href="/ticket" class="underline">Support-Formular</a>; '
+          . 'den Link finden Sie auch in der Verwaltung der Statusseite unter Hilfe. Die Anfrage landet direkt bei mir, nicht in einem Callcenter.'],
     ['q' => 'Was passiert, wenn mein Server den Lizenzserver nicht erreicht?',
      'a' => 'Nichts Spürbares. Die Statusseite prüft die Lizenz alle 6 Stunden und läuft mit dem letzten bestätigten Stand bis zu 7 Tage weiter.'],
     ['q' => 'Was passiert nach einer Kündigung?',
