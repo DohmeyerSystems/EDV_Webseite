@@ -75,6 +75,7 @@
                     </div>
 
                     <a href="/hostdesk" class="ds-nav-link"<?php echo $dsCurrent(['hostdesk']); ?>>HostDesk</a>
+                    <a href="/statusseite" class="ds-nav-link"<?php echo $dsCurrent(['statusseite']); ?>>Statusseite</a>
                     <a href="/projekte" class="ds-nav-link"<?php echo $dsCurrent(['projekte']); ?>><?php echo t('nav.projects'); ?></a>
                 </div>
 
@@ -161,6 +162,7 @@
                 <a href="<?php echo RESELLER_SITE_URL; ?>" class="flex items-center gap-2 px-3 py-3 rounded-md hover:bg-white/5">Webspace-Reselling <i class="fas fa-arrow-up-right-from-square text-[11px] opacity-70" aria-hidden="true"></i><span class="sr-only"> (eigene Website: dohmeyer-reseller.de)</span></a>
                 <div class="my-1" style="border-top:1px solid rgba(255,255,255,.08)"></div>
                 <a href="/hostdesk" class="block px-3 py-3 rounded-md hover:bg-white/5">HostDesk</a>
+                <a href="/statusseite" class="block px-3 py-3 rounded-md hover:bg-white/5">Statusseite</a>
                 <a href="/projekte" class="block px-3 py-3 rounded-md hover:bg-white/5"><?php echo t('nav.projects'); ?></a>
                 <div class="flex gap-2 px-3 py-2">
                     <?php foreach (getAvailableLanguages() as $lang): ?>
