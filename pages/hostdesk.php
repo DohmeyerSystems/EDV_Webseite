@@ -23,6 +23,7 @@ try {
     error_log('HostDesk: Preis der Statusseite nicht lesbar: ' . $e->getMessage());
 }
 
+$hideFooterCta = true;   // Die Seite endet mit eigener Anfrage, kein allgemeines „Projekt anfragen“
 $pageTitle = 'HostDesk – Hosting-Panel für Proxmox und Plesk – Dohmeyer Systems';
 $pageDescription = 'HostDesk verbindet Proxmox, Plesk, Zahlungen, Rechnungen und Kundenbereich in einer Oberfläche. Von mir gehostet, ab '
     . $fromPrice . ' im Monat, monatlich kündbar.';
@@ -214,27 +215,29 @@ $needs = [
     ['fa-server', 'Für Proxmox', 'Einen API-Token mit den nötigen Rechten; die Proxmox-Prüfung zeigt, welche fehlen. Ihr Proxmox muss von meinem Server aus über Port 8006 erreichbar sein.'],
     ['fa-terminal', 'Für die Konsole im Browser', 'Einen kleinen Weiterleiter auf Ihrem Proxmox-Host. Er ist in Python geschrieben, liegt bei und ist im Handbuch beschrieben.'],
     ['fa-credit-card', 'Für Zahlungen', 'Ein Konto bei Stripe, bei Mollie oder bei beiden. Die Schlüssel tragen Sie im Adminbereich ein.'],
+    ['fa-signal', 'Für die Statusseite (nur im Paket)', 'Eigenen Webspace mit PHP 8.1 oder neuer, MySQL 5.7+ oder MariaDB 10.3+ und einem Cronjob jede Minute, oder das Docker-Paket. Mehr auf der Seite zur <a href="/statusseite" class="underline underline-offset-2" style="color:var(--ds-navy-700)">Statusseite</a>.'],
 ];
 
 $steps = [
     ['Ich prüfe Ihre Anfrage', 'und melde mich innerhalb von 24 Stunden per E-Mail.'],
     ['Sie richten das Monatsabo ein', 'über den Link in meiner E-Mail. Danach stelle ich Ihre HostDesk-Instanz bereit und schicke Ihnen Adresse und Installationscode.'],
-    ['Sie richten HostDesk im Browser ein', 'Firma, Admin-Konto, fertig.'],
+    ['Sie richten HostDesk im Browser ein:', 'Firma, Admin-Konto, fertig.'],
     ['Auf Wunsch helfe ich', 'bei der Anbindung von Proxmox, Plesk und Zahlungen.'],
 ];
 
 ob_start();
 
-// Hero-Bild: Serveransicht im Kundenbereich. Die Aufnahme stammt aus einer Vorversion (ohne Seitenleiste, Adressen verpixelt)
-$aside = '<figure>'
+// Hero-Bild: Serveransicht im Kundenbereich, Ausschnitt einer Vorversion (ohne Seitenleiste und Schaltflächen, Adressen verpixelt).
+// Auf dem Handy ausgeblendet: dort wäre der Text im Bild nicht lesbar
+$aside = '<figure class="hidden sm:block">'
     . '<span class="block rounded-[14px] overflow-hidden" style="background:var(--ds-navy-900);border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">'
     .   '<span class="flex items-center gap-2 px-4 py-2.5" style="border-bottom:1px solid rgba(255,255,255,.08);">'
     .     str_repeat('<span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>', 3)
     .     '<span class="ml-3 text-xs px-3 py-1 rounded-md truncate" style="background:rgba(255,255,255,.06);color:var(--ds-muted-dark)">panel.ihre-firma.de</span>'
     .   '</span>'
-    .   '<img src="/assets/img/hostdesk/kundenbereich-server.webp" alt="" width="1298" height="700" class="block w-full h-auto" fetchpriority="high">'
+    .   '<img src="/assets/img/hostdesk/kundenbereich-server.webp" alt="" width="978" height="700" class="block w-full h-auto" fetchpriority="high">'
     . '</span>'
-    . '<figcaption class="text-xs mt-3" style="color:var(--ds-muted-dark)">Kundenbereich: ein Server mit Schaltflächen, SSH-Zugang und Hardware. Aufnahme einer Vorversion, Adressen unkenntlich gemacht.</figcaption>'
+    . '<figcaption class="text-xs mt-3" style="color:var(--ds-muted-dark)">Kundenbereich: Auslastung, SSH-Zugang und Hardware eines Servers. Aufnahme einer Vorversion, Adressen unkenntlich gemacht.</figcaption>'
     . '</figure>';
 
 echo ds_hero([
@@ -315,14 +318,14 @@ echo ds_hero([
         <div class="grid gap-6 md:grid-cols-2 max-w-4xl">
             <?= ds_price_card([
                 'name' => 'HostDesk', 'desc' => 'Für kleine bis mittelgroße Hosting-Anbieter.',
-                'price' => HOSTDESK_MONTHLY_PRICE, 'unit' => 'im Monat',
+                'price' => HOSTDESK_MONTHLY_PRICE, 'price_text' => $euro(HOSTDESK_MONTHLY_PRICE), 'unit' => 'im Monat',
                 'features' => ['Alle Funktionen und Anbindungen von HostDesk', 'Unbegrenzte Kunden und Dienste', 'Updates inklusive', 'Deutscher Support',
                                'Keine Einrichtungsgebühr, monatlich kündbar'],
                 'cta' => ['label' => 'HostDesk anfragen', 'href' => '?paket=hostdesk#lizenz-anfragen'],
             ]) ?>
             <?= ds_price_card([
                 'name' => 'HostDesk + Statusseite', 'desc' => 'Panel und öffentliche Statusseite aus einer Hand.',
-                'price' => HOSTDESK_BUNDLE_PRICE, 'unit' => 'im Monat', 'featured' => true, 'badge' => 'Empfohlen',
+                'price' => HOSTDESK_BUNDLE_PRICE, 'price_text' => $euro(HOSTDESK_BUNDLE_PRICE), 'unit' => 'im Monat', 'featured' => true, 'badge' => 'Empfohlen',
                 'features' => array_values(array_filter([
                     'Alles aus „HostDesk“',
                     'Lizenz der <a href="/statusseite" class="underline underline-offset-2">Statusseite</a>: prüft Ihre Dienste selbst, meldet Störungen und Wartungen und benachrichtigt Abonnenten, unter Ihrer eigenen Domain',
@@ -439,7 +442,7 @@ echo ds_hero([
                 </div>
 
                 <fieldset class="grid gap-5 sm:grid-cols-[1fr_2fr]">
-                    <legend class="font-display text-lg font-bold mb-1">Rechnungsadresse</legend>
+                    <legend class="font-display text-lg font-bold mb-4">Rechnungsadresse</legend>
                     <div class="sm:col-span-2">
                         <label for="street" class="ds-label">Straße und Hausnummer <span aria-hidden="true">*</span></label>
                         <input type="text" id="street" name="street" required maxlength="255" autocomplete="street-address" value="<?= $val('street') ?>"<?= $invalid('street') ?>>
@@ -518,6 +521,8 @@ try {
 } catch (Throwable $e) {
     error_log('HostDesk changelog fetch failed: ' . $e->getMessage());
 }
+// Tragen alle Versionen dasselbe Datum, ist es kein Veröffentlichungsdatum: dann keins zeigen
+$dateCounts = array_count_values(array_map('strval', array_column($changelog, 'release_date')));
 $changeSections = ['features' => 'Neu', 'improvements' => 'Verbessert', 'fixes' => 'Behoben'];
 ?>
 <section id="changelog" class="py-16 md:py-20 bg-white" style="border-top:1px solid var(--ds-border)" aria-labelledby="changelog-titel">
@@ -527,7 +532,7 @@ $changeSections = ['features' => 'Neu', 'improvements' => 'Verbessert', 'fixes' 
         <?php if ($changelog): ?>
             <ol class="flex flex-col">
                 <?php foreach ($changelog as $i => $release):
-                    $ts = !empty($release['release_date']) ? strtotime((string) $release['release_date']) : false; ?>
+                    $ts = !empty($release['release_date']) && ($dateCounts[(string) $release['release_date']] ?? 0) === 1 ? strtotime((string) $release['release_date']) : false; ?>
                     <li class="py-6" style="border-top:1px solid var(--ds-border)">
                         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3">
                             <h3 class="font-display text-lg font-bold">Version <?= htmlspecialchars((string) ($release['version'] ?? '')) ?></h3>

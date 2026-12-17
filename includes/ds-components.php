@@ -146,7 +146,7 @@ function ds_faq(array $items): string
 }
 
 /**
- * Preis-Karte. $o: name, desc, price (float), unit, featured (bool), badge, specs ([[value,label]]),
+ * Preis-Karte. $o: name, desc, price (float), price_text (statt „30,00 €“ z. B. „30 €“), unit, featured (bool), badge, specs ([[value,label]]),
  * features ([string]), cta (['label','href']), note
  */
 function ds_price_card(array $o): string
@@ -160,7 +160,8 @@ function ds_price_card(array $o): string
     }
     $html .= '<div><h3 class="font-display text-xl font-bold">' . htmlspecialchars($o['name']) . '</h3>'
         . (!empty($o['desc']) ? '<p class="text-sm mt-1" style="color:' . $muted . '">' . htmlspecialchars($o['desc']) . '</p>' : '') . '</div>';
-    $html .= '<div><strong class="font-display font-extrabold text-[40px] leading-none">' . number_format((float) $o['price'], 2, ',', '.') . ' €</strong>'
+    $priceText = $o['price_text'] ?? number_format((float) $o['price'], 2, ',', '.') . ' €';
+    $html .= '<div><strong class="font-display font-extrabold text-[40px] leading-none">' . $priceText . '</strong>'
         . '<span class="text-sm ml-1" style="color:' . $muted . '">' . ($o['unit'] ?? '') . '</span></div>';
     if (!empty($o['specs'])) {
         $html .= '<div class="grid gap-2 rounded-lg p-3" style="grid-template-columns:repeat(' . count($o['specs']) . ',minmax(0,1fr));background:' . ($f ? 'rgba(255,255,255,.06)' : 'var(--ds-bg)') . '">';
