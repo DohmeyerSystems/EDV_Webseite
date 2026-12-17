@@ -116,6 +116,25 @@ const RESELLING_PLANS = [
 
 /** HostDesk-Lizenz je Monat */
 const HOSTDESK_MONTHLY_PRICE = 30.00;
+/** HostDesk mit Lizenz der Statusseite (Slug statuspage) je Monat */
+const HOSTDESK_BUNDLE_PRICE = 45.00;
+
+/** Pakete im Anfrageformular auf /hostdesk; der Schlüssel steht in hostdesk_license_requests.package */
+function hostdeskPackages(): array
+{
+    return [
+        'hostdesk' => ['label' => 'HostDesk', 'price' => HOSTDESK_MONTHLY_PRICE],
+        'bundle'   => ['label' => 'HostDesk + Statusseite', 'price' => HOSTDESK_BUNDLE_PRICE],
+    ];
+}
+
+/** Paket zu einem gespeicherten Schlüssel; Unbekanntes und alte Anfragen ohne Paket gelten als HostDesk allein */
+function hostdeskPackage(?string $key): array
+{
+    $packages = hostdeskPackages();
+    $key = isset($packages[$key ?? '']) ? $key : 'hostdesk';
+    return ['key' => $key] + $packages[$key];
+}
 
 /** Günstigster Monatspreis einer Liste von Paketen */
 function productCheapest(array $packages): float

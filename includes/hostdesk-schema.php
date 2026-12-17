@@ -14,6 +14,7 @@ function ensureHostdeskLicenseRequestsTable(PDO $pdo): void
         `email`           VARCHAR(255) NOT NULL,
         `company`         VARCHAR(255) NULL,
         `domain`          VARCHAR(255) NOT NULL,
+        `package`         VARCHAR(20)  NOT NULL DEFAULT 'hostdesk',
         `street`          VARCHAR(255) NULL,
         `zip`             VARCHAR(20)  NULL,
         `city`            VARCHAR(100) NULL,
@@ -25,10 +26,7 @@ function ensureHostdeskLicenseRequestsTable(PDO $pdo): void
         `created_at`      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
-    // Ältere Tabellen (ohne Adressspalten) ergänzen
-    $existing = $pdo->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-                             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'hostdesk_license_requests'")
-                    ->fetchAll(PDO::FETCH_COLUMN);
+    // Ältere Tabellen ergänzen (Adressspalten, Paket)
     $wanted = [
         'street'          => "ADD COLUMN `street` VARCHAR(255) NULL AFTER `company`",
         'zip'             => "ADD COLUMN `zip` VARCHAR(20) NULL AFTER `street`",
@@ -36,10 +34,33 @@ function ensureHostdeskLicenseRequestsTable(PDO $pdo): void
         'country'         => "ADD COLUMN `country` VARCHAR(5) NULL DEFAULT 'DE' AFTER `city`",
         'subscription_id' => "ADD COLUMN `subscription_id` INT NULL",
         'approved_at'     => "ADD COLUMN `approved_at` TIMESTAMP NULL",
+        // Paket aus hostdeskPackages(): hostdesk oder bundle (mit Statusseite)
+        'package'         => "ADD COLUMN `package` VARCHAR(20) NOT NULL DEFAULT 'hostdesk' AFTER `domain`",
     ];
+    hostdeskAddMissingColumns($pdo, 'hostdesk_license_requests', $wanted);
+}
+
+/**
+ * Spalten für das Paket an hostdesk_subscriptions (Tabelle legt pages/admin/licenses.php an):
+ * welches Paket das Abo hat und, beim Paket mit Statusseite, deren Lizenzschlüssel.
+ */
+function ensureHostdeskSubscriptionPackageColumns(PDO $pdo): void
+{
+    hostdeskAddMissingColumns($pdo, 'hostdesk_subscriptions', [
+        'package'            => "ADD COLUMN `package` VARCHAR(20) NOT NULL DEFAULT 'hostdesk' AFTER `domain`",
+        'status_license_key' => "ADD COLUMN `status_license_key` VARCHAR(64) NULL",
+    ]);
+}
+
+/** Fehlende Spalten anhängen; $wanted: Spaltenname => ALTER-Teil */
+function hostdeskAddMissingColumns(PDO $pdo, string $table, array $wanted): void
+{
+    $stmt = $pdo->prepare("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?");
+    $stmt->execute([$table]);
+    $existing = $stmt->fetchAll(PDO::FETCH_COLUMN);
     foreach ($wanted as $col => $ddl) {
         if (!in_array($col, $existing, true)) {
-            $pdo->exec("ALTER TABLE `hostdesk_license_requests` $ddl");
+            $pdo->exec("ALTER TABLE `$table` $ddl");
         }
     }
 }

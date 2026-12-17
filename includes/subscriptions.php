@@ -106,7 +106,7 @@ function subscriptionDescriptor(string $type, int $localId): ?array
         'row'         => $row,
         'user_id'     => $row['user_id'] ?: null,
         'amount'      => (float) ($row['amount'] ?: HOSTDESK_MONTHLY_PRICE),
-        'name'        => 'HostDesk Lizenz (monatlich) – ' . $row['domain'],
+        'name'        => hostdeskPackage($row['package'] ?? null)['label'] . ' (monatlich) – ' . $row['domain'],
         'description' => 'HostDesk Hosting-Panel Lizenz – Dohmeyer Systems',
         'success_url' => stripeReturnUrl('/hostdesk', ['payment' => 'success', 'sub' => $localId]),
         'cancel_url'  => SITE_URL . '/hostdesk?payment=cancelled',
@@ -654,11 +654,46 @@ function hostdeskPeriodPaid(array $sub, bool $isFirst, float $amount, array $per
         $outcome = "Lizenz $licenseKey verlängert bis {$period['next']}";
     }
 
-    hostdeskSendReceipt($sub, $isFirst, $licenseKey, $amount, $period['next'], $invoiceNumber, $matchedUserId);
+    $statusKey = null;
+    if (hostdeskPackage($sub['package'] ?? null)['key'] === 'bundle') {
+        [$statusKey, $statusOutcome] = hostdeskBundleStatusLicense($sub, $matchedUserId, $period);
+        $outcome .= '; ' . $statusOutcome;
+    }
+
+    hostdeskSendReceipt($sub, $isFirst, $licenseKey, $amount, $period['next'], $invoiceNumber, $matchedUserId, $statusKey);
     return $outcome;
 }
 
-function hostdeskSendReceipt(array $sub, bool $isFirst, ?string $licenseKey, float $amount, string $nextBilling, ?string $invoiceNumber, $userId): void
+/**
+ * Paket HostDesk + Statusseite: Lizenz der Statusseite (Slug statuspage) anlegen oder bis zur nächsten Abbuchung verlängern.
+ * Die Domain bindet der Kunde selbst im Kundenbereich, wie bei einer einzeln gebuchten Statusseite.
+ * @return array{0: ?string, 1: string} Lizenzschlüssel und Text fürs Protokoll
+ */
+function hostdeskBundleStatusLicense(array $sub, $userId, array $period): array
+{
+    $db = getDB();
+    $expires = licenseExpiryFor($period['next']);
+    $key = $sub['status_license_key'] ?? null;
+    if ($key && $db->fetch("SELECT id FROM licenses WHERE license_key = ?", [$key])) {
+        $db->execute("UPDATE licenses SET expires_at = GREATEST(COALESCE(expires_at, NOW()), ?),
+                             status = CASE WHEN status = 'suspended' THEN status ELSE 'active' END WHERE license_key = ?", [$expires, $key]);
+        return [$key, "Statusseite $key verlängert bis $expires"];
+    }
+    $product = licenseProductBySlug('statuspage');
+    $result = $product ? licenseService()->createLicense([
+        'product_id' => $product['id'], 'type' => 'subscription', 'subscription_months' => 1,
+        'user_id' => $userId, 'notes' => 'HostDesk-Paket mit Statusseite – ' . $sub['email'],
+    ]) : ['success' => false, 'error' => 'Lizenzprodukt statuspage fehlt'];
+    if (empty($result['success'])) {
+        habenNotifyAdmin('Statusseite nicht angelegt', "HostDesk-Abo {$sub['id']} (Paket mit Statusseite) ist bezahlt, die Lizenz der Statusseite fehlt: " . ($result['error'] ?? '?'));
+        return [null, 'Statusseite konnte nicht angelegt werden'];
+    }
+    $db->execute("UPDATE licenses SET expires_at = ? WHERE id = ?", [$expires, $result['license_id']]);
+    $db->execute("UPDATE hostdesk_subscriptions SET status_license_key = ? WHERE id = ?", [$result['license_key'], $sub['id']]);
+    return [$result['license_key'], "Statusseite {$result['license_key']} angelegt, gültig bis $expires"];
+}
+
+function hostdeskSendReceipt(array $sub, bool $isFirst, ?string $licenseKey, float $amount, string $nextBilling, ?string $invoiceNumber, $userId, ?string $statusKey = null): void
 {
     try {
         require_once __DIR__ . '/PHPMailer/Exception.php';
@@ -685,9 +720,17 @@ function hostdeskSendReceipt(array $sub, bool $isFirst, ?string $licenseKey, flo
               . '<p style="margin:0;font-size:22px;font-weight:700;color:#111827;letter-spacing:.1em;font-family:monospace;">' . $h($licenseKey) . '</p>'
               . '<p style="margin:6px 0 0;font-size:12px;color:#6b7280;">Bitte sicher aufbewahren – wird zur Aktivierung von HostDesk benötigt</p></div>'
             : '';
+        // Paket mit Statusseite: zweiter Schlüssel nur bei der ersten Zahlung, danach steht er im Kundenbereich
+        if ($statusKey && $isFirst) {
+            $keyBlock .= '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px 20px;margin:0 0 20px;text-align:center;">'
+              . '<p style="margin:0 0 6px;font-size:12px;color:#475569;font-weight:700;text-transform:uppercase;">Lizenzschlüssel Statusseite</p>'
+              . '<p style="margin:0;font-size:20px;font-weight:700;color:#111827;letter-spacing:.1em;font-family:monospace;">' . $h($statusKey) . '</p>'
+              . '<p style="margin:6px 0 0;font-size:12px;color:#6b7280;">Software und Domain-Bindung finden Sie im Kundenbereich unter Lizenzen.</p></div>';
+        }
+        $productLabel = hostdeskPackage($sub['package'] ?? null)['label'];
         $row = fn($label, $value, $alt) => '<tr' . ($alt ? ' style="background:#f9fafb;"' : '') . '><td style="padding:10px 16px;color:#6b7280;width:150px;border-top:1px solid #e5e7eb;">'
             . $label . '</td><td style="padding:10px 16px;border-top:1px solid #e5e7eb;">' . $value . '</td></tr>';
-        $rows = $row('Produkt', '<strong>HostDesk Lizenz (monatlich)</strong>', true)
+        $rows = $row('Produkt', '<strong>' . $h($productLabel) . ' (monatlich)</strong>', true)
               . $row('Domain', $h($sub['domain']), false)
               . $row('Betrag', '<strong style="color:#059669;">' . number_format($amount, 2, ',', '.') . ' € bezahlt</strong>', true)
               . $row('Nächste Abbuchung', date('d.m.Y', strtotime($nextBilling)), false)
@@ -705,7 +748,7 @@ function hostdeskSendReceipt(array $sub, bool $isFirst, ?string $licenseKey, flo
             . $dashboard . '<p style="margin:12px 0 0;font-size:13px;color:#9ca3af;">Fragen? <a href="mailto:' . SITE_EMAIL . '" style="color:#0ea5e9;">' . SITE_EMAIL . '</a></p>'
             . '</td></tr></table></td></tr></table></body></html>';
         $mail->AltBody = 'Hallo ' . $firstName . ', Ihre Zahlung für HostDesk (' . $sub['domain'] . ') ist eingegangen.'
-            . ($licenseKey ? "\nLizenzschlüssel: $licenseKey\n" : '') . ' Nächste Abbuchung: ' . date('d.m.Y', strtotime($nextBilling)) . '. Fragen: ' . SITE_EMAIL;
+            . ($licenseKey ? "\nLizenzschlüssel: $licenseKey\n" : '') . ($statusKey && $isFirst ? "Lizenzschlüssel Statusseite: $statusKey\n" : '') . ' Nächste Abbuchung: ' . date('d.m.Y', strtotime($nextBilling)) . '. Fragen: ' . SITE_EMAIL;
         $mail->send();
     } catch (\Exception $e) {
         error_log('[HostDesk] Mail: ' . $e->getMessage());

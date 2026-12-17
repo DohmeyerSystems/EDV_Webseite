@@ -88,6 +88,10 @@ foreach ([
 ] as $sql) {
     try { $pdo->exec($sql); } catch (\PDOException $e) { /* already exists */ }
 }
+// Paket (HostDesk allein oder mit Statusseite) an Anfragen und Abos
+require_once __DIR__ . '/../../includes/hostdesk-schema.php';
+ensureHostdeskLicenseRequestsTable($pdo);
+ensureHostdeskSubscriptionPackageColumns($pdo);
 
 // ── Handle AJAX / form actions ────────────────────────────────────────────────
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
@@ -145,13 +149,15 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         // Final safety: name must never be empty (Kontakt in Haben)
         if (empty(trim($invName))) { $invName = $invEmail; }
 
-        // ── Create subscription record ────────────────────────────────────────
+        // ── Create subscription record (Preis aus dem angefragten Paket) ──────
+        $hdPackage  = hostdeskPackage($hdReq['package'] ?? null);
+        $hdAmount   = number_format($hdPackage['price'], 2, ',', '.') . ' €';
         $pdo->prepare("INSERT INTO hostdesk_subscriptions
-            (request_id, user_id, email, name, company, domain, street, zip, city, country, amount, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, " . HOSTDESK_MONTHLY_PRICE . ", 'pending_payment')")
+            (request_id, user_id, email, name, company, domain, package, street, zip, city, country, amount, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_payment')")
             ->execute([$id, $useCustomer ? $userId : null,
-                       $invEmail, $invName, $invCompany ?: null, $hdReq['domain'],
-                       $invStreet ?: null, $invZip ?: null, $invCity ?: null, $invCountry ?: 'DE']);
+                       $invEmail, $invName, $invCompany ?: null, $hdReq['domain'], $hdPackage['key'],
+                       $invStreet ?: null, $invZip ?: null, $invCity ?: null, $invCountry ?: 'DE', $hdPackage['price']]);
         $subscriptionId = (int)$pdo->lastInsertId();
 
         // ── Zahlungslink: startet beim Klick ein Stripe-Abo (Checkout verfällt nach 24 h, der Link nicht) ──
@@ -188,7 +194,7 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $mail->Subject = 'Deine HostDesk Lizenz – Zahlung einrichten';
 
             $payBtn = $checkoutUrl
-                ? '<a href="' . htmlspecialchars($checkoutUrl) . '" style="display:inline-block;background:#0ea5e9;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;font-size:15px;margin:20px 0;">Jetzt 30,00 € bezahlen</a>'
+                ? '<a href="' . htmlspecialchars($checkoutUrl) . '" style="display:inline-block;background:#0ea5e9;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;font-size:15px;margin:20px 0;">Jetzt ' . $hdAmount . ' bezahlen</a>'
                 : '<p style="color:#ef4444;">Zahlungslink konnte nicht erstellt werden. Bitte kontaktieren Sie mich.</p>';
 
             $firstName = explode(' ', $invName)[0];
@@ -204,18 +210,18 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
       </td></tr>
       <tr><td style="padding:36px 40px;">
         <p style="margin:0 0 12px;font-size:15px;color:#374151;">Hallo <strong>' . htmlspecialchars($firstName) . '</strong>,</p>
-        <p style="margin:0 0 12px;font-size:15px;color:#374151;">deine Anfrage für eine <strong>HostDesk Lizenz</strong> wurde genehmigt. Um die Lizenz für <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">' . htmlspecialchars($hdReq['domain']) . '</code> zu aktivieren, richte jetzt dein monatliches Abonnement ein:</p>
+        <p style="margin:0 0 12px;font-size:15px;color:#374151;">deine Anfrage für <strong>' . htmlspecialchars($hdPackage['label']) . '</strong> wurde genehmigt. Um die Lizenz für <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">' . htmlspecialchars($hdReq['domain']) . '</code> zu aktivieren, richte jetzt dein monatliches Abonnement ein:</p>
         <div style="text-align:center;padding:8px 0;">' . $payBtn . '</div>
         <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:16px 20px;margin:20px 0;font-size:14px;color:#374151;">
           <p style="margin:0 0 6px;font-weight:700;color:#0369a1;">📋 Was passiert nach der Zahlung?</p>
           <p style="margin:0 0 4px;">✅ Deine Lizenz wird sofort aktiviert</p>
-          <p style="margin:0 0 4px;">✅ Du erhältst eine Rechnung über <strong>30,00 €</strong></p>
+          <p style="margin:0 0 4px;">✅ Du erhältst eine Rechnung über <strong>' . $hdAmount . '</strong></p>
           <p style="margin:0;">✅ Monatlich wird automatisch abgebucht – du kannst jederzeit kündigen</p>
         </div>
         <table cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;font-size:14px;">
-          <tr style="background:#f9fafb;"><td style="padding:10px 16px;color:#6b7280;width:140px;">Produkt</td><td style="padding:10px 16px;font-weight:600;">HostDesk Lizenz (monatlich)</td></tr>
+          <tr style="background:#f9fafb;"><td style="padding:10px 16px;color:#6b7280;width:140px;">Produkt</td><td style="padding:10px 16px;font-weight:600;">' . htmlspecialchars($hdPackage['label']) . ' (monatlich)</td></tr>
           <tr><td style="padding:10px 16px;color:#6b7280;border-top:1px solid #e5e7eb;">Domain</td><td style="padding:10px 16px;border-top:1px solid #e5e7eb;">' . htmlspecialchars($hdReq['domain']) . '</td></tr>
-          <tr style="background:#f9fafb;"><td style="padding:10px 16px;color:#6b7280;border-top:1px solid #e5e7eb;">Preis</td><td style="padding:10px 16px;font-weight:700;color:#059669;border-top:1px solid #e5e7eb;">30,00 € / Monat</td></tr>
+          <tr style="background:#f9fafb;"><td style="padding:10px 16px;color:#6b7280;border-top:1px solid #e5e7eb;">Preis</td><td style="padding:10px 16px;font-weight:700;color:#059669;border-top:1px solid #e5e7eb;">' . $hdAmount . ' / Monat</td></tr>
         </table>
         <p style="margin:20px 0 0;font-size:13px;color:#9ca3af;">Bei Fragen: <a href="mailto:' . SITE_EMAIL . '" style="color:#0ea5e9;">' . SITE_EMAIL . '</a></p>
       </td></tr>
@@ -227,7 +233,7 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 </table>
 </body></html>';
 
-            $mail->AltBody = 'Hallo ' . $firstName . ', deine HostDesk Lizenz für ' . $hdReq['domain'] . ' wurde genehmigt. Zahlung einrichten unter: ' . ($checkoutUrl ?: 'Kein Link verfügbar') . ' – 30,00 € / Monat. Fragen: ' . SITE_EMAIL;
+            $mail->AltBody = 'Hallo ' . $firstName . ', deine HostDesk Lizenz für ' . $hdReq['domain'] . ' wurde genehmigt. Zahlung einrichten unter: ' . ($checkoutUrl ?: 'Kein Link verfügbar') . ' – ' . $hdAmount . ' / Monat. Fragen: ' . SITE_EMAIL;
             $mail->send();
         } catch (\Exception $e) {
             $mailErr = $e->getMessage();
@@ -335,7 +341,10 @@ $hdStmt = $pdo->prepare("
     WHERE " . implode(' AND ', $hdWhere) . "
     ORDER BY r.created_at DESC");
 $hdStmt->execute($hdParams);
-$hdRequests = $hdStmt->fetchAll(PDO::FETCH_ASSOC);
+$hdRequests = array_map(function (array $r) {
+    $pkg = hostdeskPackage($r['package'] ?? null);
+    return $r + ['package_key' => $pkg['key'], 'package_label' => $pkg['label'] . ' (' . number_format($pkg['price'], 2, ',', '.') . ' €)'];
+}, $hdStmt->fetchAll(PDO::FETCH_ASSOC));
 $hdStats    = $pdo->query("SELECT status, COUNT(*) FROM hostdesk_license_requests GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
 $hdNew      = $hdStats['new'] ?? 0;
 
@@ -468,6 +477,7 @@ $pageTitle = 'Lizenzen – Admin';
                 </td>
                 <td class="px-4 py-3">
                     <code class="bg-gray-100 px-2 py-0.5 rounded text-xs font-mono"><?= htmlspecialchars($r['domain']) ?></code>
+                    <div class="text-xs mt-1 <?= $r['package_key'] === 'bundle' ? 'font-semibold text-gray-800' : 'text-gray-500' ?>"><?= htmlspecialchars($r['package_label']) ?></div>
                 </td>
                 <td class="px-4 py-3 text-xs text-gray-500">
                     <?php if ($r['street']): ?>
@@ -689,7 +699,7 @@ $pageTitle = 'Lizenzen – Admin';
         <div class="flex items-center justify-between p-5 border-b sticky top-0 bg-white">
             <div>
                 <h2 class="text-lg font-bold">Lizenz zuweisen</h2>
-                <p class="text-sm text-gray-500">Rechnung über 30 € wird nach der Zahlung in Haben erstellt</p>
+                <p class="text-sm text-gray-500">Betrag nach Paket; die Rechnung entsteht nach der Zahlung in Haben</p>
             </div>
             <button onclick="document.getElementById('hdAssignModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
         </div>
@@ -703,6 +713,7 @@ $pageTitle = 'Lizenzen – Admin';
                 <div><span class="text-gray-400 w-16 inline-block">Name:</span> <span id="hdModalName" class="font-medium"></span></div>
                 <div><span class="text-gray-400 w-16 inline-block">E-Mail:</span> <span id="hdModalEmail"></span></div>
                 <div><span class="text-gray-400 w-16 inline-block">Domain:</span> <code id="hdModalDomain" class="text-xs bg-gray-200 px-1 rounded font-mono"></code></div>
+                <div><span class="text-gray-400 w-16 inline-block">Paket:</span> <span id="hdModalPackage" class="font-medium"></span></div>
             </div>
 
             <!-- Kundenzuweisung Toggle -->
@@ -819,6 +830,7 @@ function openHdAssign(r) {
     document.getElementById('hdModalName').textContent   = r.name;
     document.getElementById('hdModalEmail').textContent  = r.email;
     document.getElementById('hdModalDomain').textContent = r.domain;
+    document.getElementById('hdModalPackage').textContent = r.package_label;
     document.getElementById('hdModalStreet').textContent  = r.street  || '–';
     document.getElementById('hdModalZipCity').textContent = ((r.zip||'') + ' ' + (r.city||'')).trim() || '–';
     document.getElementById('hdModalCountry').textContent = r.country || 'DE';
