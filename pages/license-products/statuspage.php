@@ -126,7 +126,7 @@ echo $top;
                         <figcaption class="text-xs mt-2.5" style="color:var(--ds-muted)"><?= htmlspecialchars($r['cap']) ?> (Beispieldaten)</figcaption>
                     </figure>
                     <div class="flex flex-col gap-4">
-                        <h3 class="font-display text-2xl md:text-3xl font-extrabold leading-tight"><?= ds_tight_punctuation($r['title']) ?></h3>
+                        <h3 class="font-display text-2xl md:text-3xl font-extrabold leading-tight"><?= $r['title'] ?></h3>
                         <p class="text-[16px] leading-relaxed" style="color:var(--ds-ink-soft)"><?= $r['text'] ?></p>
                         <ul class="flex flex-col gap-2.5 mt-1">
                             <?php foreach ($r['points'] as $p): ?>

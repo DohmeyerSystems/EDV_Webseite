@@ -1,6 +1,6 @@
 <?php
 /**
- * Produktseite HostDesk: Verkaufstext, zwei Pakete (HostDesk, HostDesk + Statusseite), Lizenzanfrage, Changelog.
+ * Produktseite HostDesk: Verkaufstext, Rundgang mit Bildern, zwei Pakete (HostDesk, HostDesk + Statusseite), Lizenzanfrage, Changelog.
  * Die Texte folgen dem Stand von HostDesk 2.0.3 (veröffentlicht ist 2.0.2, siehe Changelog). Was im Code, aber noch nicht veröffentlicht ist, trägt den Hinweis
  * „Mit dem nächsten Update“; Anbindungen ohne Code (Pterodactyl, WISP, Keyweb) stehen nur als geplant da.
  * Die Anfrage landet in hostdesk_license_requests (mit Paket); freigegeben wird sie in pages/admin/licenses.php.
@@ -225,19 +225,72 @@ $steps = [
     ['Auf Wunsch helfe ich', 'bei der Anbindung von Proxmox, Plesk und Zahlungen.'],
 ];
 
+// Rundgang: vier Ansichten mit Beispieldaten einer erfundenen Firma (Nordlicht Hosting). Auf dem Handy ein
+// Ausschnitt derselben Aufnahme (-handy.webp), weil die ganze Ansicht dort nicht lesbar wäre
+$img = '/assets/img/hostdesk/';
+$tour = [
+    [
+        'img' => 'kunde-dashboard', 'mobile' => [1000, 886],
+        'alt' => 'Übersicht im Kundenbereich: vier aktive Dienste, ein beantwortetes Ticket, die Server des Kunden mit Laufzeit und Preis, rechts Guthaben und letzte Buchungen.',
+        'cap' => 'Kundenbereich: Übersicht',
+        'title' => 'Ihre Kunden finden alles auf einer Seite',
+        'text' => 'Nach der Anmeldung sieht jeder Kunde seine Dienste, sein Guthaben und alles, was gerade seine Aufmerksamkeit braucht.',
+        'points' => [
+            'Dienste nach Art getrennt: KVM-Server, LXC-Container, Webhosting',
+            'Guthaben, letzte Buchungen und die nächste Verlängerung auf einen Blick',
+            'Antworten auf Tickets und Nachrichten im Postfach',
+            'Suche über Dienste, Seiten und Aktionen mit Strg+K',
+        ],
+    ],
+    [
+        'img' => 'kunde-dienst', 'mobile' => [1000, 1041],
+        'alt' => 'Serveransicht im Kundenbereich: Schaltflächen zum Neustarten und Herunterfahren, Auslastung von Prozessor, Arbeitsspeicher und Speicherplatz, Zugangsdaten mit SSH-Befehl, rechts Laufzeit und Preis.',
+        'cap' => 'Kundenbereich: ein Server',
+        'title' => 'Server verwalten, ohne Ihnen zu schreiben',
+        'text' => 'Ihre Kunden starten ihre Server selbst neu, sehen die Auslastung und finden ihre Zugangsdaten. Sie bekommen weniger Tickets.',
+        'points' => [
+            'Neu starten, herunterfahren, hart ausschalten',
+            'Auslastung von Prozessor, Arbeitsspeicher und Speicherplatz, mit Verlauf nach Stunde, Tag, Woche und Monat',
+            'Zugangsdaten und SSH-Befehl zum Kopieren; Passwörter erst auf Klick',
+            'Netzwerk, Tarifwechsel, Neuinstallation und Freigaben für andere Konten',
+        ],
+    ],
+    [
+        'img' => 'kunde-guthaben', 'mobile' => [581, 700],
+        'alt' => 'Seite Guthaben und Rechnungen: aktuelles Guthaben, Aufladen per Stripe oder Mollie, Liste der anstehenden Verlängerungen mit dem Hinweis, ob das Guthaben reicht.',
+        'cap' => 'Kundenbereich: Guthaben und Rechnungen',
+        'title' => 'Bezahlt wird aus dem Guthaben',
+        'text' => 'Kunden laden Guthaben auf, Verlängerungen werden automatisch abgebucht. Vorher sehen sie, wie lange es reicht.',
+        'points' => [
+            'Aufladen per Stripe, Mollie oder Banküberweisung',
+            'Anstehende Verlängerungen der nächsten 90 Tage, je mit Hinweis, ob das Guthaben reicht',
+            'Bis wann das Guthaben reicht und was danach fehlt',
+            'Jede Rechnung als PDF, automatisch per E-Mail',
+        ],
+    ],
+    [
+        'img' => 'admin-uebersicht', 'mobile' => [1200, 503],
+        'alt' => 'Übersicht der Verwaltung: Dienste nach Zustand, zwei Tickets, die auf Antwort warten, Kennzahlen zu Kunden und Umsatz, darunter die neuesten Bestellungen.',
+        'cap' => 'Verwaltung: Übersicht',
+        'title' => 'Sie sehen zuerst, was auf Sie wartet',
+        'text' => 'Die Verwaltung zeigt den Zustand aller Dienste, offene Tickets und neue Bestellungen auf einer Seite.',
+        'points' => [
+            'Dienste nach Zustand: aktiv, in Einrichtung, gesperrt, Störung',
+            'Tickets, die auf eine Antwort warten, mit Wartezeit',
+            'Neueste Bestellungen mit Zahlungsstand',
+            'Kennzahlen: Kunden, Umsatz im Monat, offene Bestellungen, Guthaben aller Kunden',
+        ],
+    ],
+];
+
 ob_start();
 
-// Hero-Bild: Serveransicht im Kundenbereich, Ausschnitt einer Vorversion (ohne Seitenleiste und Schaltflächen, Adressen verpixelt).
-// Auf dem Handy ausgeblendet: dort wäre der Text im Bild nicht lesbar
+// Hero-Bild: Kundenbereich in dunkler Darstellung, Übersicht und Serveransicht. Browserrahmen und dunkler
+// Hintergrund sind Teil der Aufnahme. Auf dem Handy ausgeblendet: dort wäre der Text im Bild nicht lesbar
 $aside = '<figure class="hidden sm:block">'
-    . '<span class="block rounded-[14px] overflow-hidden" style="background:var(--ds-navy-900);border:1px solid rgba(255,255,255,.10);box-shadow:0 30px 80px rgba(0,0,0,.45);">'
-    .   '<span class="flex items-center gap-2 px-4 py-2.5" style="border-bottom:1px solid rgba(255,255,255,.08);">'
-    .     str_repeat('<span class="w-2.5 h-2.5 rounded-full" style="background:var(--ds-ink-soft)"></span>', 3)
-    .     '<span class="ml-3 text-xs px-3 py-1 rounded-md truncate" style="background:rgba(255,255,255,.06);color:var(--ds-muted-dark)">panel.ihre-firma.de</span>'
-    .   '</span>'
-    .   '<img src="/assets/img/hostdesk/kundenbereich-server.webp" alt="" width="978" height="700" class="block w-full h-auto" fetchpriority="high">'
-    . '</span>'
-    . '<figcaption class="text-xs mt-3" style="color:var(--ds-muted-dark)">Kundenbereich: Auslastung, SSH-Zugang und Hardware eines Servers. Aufnahme einer Vorversion, Adressen unkenntlich gemacht.</figcaption>'
+    . '<img src="' . $img . 'hero-kundenbereich.webp" alt="" width="1400" height="751" class="block w-full h-auto rounded-[14px]"'
+    .   ' style="border:1px solid rgba(255,255,255,.10)" fetchpriority="high">'
+    . '<figcaption class="text-xs mt-3" style="color:var(--ds-muted-dark)">Kundenbereich: Übersicht und Serveransicht (Beispieldaten)</figcaption>'
     . '</figure>';
 
 echo ds_hero([
@@ -245,7 +298,7 @@ echo ds_hero([
     'text'    => 'Proxmox, Plesk, Zahlungen, Rechnungen und Kundenbereich in einer Oberfläche. Ihre Kunden bestellen, bezahlen und verwalten ihre Server selbst. Sie behalten den Überblick.',
     'buttons' => [
         ['label' => 'Lizenz anfragen – ab ' . $fromPrice . ' im Monat', 'href' => '#lizenz-anfragen', 'variant' => 'gold'],
-        ['label' => 'Funktionen ansehen', 'href' => '#funktionen', 'variant' => 'ghost-dark'],
+        ['label' => 'So sieht es aus', 'href' => '#rundgang', 'variant' => 'ghost-dark'],
     ],
     'after'   => '<p class="text-sm leading-relaxed" style="color:var(--ds-muted-dark)"><strong class="font-semibold text-white">Beta.</strong> '
                . 'Von mir gehostet, eingerichtet in wenigen Minuten im Browser. Monatlich kündbar, ' . htmlspecialchars(priceTaxNote(true)) . '.</p>',
@@ -265,6 +318,40 @@ echo ds_hero([
     </p>
 </div>
 <?php endif; ?>
+
+<!-- Rundgang: Bild und Punkte im Wechsel, wie auf /statusseite -->
+<section id="rundgang" class="py-16 md:py-24 bg-white scroll-mt-20" style="border-bottom:1px solid var(--ds-border)" aria-labelledby="rundgang-titel">
+    <div class="ds-container">
+        <?= str_replace('<h2 ', '<h2 id="rundgang-titel" ', ds_section_head('', 'So arbeiten Sie und Ihre Kunden mit HostDesk',
+            'Die Bilder zeigen HostDesk mit Beispieldaten einer erfundenen Firma.')) ?>
+        <div class="flex flex-col gap-16 md:gap-24">
+            <?php foreach ($tour as $i => $r): $flip = $i % 2 === 1; ?>
+                <div class="grid gap-8 lg:gap-14 items-center [&>*]:min-w-0 <?= $flip ? 'lg:grid-cols-[1fr_1.3fr]' : 'lg:grid-cols-[1.3fr_1fr]' ?>" data-reveal>
+                    <figure class="<?= $flip ? 'lg:order-2' : '' ?>">
+                        <a href="<?= $img . $r['img'] ?>.webp" target="_blank" rel="noopener" class="block rounded-[14px]">
+                            <picture>
+                            <source media="(max-width: 639px)" srcset="<?= $img . $r['img'] ?>-handy.webp" width="<?= $r['mobile'][0] ?>" height="<?= $r['mobile'][1] ?>">
+                            <img src="<?= $img . $r['img'] ?>.webp" alt="<?= htmlspecialchars($r['alt']) ?>" width="1600" height="1080" loading="lazy" decoding="async"
+                                 class="block w-full h-auto rounded-[14px]" style="border:1px solid var(--ds-border);box-shadow:0 1px 2px rgba(15,29,51,.06)">
+                            </picture>
+                            <span class="sr-only">(Bild in voller Größe, neues Fenster)</span>
+                        </a>
+                        <figcaption class="text-xs mt-2.5" style="color:var(--ds-muted)"><?= htmlspecialchars($r['cap']) ?> (Beispieldaten)</figcaption>
+                    </figure>
+                    <div class="flex flex-col gap-4">
+                        <h3 class="font-display text-2xl md:text-3xl font-extrabold leading-tight"><?= $r['title'] ?></h3>
+                        <p class="text-[16px] leading-relaxed" style="color:var(--ds-ink-soft)"><?= $r['text'] ?></p>
+                        <ul class="flex flex-col gap-2.5 mt-1">
+                            <?php foreach ($r['points'] as $p): ?>
+                                <li class="flex gap-3 items-start text-[15px] leading-relaxed"><i class="fas fa-check ds-check mt-1.5 text-sm" aria-hidden="true"></i><span><?= $p ?></span></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
 
 <!-- Funktionen: fünf Gruppen, links der Name, rechts die Punkte -->
 <section id="funktionen" class="py-16 md:py-24 scroll-mt-20" aria-labelledby="funktionen-titel">

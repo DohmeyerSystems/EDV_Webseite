@@ -217,13 +217,13 @@ function ds_auth_close(): string
 
 if (!function_exists('ds_tight_punctuation')) {
 /**
- * Display-Überschriften (h1/h2 mit font-display): Komma, Punkt, Ausrufe- und Fragezeichen nach einem Buchstaben
+ * Display-Überschriften (h1 bis h3 mit font-display): Komma, Punkt, Ausrufe- und Fragezeichen nach einem Buchstaben
  * rücken an das Wort. Plus Jakarta Sans gibt diesen Zeichen links viel Raum, bei enger Laufweite wirkt das wie ein
  * Leerzeichen („Software ,“). Nur Textknoten, Tags und Entities bleiben unberührt.
  */
 function ds_tight_punctuation(string $html): string
 {
-    return preg_replace_callback('~<(h[12])\b([^>]*\bfont-display\b[^>]*)>(.*?)</\1>~su', function ($m) {
+    return preg_replace_callback('~<(h[123])\b([^>]*\bfont-display\b[^>]*)>(.*?)</\1>~su', function ($m) {
         $parts = preg_split('~(<[^>]+>)~', $m[3], -1, PREG_SPLIT_DELIM_CAPTURE);
         foreach ($parts as $i => $part) {
             if ($i % 2 === 0) $parts[$i] = preg_replace('~(?<=\p{L})([,.!?])~u', '<span class="ds-punct">$1</span>', $part);
