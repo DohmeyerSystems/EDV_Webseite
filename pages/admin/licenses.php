@@ -88,10 +88,11 @@ foreach ([
 ] as $sql) {
     try { $pdo->exec($sql); } catch (\PDOException $e) { /* already exists */ }
 }
-// Paket (HostDesk allein oder mit Statusseite) an Anfragen und Abos
+// Paket an Anfragen und Abos, Bereitstellung und Kündigung an Abos
 require_once __DIR__ . '/../../includes/hostdesk-schema.php';
 ensureHostdeskLicenseRequestsTable($pdo);
-ensureHostdeskSubscriptionPackageColumns($pdo);
+ensureHostdeskSubscriptionColumns($pdo);
+require_once __DIR__ . '/../../includes/hostdesk-provisioning.php';
 
 // ── Handle AJAX / form actions ────────────────────────────────────────────────
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
@@ -151,7 +152,6 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // ── Create subscription record (Preis aus dem angefragten Paket) ──────
         $hdPackage  = hostdeskPackage($hdReq['package'] ?? null);
-        $hdAmount   = number_format($hdPackage['price'], 2, ',', '.') . ' €';
         $pdo->prepare("INSERT INTO hostdesk_subscriptions
             (request_id, user_id, email, name, company, domain, package, street, zip, city, country, amount, status)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_payment')")
@@ -169,75 +169,12 @@ if ($action === 'hd_assign' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare("UPDATE hostdesk_license_requests SET status='approved', approved_at=NOW(), subscription_id=? WHERE id=?")
             ->execute([$subscriptionId, $id]);
 
-        // ── Send email to customer with payment link ──────────────────────────
+        // ── Mail mit Zahlungslink und dem weiteren Ablauf (includes/hostdesk-provisioning.php) ──
         $mailErr = null;
-        try {
-            require_once __DIR__ . '/../../includes/PHPMailer/Exception.php';
-            require_once __DIR__ . '/../../includes/PHPMailer/PHPMailer.php';
-            require_once __DIR__ . '/../../includes/PHPMailer/SMTP.php';
-
-            $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-            $mail->isSMTP();
-            $mail->Host       = SMTP_HOST;
-            $mail->SMTPAuth   = true;
-            $mail->Username   = SMTP_USERNAME;
-            $mail->Password   = SMTP_PASSWORD;
-            $mail->SMTPSecure = SMTP_ENCRYPTION === 'ssl'
-                ? \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS
-                : \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-            $mail->Port    = SMTP_PORT;
-            $mail->CharSet = 'UTF-8';
-
-            $mail->setFrom(SMTP_USERNAME, 'Dohmeyer Systems');
-            $mail->addAddress($invEmail, $invName);
-            $mail->isHTML(true);
-            $mail->Subject = 'Deine HostDesk Lizenz – Zahlung einrichten';
-
-            $payBtn = $checkoutUrl
-                ? '<a href="' . htmlspecialchars($checkoutUrl) . '" style="display:inline-block;background:#0ea5e9;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;font-size:15px;margin:20px 0;">Jetzt ' . $hdAmount . ' bezahlen</a>'
-                : '<p style="color:#ef4444;">Zahlungslink konnte nicht erstellt werden. Bitte kontaktieren Sie mich.</p>';
-
-            $firstName = explode(' ', $invName)[0];
-            $mail->Body = '
-<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"></head>
-<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;padding:40px 0;">
-  <tr><td align="center">
-    <table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);">
-      <tr><td style="background:#0ea5e9;padding:32px 40px;">
-        <p style="margin:0;font-size:22px;font-weight:700;color:#ffffff;">HostDesk Lizenz genehmigt</p>
-        <p style="margin:6px 0 0;font-size:14px;color:#bae6fd;">Dohmeyer Systems – ein Schritt fehlt noch</p>
-      </td></tr>
-      <tr><td style="padding:36px 40px;">
-        <p style="margin:0 0 12px;font-size:15px;color:#374151;">Hallo <strong>' . htmlspecialchars($firstName) . '</strong>,</p>
-        <p style="margin:0 0 12px;font-size:15px;color:#374151;">deine Anfrage für <strong>' . htmlspecialchars($hdPackage['label']) . '</strong> wurde genehmigt. Um die Lizenz für <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;">' . htmlspecialchars($hdReq['domain']) . '</code> zu aktivieren, richte jetzt dein monatliches Abonnement ein:</p>
-        <div style="text-align:center;padding:8px 0;">' . $payBtn . '</div>
-        <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:16px 20px;margin:20px 0;font-size:14px;color:#374151;">
-          <p style="margin:0 0 6px;font-weight:700;color:#0369a1;">📋 Was passiert nach der Zahlung?</p>
-          <p style="margin:0 0 4px;">✅ Deine Lizenz wird sofort aktiviert</p>
-          <p style="margin:0 0 4px;">✅ Du erhältst eine Rechnung über <strong>' . $hdAmount . '</strong></p>
-          <p style="margin:0;">✅ Monatlich wird automatisch abgebucht – du kannst jederzeit kündigen</p>
-        </div>
-        <table cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;font-size:14px;">
-          <tr style="background:#f9fafb;"><td style="padding:10px 16px;color:#6b7280;width:140px;">Produkt</td><td style="padding:10px 16px;font-weight:600;">' . htmlspecialchars($hdPackage['label']) . ' (monatlich)</td></tr>
-          <tr><td style="padding:10px 16px;color:#6b7280;border-top:1px solid #e5e7eb;">Domain</td><td style="padding:10px 16px;border-top:1px solid #e5e7eb;">' . htmlspecialchars($hdReq['domain']) . '</td></tr>
-          <tr style="background:#f9fafb;"><td style="padding:10px 16px;color:#6b7280;border-top:1px solid #e5e7eb;">Preis</td><td style="padding:10px 16px;font-weight:700;color:#059669;border-top:1px solid #e5e7eb;">' . $hdAmount . ' / Monat</td></tr>
-        </table>
-        <p style="margin:20px 0 0;font-size:13px;color:#9ca3af;">Bei Fragen: <a href="mailto:' . SITE_EMAIL . '" style="color:#0ea5e9;">' . SITE_EMAIL . '</a></p>
-      </td></tr>
-      <tr><td style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:16px 40px;text-align:center;">
-        <p style="margin:0;font-size:12px;color:#9ca3af;">Dohmeyer Systems · ' . SITE_URL . '</p>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>';
-
-            $mail->AltBody = 'Hallo ' . $firstName . ', deine HostDesk Lizenz für ' . $hdReq['domain'] . ' wurde genehmigt. Zahlung einrichten unter: ' . ($checkoutUrl ?: 'Kein Link verfügbar') . ' – ' . $hdAmount . ' / Monat. Fragen: ' . SITE_EMAIL;
-            $mail->send();
-        } catch (\Exception $e) {
-            $mailErr = $e->getMessage();
-            error_log('HostDesk Mail: ' . $e->getMessage());
+        $hdSub = ['id' => $subscriptionId, 'user_id' => $useCustomer ? $userId : null, 'name' => $invName, 'email' => $invEmail,
+                  'domain' => $hdReq['domain'], 'package' => $hdPackage['key']];
+        if (!hostdeskSendCustomerMail($hdSub, hostdeskPaymentLinkMail($hdSub, $checkoutUrl), 'hostdesk_payment_link')) {
+            $mailErr = 'Versand fehlgeschlagen, Details im Fehlerprotokoll';
         }
 
         // ── Admin-Feedback ────────────────────────────────────────────────────
@@ -265,6 +202,52 @@ if ($action === 'hd_set_pdf' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     header('Location: ?tab=hostdesk');
     exit;
+}
+
+// Bereitstellung: Adresse und Installationscode der Instanz speichern, auf Wunsch die Zugangs-Mail senden (Formular unten, ?zugang=Abo)
+$hdAccess       = null;
+$hdAccessErrors = [];
+$hdAccessInput  = [];
+if ($action === 'hd_provision' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $subId = (int) ($_POST['hd_sub_id'] ?? 0);
+    $hdAccess = $db->fetch("SELECT * FROM hostdesk_subscriptions WHERE id = ?", [$subId]) ?: null;
+    if ($hdAccess && $hdAccess['status'] !== 'active') {
+        $hdAccessErrors['form'] = 'Zugang erst nach der ersten Zahlung eintragen (Abo ist „' . $hdAccess['status'] . '“).';
+    } elseif ($hdAccess) {
+        [$hdAccessErrors, $hdAccessInput] = hostdeskValidateAccess($_POST);
+    }
+    if ($hdAccess && !$hdAccessErrors) {
+        $db->execute("UPDATE hostdesk_subscriptions SET instance_url = ?, install_code = ?, provision_note = ?, provisioned_at = COALESCE(provisioned_at, NOW())
+                      WHERE id = ?", [$hdAccessInput['instance_url'], $hdAccessInput['install_code'], $hdAccessInput['provision_note'] ?: null, $subId]);
+        $mailState = 'aus';
+        if (!empty($_POST['send_mail'])) {
+            $sub = $hdAccessInput + $hdAccess;
+            $mailState = hostdeskSendCustomerMail($sub, hostdeskAccessMail($sub), 'hostdesk_access') ? '1' : '0';
+            if ($mailState === '1') {
+                $db->execute("UPDATE hostdesk_subscriptions SET access_sent_at = NOW() WHERE id = ?", [$subId]);
+            }
+        }
+        header('Location: ?tab=hostdesk&bereitgestellt=' . $subId . '&mail=' . $mailState);
+        exit;
+    }
+}
+if (!$hdAccess && isset($_GET['zugang'])) {
+    $hdAccess = $db->fetch("SELECT * FROM hostdesk_subscriptions WHERE id = ?", [(int) $_GET['zugang']]) ?: null;
+}
+if ($hdAccess && !$hdAccessInput) {
+    // Vorschlag: Domain aus der Anfrage, Lizenzschlüssel als Installationscode (falls beides dasselbe ist)
+    $hdAccessInput = ['instance_url' => $hdAccess['instance_url'] ?: 'https://' . $hdAccess['domain'],
+                      'install_code' => $hdAccess['install_code'] ?: (string) $hdAccess['license_key'],
+                      'provision_note' => (string) $hdAccess['provision_note']];
+}
+if (isset($_GET['bereitgestellt'])) {
+    $done = $db->fetch("SELECT email FROM hostdesk_subscriptions WHERE id = ?", [(int) $_GET['bereitgestellt']]);
+    $to = htmlspecialchars($done['email'] ?? '');
+    match ($_GET['mail'] ?? '') {
+        '1'     => $hdSuccess = 'Zugang gespeichert und an <strong>' . $to . '</strong> geschickt.',
+        '0'     => $hdError   = 'Zugang gespeichert, aber die Mail an ' . $to . ' ging nicht raus. Details im Fehlerprotokoll; nochmals senden über „Zugang ändern“.',
+        default => $hdSuccess = 'Zugang gespeichert, ohne Mail an den Kunden.',
+    };
 }
 
 if ($action === 'hd_status' && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -329,6 +312,11 @@ $hdStmt = $pdo->prepare("
     SELECT r.*,
            s.status        AS sub_status,
            s.next_billing_date,
+           s.current_period_end,
+           s.cancel_at_period_end,
+           s.instance_url,
+           s.provisioned_at,
+           s.access_sent_at,
            s.stripe_subscription_id,
            p.id            AS payment_id,
            COALESCE(p.haben_invoice_number, p.lexware_voucher_number) AS last_voucher,
@@ -347,6 +335,8 @@ $hdRequests = array_map(function (array $r) {
 }, $hdStmt->fetchAll(PDO::FETCH_ASSOC));
 $hdStats    = $pdo->query("SELECT status, COUNT(*) FROM hostdesk_license_requests GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
 $hdNew      = $hdStats['new'] ?? 0;
+// Bezahlt, aber noch keine Instanz: der Kunde wartet auf Adresse und Installationscode
+$hdWaiting  = (int) $pdo->query("SELECT COUNT(*) FROM hostdesk_subscriptions WHERE status = 'active' AND provisioned_at IS NULL")->fetchColumn();
 
 $statusColors = [
     'active'    => 'bg-green-100 text-green-700',
@@ -450,6 +440,62 @@ $pageTitle = 'Lizenzen – Admin';
         <a href="?tab=hostdesk" class="text-gray-500 px-3 py-2 text-sm hover:text-gray-700">Zurücksetzen</a>
     </form>
 
+    <?php if ($hdWaiting > 0 && !$hdAccess): ?>
+    <div class="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-lg mb-6 text-sm">
+        <strong><?= $hdWaiting ?> bezahlte<?= $hdWaiting === 1 ? 's Abo wartet' : ' Abos warten' ?> auf die Bereitstellung.</strong>
+        Die Kunden erwarten Adresse und Installationscode innerhalb von <?= HOSTDESK_PROVISION_HOURS ?> Stunden nach der Zahlung.
+        In der Tabelle: „Bereitstellung offen“ → „Zugang eintragen“.
+    </div>
+    <?php endif; ?>
+
+    <?php if ($hdAccess): $hdE = $hdAccessErrors; $hdV = $hdAccessInput; ?>
+    <!-- Bereitstellung: Zugang eintragen und senden -->
+    <section id="zugang" class="bg-white border border-gray-200 rounded-xl p-5 mb-6 scroll-mt-4" aria-labelledby="zugang-titel">
+        <div class="flex items-start justify-between gap-4 mb-4">
+            <div>
+                <h2 id="zugang-titel" class="text-lg font-bold text-gray-900">Zugang für <?= htmlspecialchars($hdAccess['domain']) ?></h2>
+                <p class="text-sm text-gray-500"><?= htmlspecialchars(hostdeskPackage($hdAccess['package'] ?? null)['label']) ?> · Abo #<?= (int) $hdAccess['id'] ?> ·
+                    <?= htmlspecialchars($hdAccess['name']) ?> &lt;<?= htmlspecialchars($hdAccess['email']) ?>&gt;
+                    <?= $hdAccess['license_key'] ? ' · Lizenz <code class="font-mono">' . htmlspecialchars($hdAccess['license_key']) . '</code>' : '' ?></p>
+            </div>
+            <a href="?tab=hostdesk" class="text-sm text-gray-500 underline">Schließen</a>
+        </div>
+        <?php if (!empty($hdE['form'])): ?>
+            <p class="bg-red-50 border border-red-200 text-red-800 px-3 py-2 rounded-lg mb-4 text-sm" role="alert"><?= htmlspecialchars($hdE['form']) ?></p>
+        <?php endif; ?>
+        <form method="POST" action="?tab=hostdesk&amp;zugang=<?= (int) $hdAccess['id'] ?>#zugang" class="grid gap-4 md:grid-cols-2" novalidate>
+            <input type="hidden" name="action" value="hd_provision">
+            <input type="hidden" name="hd_sub_id" value="<?= (int) $hdAccess['id'] ?>">
+            <?php foreach (['instance_url' => ['Adresse der Instanz', 'url', 'Vollständig mit https://, so wie der Kunde sie öffnet.'],
+                            'install_code' => ['Installationscode', 'text', 'Fragt der Einrichtungsassistent ab. Vorbelegt mit dem Lizenzschlüssel.']] as $f => [$label, $type, $help]): ?>
+            <div>
+                <label for="hd-<?= $f ?>" class="block text-sm font-medium text-gray-700 mb-1"><?= $label ?></label>
+                <input id="hd-<?= $f ?>" name="<?= $f ?>" type="<?= $type ?>" value="<?= htmlspecialchars($hdV[$f] ?? '') ?>" required
+                       class="w-full border <?= isset($hdE[$f]) ? 'border-red-500' : 'border-gray-300' ?> rounded-lg px-3 py-2 text-sm font-mono"
+                       aria-describedby="hd-<?= $f ?>-help<?= isset($hdE[$f]) ? ' hd-' . $f . '-error' : '' ?>"<?= isset($hdE[$f]) ? ' aria-invalid="true"' : '' ?>>
+                <p id="hd-<?= $f ?>-help" class="text-xs text-gray-500 mt-1"><?= $help ?></p>
+                <?php if (isset($hdE[$f])): ?><p id="hd-<?= $f ?>-error" class="text-xs text-red-700 mt-1"><?= htmlspecialchars($hdE[$f]) ?></p><?php endif; ?>
+            </div>
+            <?php endforeach; ?>
+            <div class="md:col-span-2">
+                <label for="hd-provision_note" class="block text-sm font-medium text-gray-700 mb-1">Hinweis an den Kunden <span class="font-normal text-gray-500">(optional)</span></label>
+                <textarea id="hd-provision_note" name="provision_note" rows="3" maxlength="2000"
+                          class="w-full border <?= isset($hdE['provision_note']) ? 'border-red-500' : 'border-gray-300' ?> rounded-lg px-3 py-2 text-sm"
+                          aria-describedby="hd-provision_note-help"><?= htmlspecialchars($hdV['provision_note'] ?? '') ?></textarea>
+                <p id="hd-provision_note-help" class="text-xs text-gray-500 mt-1">Steht in der Mail, zum Beispiel: „Bitte setzen Sie einen CNAME von panel.ihre-firma.de auf …“</p>
+                <?php if (isset($hdE['provision_note'])): ?><p class="text-xs text-red-700 mt-1"><?= htmlspecialchars($hdE['provision_note']) ?></p><?php endif; ?>
+            </div>
+            <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-100">
+                <label class="flex items-center gap-2 text-sm text-gray-700">
+                    <input type="checkbox" name="send_mail" value="1" <?= ($_SERVER['REQUEST_METHOD'] !== 'POST' || !empty($_POST['send_mail'])) ? 'checked' : '' ?> class="w-4 h-4">
+                    Zugangs-Mail an <?= htmlspecialchars($hdAccess['email']) ?> senden<?= $hdAccess['access_sent_at'] ? ' (schon gesendet am ' . date('d.m.Y', strtotime($hdAccess['access_sent_at'])) . ')' : '' ?>
+                </label>
+                <button type="submit" class="bg-sky-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-sky-700">Zugang speichern</button>
+            </div>
+        </form>
+    </section>
+    <?php endif; ?>
+
     <!-- HostDesk Requests Table -->
     <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
         <div class="overflow-x-auto">
@@ -495,8 +541,26 @@ $pageTitle = 'Lizenzen – Admin';
                         [$subLbl, $subC] = $subStatusMap[$r['sub_status']];
                     ?>
                     <span class="px-2 py-0.5 rounded bg-<?= $subC ?>-50 text-<?= $subC ?>-700 font-medium"><?= $subLbl ?></span>
-                    <?php if ($r['sub_status'] === 'active' && $r['next_billing_date']): ?>
+                    <?php if ($r['sub_status'] === 'active' && $r['cancel_at_period_end']): ?>
+                        <div class="text-red-700 mt-0.5 font-medium">kündigt zum <?= $r['current_period_end'] ? date('d.m.Y', strtotime($r['current_period_end'])) : 'Periodenende' ?></div>
+                    <?php elseif ($r['sub_status'] === 'active' && $r['next_billing_date']): ?>
                         <div class="text-gray-400 mt-0.5">nächste Abbuchung: <?= date('d.m.Y', strtotime($r['next_billing_date'])) ?></div>
+                    <?php endif; ?>
+                    <?php if (in_array($r['sub_status'], ['active', 'cancelled', 'suspended'], true)): ?>
+                        <div class="mt-1.5">
+                        <?php if ($r['provisioned_at']): ?>
+                            <div class="text-gray-600">Bereitgestellt am <?= date('d.m.Y', strtotime($r['provisioned_at'])) ?></div>
+                            <a href="<?= htmlspecialchars($r['instance_url']) ?>" target="_blank" rel="noopener" class="text-sky-600 underline break-all"><?= htmlspecialchars($r['instance_url']) ?></a>
+                            <div class="text-gray-400"><?= $r['access_sent_at'] ? 'Zugang gesendet am ' . date('d.m.Y', strtotime($r['access_sent_at'])) : 'Zugang nicht per Mail gesendet' ?></div>
+                        <?php elseif ($r['sub_status'] === 'active'): ?>
+                            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">Bereitstellung offen</span>
+                        <?php endif; ?>
+                        <?php if ($r['sub_status'] === 'active'): ?>
+                            <a href="?tab=hostdesk&amp;zugang=<?= (int) $r['subscription_id'] ?>#zugang" class="block mt-1 text-sky-700 underline font-medium">
+                                <?= $r['provisioned_at'] ? 'Zugang ändern' : 'Zugang eintragen' ?>
+                            </a>
+                        <?php endif; ?>
+                        </div>
                     <?php endif; ?>
                     <?php if ($r['last_voucher']): ?>
                         <div class="text-green-700 mt-0.5 font-semibold"><?= htmlspecialchars($r['last_voucher']) ?></div>

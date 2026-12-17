@@ -205,6 +205,11 @@ class EmailService {
         return $this->sendEmail($userId, $userEmail, $subject, $message, 'license_subscription');
     }
 
+    /** Fertig gebaute Mail an einen Kunden senden und protokollieren (Vorlagen außerhalb, z. B. includes/hostdesk-provisioning.php) */
+    public function sendCustomerEmail($userId, string $toEmail, string $subject, string $message, string $type): bool {
+        return $this->sendEmail($userId, $toEmail, $subject, $message, $type);
+    }
+
     /**
      * Send ticket confirmation email to customer
      */
@@ -706,7 +711,7 @@ class EmailService {
                 VALUES (?, ?, ?, ?, 'pending')
             ");
             $stmt->execute([$userId, $type, $subject, $message]);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {   // nicht Exception: das wäre hier PHPMailers Exception (use oben)
             error_log('E-Mail-Protokoll fehlgeschlagen (' . $type . '): ' . $e->getMessage());
         }
     }
@@ -723,7 +728,7 @@ class EmailService {
                 ORDER BY id DESC LIMIT 1
             ");
             $stmt->execute([$status, $userId, $type]);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {   // nicht Exception: das wäre hier PHPMailers Exception (use oben)
             error_log('E-Mail-Status nicht gespeichert (' . $type . '): ' . $e->getMessage());
         }
     }

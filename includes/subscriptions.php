@@ -375,6 +375,9 @@ function subscriptionChanged(array $subscription, string $eventType): string
             $db->execute("UPDATE discord_bot_subscriptions SET cancelled_at = NULL, cancel_reason = NULL WHERE id = ?", [$localId]);
         }
     }
+    if ($type === 'hostdesk') {
+        hostdeskSubscriptionChanged($row, $subscription);
+    }
     if ($type === 'webspace') {
         // Kündigung über das Stripe-Portal oder den Kundenbereich: cancelled_at markiert „gekündigt zum Periodenende“
         if (!empty($subscription['cancel_at_period_end']) && empty($row['cancelled_at'])) {
@@ -424,9 +427,28 @@ function subscriptionEnded(string $type, array $row): string
     if ($type === 'license') {
         return ($row['status'] ?? '') === 'cancelled' ? "license {$row['id']}: schon beendet" : licenseSubscriptionEnd($row);
     }
+    if (($row['status'] ?? '') === 'cancelled') {
+        return "hostdesk {$row['id']}: schon beendet";
+    }
     $db->execute("UPDATE hostdesk_subscriptions SET status = 'cancelled' WHERE id = ?", [$row['id']]);
-    // Die Lizenz läuft mit ihrem expires_at (Ende der bezahlten Periode) von selbst aus
-    return "hostdesk {$row['id']}: Abo beendet, Lizenz läuft zum Periodenende aus";
+    // Die Lizenz läuft mit ihrem expires_at (Ende der bezahlten Periode) von selbst aus, die Instanz schalte ich ab
+    require_once __DIR__ . '/hostdesk-provisioning.php';
+    hostdeskNotifyEnded($row);
+    return "hostdesk {$row['id']}: Abo beendet, Lizenz läuft zum Periodenende aus, Meldung zum Abschalten verschickt";
+}
+
+/** HostDesk: Kündigung zum Periodenende vorgemerkt oder zurückgenommen; die Meldung an mich kommt je Wechsel einmal */
+function hostdeskSubscriptionChanged(array $row, array $subscription): void
+{
+    require_once __DIR__ . '/hostdesk-schema.php';
+    require_once __DIR__ . '/hostdesk-provisioning.php';
+    ensureHostdeskSubscriptionColumns(getDB()->getConnection());
+    $cancel = !empty($subscription['cancel_at_period_end']);
+    if ($cancel === !empty($row['cancel_at_period_end']) || ($row['status'] ?? '') === 'cancelled') {
+        return;
+    }
+    getDB()->execute("UPDATE hostdesk_subscriptions SET cancel_at_period_end = ? WHERE id = ?", [$cancel ? 1 : 0, $row['id']]);
+    hostdeskNotifyCancellation($row, $cancel, stripeSubscriptionPeriodEnd($subscription));
 }
 
 /**
@@ -660,8 +682,15 @@ function hostdeskPeriodPaid(array $sub, bool $isFirst, float $amount, array $per
         $outcome .= '; ' . $statusOutcome;
     }
 
-    hostdeskSendReceipt($sub, $isFirst, $licenseKey, $amount, $period['next'], $invoiceNumber, $matchedUserId, $statusKey);
-    return $outcome;
+    require_once __DIR__ . '/hostdesk-provisioning.php';
+    $sent = hostdeskSendCustomerMail(['user_id' => $matchedUserId] + $sub,
+        hostdeskPaidMail($sub, $isFirst, $licenseKey, $statusKey, $amount, $period['next'], $invoiceNumber, $matchedUserId),
+        $isFirst ? 'hostdesk_paid_first' : 'hostdesk_paid');
+    if ($isFirst) {
+        // Die Instanz stelle ich von Hand bereit: ohne diese Meldung wüsste ich nicht, dass jemand wartet
+        hostdeskNotifyPaid($sub, $licenseKey, $statusKey, $matchedUserId);
+    }
+    return $outcome . ($sent ? '' : '; Bestätigung an den Kunden nicht versendet');
 }
 
 /**
@@ -691,68 +720,6 @@ function hostdeskBundleStatusLicense(array $sub, $userId, array $period): array
     $db->execute("UPDATE licenses SET expires_at = ? WHERE id = ?", [$expires, $result['license_id']]);
     $db->execute("UPDATE hostdesk_subscriptions SET status_license_key = ? WHERE id = ?", [$result['license_key'], $sub['id']]);
     return [$result['license_key'], "Statusseite {$result['license_key']} angelegt, gültig bis $expires"];
-}
-
-function hostdeskSendReceipt(array $sub, bool $isFirst, ?string $licenseKey, float $amount, string $nextBilling, ?string $invoiceNumber, $userId, ?string $statusKey = null): void
-{
-    try {
-        require_once __DIR__ . '/PHPMailer/Exception.php';
-        require_once __DIR__ . '/PHPMailer/PHPMailer.php';
-        require_once __DIR__ . '/PHPMailer/SMTP.php';
-        $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-        $mail->isSMTP();
-        $mail->Host       = SMTP_HOST;
-        $mail->SMTPAuth   = true;
-        $mail->Username   = SMTP_USERNAME;
-        $mail->Password   = SMTP_PASSWORD;
-        $mail->SMTPSecure = SMTP_ENCRYPTION === 'ssl' ? \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS : \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-        $mail->Port       = SMTP_PORT;
-        $mail->CharSet    = 'UTF-8';
-        $mail->setFrom(SMTP_USERNAME, 'Dohmeyer Systems');
-        $mail->addAddress($sub['email'], $sub['name']);
-        $mail->isHTML(true);
-        $firstName     = explode(' ', (string) $sub['name'])[0];
-        $mail->Subject = $isFirst ? 'Ihre HostDesk-Lizenz ist aktiv – Lizenzschlüssel' : '✅ HostDesk verlängert – Zahlung erhalten';
-        $h = fn($v) => htmlspecialchars((string) $v);
-        $keyBlock = $licenseKey
-            ? '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:16px 20px;margin:20px 0;text-align:center;">'
-              . '<p style="margin:0 0 6px;font-size:12px;color:#16a34a;font-weight:700;text-transform:uppercase;">Ihr Lizenzschlüssel</p>'
-              . '<p style="margin:0;font-size:22px;font-weight:700;color:#111827;letter-spacing:.1em;font-family:monospace;">' . $h($licenseKey) . '</p>'
-              . '<p style="margin:6px 0 0;font-size:12px;color:#6b7280;">Bitte sicher aufbewahren – wird zur Aktivierung von HostDesk benötigt</p></div>'
-            : '';
-        // Paket mit Statusseite: zweiter Schlüssel nur bei der ersten Zahlung, danach steht er im Kundenbereich
-        if ($statusKey && $isFirst) {
-            $keyBlock .= '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px 20px;margin:0 0 20px;text-align:center;">'
-              . '<p style="margin:0 0 6px;font-size:12px;color:#475569;font-weight:700;text-transform:uppercase;">Lizenzschlüssel Statusseite</p>'
-              . '<p style="margin:0;font-size:20px;font-weight:700;color:#111827;letter-spacing:.1em;font-family:monospace;">' . $h($statusKey) . '</p>'
-              . '<p style="margin:6px 0 0;font-size:12px;color:#6b7280;">Software und Domain-Bindung finden Sie im Kundenbereich unter Lizenzen.</p></div>';
-        }
-        $productLabel = hostdeskPackage($sub['package'] ?? null)['label'];
-        $row = fn($label, $value, $alt) => '<tr' . ($alt ? ' style="background:#f9fafb;"' : '') . '><td style="padding:10px 16px;color:#6b7280;width:150px;border-top:1px solid #e5e7eb;">'
-            . $label . '</td><td style="padding:10px 16px;border-top:1px solid #e5e7eb;">' . $value . '</td></tr>';
-        $rows = $row('Produkt', '<strong>' . $h($productLabel) . ' (monatlich)</strong>', true)
-              . $row('Domain', $h($sub['domain']), false)
-              . $row('Betrag', '<strong style="color:#059669;">' . number_format($amount, 2, ',', '.') . ' € bezahlt</strong>', true)
-              . $row('Nächste Abbuchung', date('d.m.Y', strtotime($nextBilling)), false)
-              . ($invoiceNumber ? $row('Rechnungsnr.', $h($invoiceNumber), true) : '');
-        $dashboard = $userId ? '<p style="margin:16px 0 0;font-size:13px;color:#374151;">Rechnungen einsehen: <a href="' . SITE_URL
-            . '/dashboard/invoices" style="color:#0ea5e9;">' . SITE_URL . '/dashboard/invoices</a></p>' : '';
-        $mail->Body = '<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial,sans-serif;">'
-            . '<table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;padding:40px 0;"><tr><td align="center">'
-            . '<table width="580" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;">'
-            . '<tr><td style="background:#059669;padding:32px 40px;"><p style="margin:0;font-size:22px;font-weight:700;color:#ffffff;">✅ Zahlung erhalten</p>'
-            . '<p style="margin:6px 0 0;font-size:14px;color:#a7f3d0;">Dohmeyer Systems – HostDesk Lizenz aktiv</p></td></tr>'
-            . '<tr><td style="padding:36px 40px;"><p style="margin:0 0 12px;font-size:15px;color:#374151;">Hallo <strong>' . $h($firstName) . '</strong>,</p>'
-            . '<p style="margin:0 0 4px;font-size:15px;color:#374151;">Ihre Zahlung für die <strong>HostDesk-Lizenz</strong> (' . $h($sub['domain']) . ') ist eingegangen.</p>'
-            . $keyBlock . '<table cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e5e7eb;border-radius:8px;font-size:14px;margin:0 0 12px;">' . $rows . '</table>'
-            . $dashboard . '<p style="margin:12px 0 0;font-size:13px;color:#9ca3af;">Fragen? <a href="mailto:' . SITE_EMAIL . '" style="color:#0ea5e9;">' . SITE_EMAIL . '</a></p>'
-            . '</td></tr></table></td></tr></table></body></html>';
-        $mail->AltBody = 'Hallo ' . $firstName . ', Ihre Zahlung für HostDesk (' . $sub['domain'] . ') ist eingegangen.'
-            . ($licenseKey ? "\nLizenzschlüssel: $licenseKey\n" : '') . ($statusKey && $isFirst ? "Lizenzschlüssel Statusseite: $statusKey\n" : '') . ' Nächste Abbuchung: ' . date('d.m.Y', strtotime($nextBilling)) . '. Fragen: ' . SITE_EMAIL;
-        $mail->send();
-    } catch (\Exception $e) {
-        error_log('[HostDesk] Mail: ' . $e->getMessage());
-    }
 }
 
 // ── Änderungen am Abo (Discord-Bot) ───────────────────────────────────────────

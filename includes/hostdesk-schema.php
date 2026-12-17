@@ -41,14 +41,21 @@ function ensureHostdeskLicenseRequestsTable(PDO $pdo): void
 }
 
 /**
- * Spalten für das Paket an hostdesk_subscriptions (Tabelle legt pages/admin/licenses.php an):
- * welches Paket das Abo hat und, beim Paket mit Statusseite, deren Lizenzschlüssel.
+ * Spalten an hostdesk_subscriptions (Tabelle legt pages/admin/licenses.php an):
+ * Paket und Lizenz der Statusseite; Bereitstellung der Instanz (includes/hostdesk-provisioning.php);
+ * Kündigung zum Periodenende, damit die Meldung an mich nur einmal kommt.
  */
-function ensureHostdeskSubscriptionPackageColumns(PDO $pdo): void
+function ensureHostdeskSubscriptionColumns(PDO $pdo): void
 {
     hostdeskAddMissingColumns($pdo, 'hostdesk_subscriptions', [
-        'package'            => "ADD COLUMN `package` VARCHAR(20) NOT NULL DEFAULT 'hostdesk' AFTER `domain`",
-        'status_license_key' => "ADD COLUMN `status_license_key` VARCHAR(64) NULL",
+        'package'              => "ADD COLUMN `package` VARCHAR(20) NOT NULL DEFAULT 'hostdesk' AFTER `domain`",
+        'status_license_key'   => "ADD COLUMN `status_license_key` VARCHAR(64) NULL",
+        'instance_url'         => "ADD COLUMN `instance_url` VARCHAR(255) NULL",
+        'install_code'         => "ADD COLUMN `install_code` VARCHAR(255) NULL",
+        'provision_note'       => "ADD COLUMN `provision_note` TEXT NULL",
+        'provisioned_at'       => "ADD COLUMN `provisioned_at` DATETIME NULL",
+        'access_sent_at'       => "ADD COLUMN `access_sent_at` DATETIME NULL",
+        'cancel_at_period_end' => "ADD COLUMN `cancel_at_period_end` TINYINT(1) NOT NULL DEFAULT 0",
     ]);
 }
 

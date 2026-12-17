@@ -7,6 +7,7 @@
  */
 require_once __DIR__ . '/../includes/products.php';
 require_once __DIR__ . '/../includes/license-subscriptions.php';   // licenseProductBySlug
+require_once __DIR__ . '/../includes/hostdesk-provisioning.php';  // Meldung an mich, HOSTDESK_PROVISION_HOURS
 
 $packages = hostdeskPackages();
 $euro = fn(float $v) => rtrim(rtrim(number_format($v, 2, ',', '.'), '0'), ',') . "\u{00A0}€";
@@ -85,64 +86,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 /** Neue Anfrage an mich: E-Mail und, falls eingerichtet, Discord */
 function hostdeskNotifyRequest(array $in, array $package): void
 {
-    $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-    $packageText = $package['label'] . ' (' . number_format($package['price'], 2, ',', '.') . ' € im Monat)';
-    $rows = ['Paket' => $packageText, 'Name' => $in['name'], 'E-Mail' => $in['email'], 'Unternehmen' => $in['company'] ?: '–',
-             'Domain' => $in['domain'], 'Adresse' => $in['street'] . ', ' . $in['zip'] . ' ' . $in['city'] . ', ' . $in['country'],
-             'Nachricht' => $in['message'] ?: '–'];
-    try {
-        require_once __DIR__ . '/../includes/PHPMailer/Exception.php';
-        require_once __DIR__ . '/../includes/PHPMailer/PHPMailer.php';
-        require_once __DIR__ . '/../includes/PHPMailer/SMTP.php';
-        $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-        $mail->isSMTP();
-        $mail->Host       = SMTP_HOST;
-        $mail->SMTPAuth   = true;
-        $mail->Username   = SMTP_USERNAME;
-        $mail->Password   = SMTP_PASSWORD;
-        $mail->SMTPSecure = SMTP_ENCRYPTION;
-        $mail->Port       = SMTP_PORT;
-        $mail->CharSet    = 'UTF-8';
-        $mail->setFrom(SMTP_USERNAME, SITE_NAME);
-        $mail->addAddress(SITE_EMAIL);
-        $mail->addReplyTo($in['email'], $in['name']);
-        $mail->isHTML(true);
-        $mail->Subject = 'HostDesk-Anfrage: ' . $package['label'] . ' für ' . $in['domain'];
-        $body = '';
-        foreach ($rows as $label => $value) {
-            $body .= '<tr><td><strong>' . $label . ':</strong></td><td>' . nl2br($h($value)) . '</td></tr>';
-        }
-        $mail->Body = "<h2 style='font-family:sans-serif;'>Neue HostDesk-Anfrage</h2>"
-            . "<table cellpadding='8' style='border-collapse:collapse;font-family:sans-serif;font-size:14px;'>$body</table>"
-            . "<p style='font-family:sans-serif;font-size:13px;color:#555;'>Freigeben unter Admin → Lizenzen → HostDesk.</p>";
-        $mail->AltBody = implode("\n", array_map(fn($k, $v) => "$k: $v", array_keys($rows), $rows));
-        $mail->send();
-    } catch (\Exception $e) {
-        error_log('HostDesk admin email failed: ' . $e->getMessage());
-    }
-
-    if (empty(DISCORD_WEBHOOK_URL)) {
-        return;
-    }
-    $fields = [];
-    foreach ($rows as $label => $value) {
-        $fields[] = ['name' => $label, 'value' => mb_substr($value, 0, 1000), 'inline' => in_array($label, ['Paket', 'Name', 'E-Mail'], true)];
-    }
-    $ch = curl_init(DISCORD_WEBHOOK_URL);
-    curl_setopt_array($ch, [
-        CURLOPT_POST           => true,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-        CURLOPT_POSTFIELDS     => json_encode(['embeds' => [[
-            'title' => 'Neue HostDesk-Anfrage', 'color' => 0xC9A227, 'fields' => $fields,
-            'footer' => ['text' => 'HostDesk · Dohmeyer Systems'], 'timestamp' => date('c'),
-        ]]]),
-        CURLOPT_TIMEOUT        => 5,
-    ]);
-    if (curl_exec($ch) === false) {
-        error_log('HostDesk Discord webhook failed: ' . curl_error($ch));
-    }
-    curl_close($ch);
+    $rows = ['Paket' => $package['label'] . ' (' . hostdeskEuro($package['price']) . ' im Monat)', 'Name' => $in['name'], 'E-Mail' => $in['email'],
+             'Unternehmen' => $in['company'] ?: '–', 'Domain' => $in['domain'],
+             'Adresse' => $in['street'] . ', ' . $in['zip'] . ' ' . $in['city'] . ', ' . $in['country'], 'Nachricht' => $in['message'] ?: '–'];
+    hostdeskNotifyAdmin('HostDesk-Anfrage: ' . $package['label'] . ' für ' . $in['domain'], 'Neue HostDesk-Anfrage', $rows,
+        'Freigeben unter Admin → Lizenzen → HostDesk. Auf der Seite steht: Antwort innerhalb von 24 Stunden.', [$in['email'], $in['name']]);
 }
 
 // Vorauswahl des Pakets: nach einem Fehler die Eingabe, sonst ?paket= aus den Preiskarten
@@ -220,7 +168,7 @@ $needs = [
 
 $steps = [
     ['Ich prüfe Ihre Anfrage', 'und melde mich innerhalb von 24 Stunden per E-Mail.'],
-    ['Sie richten das Monatsabo ein', 'über den Link in meiner E-Mail. Danach stelle ich Ihre HostDesk-Instanz bereit und schicke Ihnen Adresse und Installationscode.'],
+    ['Sie richten das Monatsabo ein', 'über den Link in meiner E-Mail. Danach stelle ich Ihre HostDesk-Instanz bereit und schicke Ihnen innerhalb von ' . HOSTDESK_PROVISION_HOURS . ' Stunden Adresse und Installationscode.'],
     ['Sie richten HostDesk im Browser ein:', 'Firma, Admin-Konto, fertig.'],
     ['Auf Wunsch helfe ich', 'bei der Anbindung von Proxmox, Plesk und Zahlungen.'],
 ];
