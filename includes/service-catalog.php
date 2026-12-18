@@ -34,6 +34,12 @@ function serviceCatalog(): array
             'features' => ['Passt sich Handy, Tablet und PC an', 'Gut bei Google auffindbar, schnell geladen', 'Kontaktformular mit Spam-Schutz', 'Impressum & Datenschutz eingebunden', '30 Tage Fehlerbehebung nach Abnahme'],
         ],
         [
+            'slug' => 'wordpress', 'category' => 'Web Development', 'price_model' => 'project', 'base_price' => 249,
+            'name' => 'WordPress-Themes & Plugins',
+            'description' => 'Eigene WordPress-Themes nach Ihrem Design und Plugins für Funktionen, die es so nicht fertig gibt – vom kleinen Zusatz bis zum kompletten Theme mit eigenen Blöcken.',
+            'features' => ['Komplettes Theme nach Ihrem Design', 'Plugins & WooCommerce-Erweiterungen', 'Eigene Blöcke für den Block-Editor', 'Updatesicher nach WordPress-Standards', '30 Tage Fehlerbehebung nach Abnahme'],
+        ],
+        [
             'slug' => 'software', 'category' => 'Web Development', 'price_model' => 'hourly', 'base_price' => 60,
             'name' => 'Web-App & individuelle Software',
             'description' => 'Individuelle Anwendungen, Kundenportale und interne Tools – geplant mit Ihnen, umgesetzt in kurzen Schritten mit regelmäßigen Zwischenständen.',

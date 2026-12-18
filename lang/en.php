@@ -520,7 +520,7 @@ return [
     // Order Page
     'order' => [
         'page_title' => 'Request a project – Dohmeyer Systems',
-        'page_description' => 'Describe your project – website, software, Minecraft plugin or consulting. I reply within 24 hours, free and without obligation.',
+        'page_description' => 'Describe your project – website, WordPress theme or plugin, software, Minecraft plugin or consulting. I reply within 24 hours, free and without obligation.',
 
         'hero_title_1' => 'Request',
         'hero_title_2' => 'a project',

@@ -37,7 +37,7 @@ return [
         'audience_text'  => 'Ob Webanwendung für Ihr Unternehmen oder Plugin für Ihren Server – Sie bekommen eine Lösung, die genau so viel kann, wie Sie brauchen.',
         'biz_title' => 'Für Unternehmen',
         'biz_text'  => 'Individuelle Software und Infrastruktur, die mit Ihrem Geschäft wächst.',
-        'biz_1' => 'Web- &amp; API-Entwicklung',
+        'biz_1' => 'Web-, API- &amp; WordPress-Entwicklung',
         'biz_2' => 'Consulting, Code-Review &amp; Security-Audit',
         'biz_3' => 'Webspace-Reselling unter eigener Marke',
         'biz_4' => 'HostDesk – Hosting-Panel für Anbieter',
@@ -102,7 +102,7 @@ return [
     ],
     'order' => [
         'price_note' => 'Alle Preise %s. Den genauen Preis nenne ich im Angebot.',
-        'description_hint_web' => 'Was soll die Website oder Software können? Welche Seiten oder Funktionen brauchen Sie, gibt es schon eine Domain oder eine alte Seite? Bis wann soll es fertig sein? Stichpunkte reichen.',
+        'description_hint_web' => 'Was soll die Website oder Software können? Welche Seiten oder Funktionen brauchen Sie, gibt es schon eine Domain oder eine alte Seite? Bei WordPress: Gibt es schon ein Theme oder Plugins, die bleiben sollen? Bis wann soll es fertig sein? Stichpunkte reichen.',
         'description_hint_minecraft' => 'Was soll das Plugin tun? Welche Server-Software und Version nutzen Sie (z. B. Paper 1.21)? Welche Befehle oder Rechte braucht es? Bis wann? Stichpunkte reichen.',
         'description_hint_consulting' => 'Worum geht es und welche Systeme sind betroffen? Was haben Sie schon versucht? Bis wann brauchen Sie eine Antwort? Stichpunkte reichen.',
     ],

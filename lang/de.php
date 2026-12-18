@@ -520,7 +520,7 @@ return [
     // Order Page
     'order' => [
         'page_title' => 'Projekt anfragen – Dohmeyer Systems',
-        'page_description' => 'Beschreiben Sie Ihr Vorhaben – Website, Software, Minecraft-Plugin oder Beratung. Ich antworte innerhalb von 24 Stunden, kostenlos und unverbindlich.',
+        'page_description' => 'Beschreiben Sie Ihr Vorhaben – Website, WordPress-Theme oder -Plugin, Software, Minecraft-Plugin oder Beratung. Ich antworte innerhalb von 24 Stunden, kostenlos und unverbindlich.',
 
         // Kopf
         'hero_title_1' => 'Projekt',

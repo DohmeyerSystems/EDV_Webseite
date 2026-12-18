@@ -37,7 +37,7 @@ return [
         'audience_text'  => 'A web app for your business or a plugin for your server – you get a solution that does exactly what you need.',
         'biz_title' => 'For businesses',
         'biz_text'  => 'Custom software and infrastructure that grows with your business.',
-        'biz_1' => 'Web &amp; API development',
+        'biz_1' => 'Web, API &amp; WordPress development',
         'biz_2' => 'Consulting, code review &amp; security audit',
         'biz_3' => 'Webspace reselling under your own brand',
         'biz_4' => 'HostDesk – hosting panel for providers',
@@ -102,7 +102,7 @@ return [
     ],
     'order' => [
         'price_note' => 'All prices %s. I state the exact price in the quote.',
-        'description_hint_web' => 'What should the website or software do? Which pages or features do you need, is there a domain or an old site? When should it be done? Bullet points are fine.',
+        'description_hint_web' => 'What should the website or software do? Which pages or features do you need, is there a domain or an old site? For WordPress: is there a theme or plugins that should stay? When should it be done? Bullet points are fine.',
         'description_hint_minecraft' => 'What should the plugin do? Which server software and version do you run (e.g. Paper 1.21)? Which commands or permissions does it need? By when? Bullet points are fine.',
         'description_hint_consulting' => 'What is it about and which systems are involved? What have you tried so far? When do you need an answer? Bullet points are fine.',
     ],
