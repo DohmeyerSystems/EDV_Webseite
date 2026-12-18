@@ -60,12 +60,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
         'api_key'        => trim($_POST['plesk_api_key'] ?? ''),
         'subdomain_base' => trim($_POST['subdomain_base'] ?? 'dohmeyer-systems.de'),
     ];
-    // Keep existing api_key if left blank
-    if (empty($pleskSettings['api_key']) && file_exists($pleskConfigFile)) {
-        $existing = json_decode(file_get_contents($pleskConfigFile), true);
+    // Keep existing api_key if left blank; HostDesk-Einstellungen (hostdesk_*, server_ip) bleiben erhalten
+    $existing = file_exists($pleskConfigFile) ? (json_decode(file_get_contents($pleskConfigFile), true) ?: []) : [];
+    if (empty($pleskSettings['api_key'])) {
         $pleskSettings['api_key'] = $existing['api_key'] ?? '';
     }
-    file_put_contents($pleskConfigFile, json_encode($pleskSettings, JSON_PRETTY_PRINT));
+    file_put_contents($pleskConfigFile, json_encode($pleskSettings + $existing, JSON_PRETTY_PRINT));
     // Reload constants via new values directly
     $flash   = 'Plesk-Einstellungen gespeichert.';
     $flashOk = true;

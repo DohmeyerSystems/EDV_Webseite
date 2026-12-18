@@ -36,10 +36,15 @@ if (file_exists($pleskConfigFile)) {
     define('PLESK_API_KEY',           $pleskConfig['api_key']          ?? '');
     define('WEBSPACE_SUBDOMAIN_BASE', $pleskConfig['subdomain_base']   ?? 'dohmeyer-systems.de');
 } else {
+    $pleskConfig = [];
     define('PLESK_HOST',              $_ENV['PLESK_HOST']              ?? '');
     define('PLESK_API_KEY',           $_ENV['PLESK_API_KEY']           ?? '');
     define('WEBSPACE_SUBDOMAIN_BASE', $_ENV['WEBSPACE_SUBDOMAIN_BASE'] ?? 'dohmeyer-systems.de');
 }
+// HostDesk-Instanzen auf demselben Plesk (includes/hostdesk-instance.php); einstellbar unter Admin → Lizenzen → HostDesk
+define('PLESK_SERVER_IP',          (string) ($pleskConfig['server_ip'] ?? $_ENV['PLESK_SERVER_IP'] ?? ''));
+define('HOSTDESK_PLESK_PLAN',      (string) ($pleskConfig['hostdesk_plan'] ?? $_ENV['HOSTDESK_PLESK_PLAN'] ?? 'HostDesk'));
+define('HOSTDESK_AUTO_PROVISION',  (bool) ($pleskConfig['hostdesk_auto'] ?? filter_var($_ENV['HOSTDESK_AUTO_PROVISION'] ?? true, FILTER_VALIDATE_BOOLEAN)));
 
 // Site configuration
 define('SITE_NAME', 'Dohmeyer Systems');

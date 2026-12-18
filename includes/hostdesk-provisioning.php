@@ -2,10 +2,10 @@
 /**
  * HostDesk nach der Freigabe: Meldungen an mich (Mail an ADMIN_EMAIL, Discord) und Mails an den Kunden.
  *
- * Ablauf: Anfrage → Freigabe im Admin (Zahlungslink) → Zahlung über Stripe (Lizenz, Rechnung, Bestätigung, Meldung
- * „bitte bereitstellen“) → ich stelle die Instanz von Hand bereit und trage Adresse und Installationscode unter
- * Admin → Lizenzen → HostDesk ein → Zugangs-Mail an den Kunden. Kündigung und Abo-Ende melden sich ebenfalls bei mir,
- * weil die Instanz dann abgeschaltet werden muss.
+ * Ablauf: Anfrage → Freigabe im Admin (Zahlungslink) → Zahlung über Stripe (Lizenz, Rechnung, Bestätigung, Meldung an mich)
+ * → die Instanz wird auf Plesk angelegt (includes/hostdesk-instance.php; DNS-Anleitung, dann Zugangs-Mail) oder, wenn das
+ * nicht geht, stelle ich sie von Hand bereit und trage Adresse und Installationscode unter Admin → Lizenzen → HostDesk ein.
+ * Kündigung und Abo-Ende melden sich ebenfalls bei mir, weil die Instanz dann abgeschaltet werden muss.
  *
  * Die Mail-Vorlagen sind reine Funktionen (Betreff und HTML), damit sie sich ohne Versand prüfen lassen.
  */
@@ -64,22 +64,34 @@ function hostdeskNotifyAdmin(string $subject, string $title, array $rows, string
     }
 }
 
-/** Erste Zahlung eingegangen: Instanz bereitstellen */
-function hostdeskNotifyPaid(array $sub, ?string $licenseKey, ?string $statusKey, $userId): void
+/**
+ * Erste Zahlung eingegangen. $manualReason: null, wenn die Instanz automatisch angelegt wird (includes/hostdesk-instance.php),
+ * sonst der Grund, warum ich sie von Hand bereitstellen muss.
+ */
+function hostdeskNotifyPaid(array $sub, ?string $licenseKey, ?string $statusKey, $userId, ?string $manualReason = 'Automatik nicht genutzt.'): void
 {
     $package = hostdeskPackage($sub['package'] ?? null);
     $rows = ['Paket' => $package['label'], 'Domain' => $sub['domain'], 'Kunde' => trim($sub['name'] . ($sub['company'] ? ' (' . $sub['company'] . ')' : '')),
              'E-Mail' => $sub['email'], 'Lizenzschlüssel' => $licenseKey ?: 'nicht angelegt, bitte prüfen', 'Abo' => '#' . $sub['id']];
-    $hint = 'Bitte die Instanz bereitstellen und Adresse und Installationscode beim Abo eintragen. Der Kunde erwartet die Zugangsdaten innerhalb von '
-          . HOSTDESK_PROVISION_HOURS . ' Stunden.';
+    if ($manualReason === null) {
+        $subject = 'HostDesk bezahlt, Instanz wird angelegt: ' . $sub['domain'];
+        $title   = 'HostDesk bezahlt: Instanz wird automatisch angelegt';
+        $hint    = 'Die Instanz wird jetzt auf Plesk angelegt. Danach bekommt der Kunde die DNS-Anleitung bzw. die Zugangsdaten. '
+                 . 'Sie bekommen eine Meldung, wenn sie bereit ist oder ein Schritt scheitert.';
+    } else {
+        $subject = 'HostDesk bezahlt, bitte bereitstellen: ' . $sub['domain'];
+        $title   = 'HostDesk bezahlt: Instanz bereitstellen';
+        $rows['Automatik'] = $manualReason;
+        $hint    = 'Bitte die Instanz bereitstellen und Adresse und Installationscode beim Abo eintragen. Der Kunde erwartet die Zugangsdaten innerhalb von '
+                 . HOSTDESK_PROVISION_HOURS . ' Stunden.';
+    }
     if ($package['key'] === 'bundle') {
         $rows['Statusseite'] = $statusKey ?: 'Lizenz nicht angelegt, bitte prüfen';
         if (!$userId) {
             $hint .= ' Der Kunde hat kein Kundenkonto: Die Lizenz der Statusseite kann er erst im Kundenbereich binden, wenn ich sie seinem Konto zuordne.';
         }
     }
-    hostdeskNotifyAdmin('HostDesk bezahlt, bitte bereitstellen: ' . $sub['domain'], 'HostDesk bezahlt: Instanz bereitstellen', $rows, $hint,
-        [$sub['email'], $sub['name']]);
+    hostdeskNotifyAdmin($subject, $title, $rows, $hint, [$sub['email'], $sub['name']]);
 }
 
 /** Kündigung zum Periodenende vorgemerkt ($cancelled = true) oder zurückgenommen */
@@ -102,6 +114,9 @@ function hostdeskNotifyEnded(array $sub): void
 {
     $rows = ['Domain' => $sub['domain'], 'Kunde' => $sub['name'], 'E-Mail' => $sub['email'], 'Instanz' => $sub['instance_url'] ?: 'nicht bereitgestellt',
              'Lizenz' => $sub['license_key'] ?: '–', 'Abo' => '#' . $sub['id']];
+    if (!empty($sub['plesk_domain_id'])) {
+        $rows['Plesk-Abo'] = '#' . $sub['plesk_domain_id'] . ' (automatisch angelegt)';
+    }
     hostdeskNotifyAdmin('HostDesk beendet, Instanz abschalten: ' . $sub['domain'], 'HostDesk beendet: Instanz abschalten', $rows,
         'Die Lizenz läuft zum Ende der bezahlten Zeit aus. Bitte die Instanz danach abschalten und die Daten nach Ihren Fristen löschen.');
 }
@@ -170,8 +185,9 @@ function hostdeskPaidMail(array $sub, bool $isFirst, ?string $licenseKey, ?strin
 
     $next = '<div style="background:#f4f1ea;border-radius:8px;padding:16px 20px;margin:20px 0;">'
         . '<p style="margin:0 0 6px;"><strong>Wie es weitergeht</strong></p>'
-        . '<p style="margin:0;">Ich stelle jetzt Ihre HostDesk-Instanz bereit. Innerhalb von ' . HOSTDESK_PROVISION_HOURS . ' Stunden bekommen Sie '
-        . 'eine zweite E-Mail mit der Adresse Ihres Panels und dem Installationscode.</p></div>';
+        . '<p style="margin:0;">Ich stelle jetzt Ihre HostDesk-Instanz unter ' . $h($sub['domain']) . ' bereit. Zeigt die Domain noch nicht auf '
+        . 'meinen Server, bekommen Sie vorher eine kurze Anleitung für den DNS-Eintrag. Danach, spätestens innerhalb von '
+        . HOSTDESK_PROVISION_HOURS . ' Stunden nach der Umstellung, kommt eine E-Mail mit der Adresse Ihres Panels und dem Installationscode.</p></div>';
     $keys = $licenseKey
         ? '<p style="margin-bottom:4px;">Ihr Lizenzschlüssel für Ihre Unterlagen:</p>' . hostdeskMailCode($licenseKey)
         : '';
@@ -189,26 +205,60 @@ function hostdeskPaidMail(array $sub, bool $isFirst, ?string $licenseKey, ?strin
     return ['subject' => 'Zahlung erhalten: ' . $package['label'] . ' für ' . $sub['domain'], 'html' => hostdeskMailLayout($html)];
 }
 
-/** Instanz bereitgestellt: Adresse, Installationscode und die ersten Schritte */
+/**
+ * Instanz bereitgestellt: Adresse, Installationscode und die ersten Schritte.
+ * $sub['db'] (automatische Bereitstellung): host, name, user, password der Datenbank, die der Assistent abfragt.
+ */
 function hostdeskAccessMail(array $sub): array
 {
     $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     $note = trim((string) ($sub['provision_note'] ?? ''));
+    $db = $sub['db'] ?? null;
+    $dbBlock = '';
+    if ($db && !empty($db['name'])) {
+        $dbBlock = '<p style="margin-bottom:4px;">Datenbank (fragt der Assistent ab, Typ MySQL):</p>'
+            . hostdeskMailTable(['Server' => $db['host'] ?: 'localhost', 'Datenbankname' => $db['name'], 'Benutzer' => $db['user'],
+                                 'Passwort' => $db['password'] ?: 'bitte bei mir erfragen']);
+    }
     $html = '<p>Hallo ' . $h($sub['name']) . ',</p>'
         . '<p>Ihre HostDesk-Instanz ist eingerichtet. Hier sind Ihre Zugangsdaten:</p>'
         . '<p style="margin-bottom:4px;">Adresse Ihres Panels:</p>'
         . '<p style="margin-top:0;font-size:16px;"><a href="' . $h($sub['instance_url']) . '">' . $h($sub['instance_url']) . '</a></p>'
         . '<p style="margin-bottom:4px;">Installationscode:</p>' . hostdeskMailCode($sub['install_code'])
+        . $dbBlock
         . ($note !== '' ? '<div style="background:#f4f1ea;border-radius:8px;padding:16px 20px;margin:20px 0;">' . nl2br($h($note)) . '</div>' : '')
         . '<p style="margin-top:24px;"><strong>So geht es weiter</strong></p>'
         . '<ol style="padding-left:20px;">'
         . '<li>Öffnen Sie die Adresse. Der Einrichtungsassistent fragt nach dem Installationscode.</li>'
+        . ($dbBlock !== '' ? '<li>Tragen Sie die Datenbank von oben ein und lassen Sie „Aufträge über den Cronjob abarbeiten“ angehakt; den Cronjob richte ich ein.</li>' : '')
         . '<li>Legen Sie Ihre Firma und Ihr Admin-Konto an.</li>'
         . '<li>Verbinden Sie im Adminbereich Proxmox, Plesk und Ihre Zahlungsanbieter. Die Proxmox-Prüfung zeigt, ob alles stimmt.</li>'
         . '</ol>'
         . '<p>Bei der Anbindung helfe ich gern. Schreiben Sie mir an <a href="mailto:' . $h(SITE_EMAIL) . '">' . $h(SITE_EMAIL) . '</a>.</p>'
-        . '<p style="font-size:14px;color:#666;">Bitte bewahren Sie den Installationscode sicher auf und geben Sie ihn nicht weiter.</p>';
+        . '<p style="font-size:14px;color:#666;">Bitte bewahren Sie Installationscode' . ($dbBlock !== '' ? ' und Datenbank-Passwort' : '')
+        . ' sicher auf und geben Sie sie nicht weiter.</p>';
     return ['subject' => 'Ihr HostDesk ist bereit: ' . (parse_url($sub['instance_url'], PHP_URL_HOST) ?: $sub['domain']), 'html' => hostdeskMailLayout($html)];
+}
+
+/** Automatische Bereitstellung: die Domain zeigt noch nicht auf den Plesk-Server */
+function hostdeskDnsMail(array $sub, string $ip): array
+{
+    $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+    $domain = $sub['domain'];
+    $labels = explode('.', $domain);
+    $name = count($labels) > 2 ? implode('.', array_slice($labels, 0, -2)) : '@';
+    $html = '<p>Hallo ' . $h($sub['name']) . ',</p>'
+        . '<p>Ihre HostDesk-Instanz für <strong>' . $h($domain) . '</strong> ist vorbereitet. Damit die Adresse auf Ihr Panel zeigt, '
+        . 'tragen Sie bitte bei Ihrem Domain-Anbieter diesen DNS-Eintrag ein:</p>'
+        . hostdeskMailTable(['Typ' => 'A', 'Name' => $name . ' (bei manchen Anbietern: ' . $domain . ')', 'Wert' => $ip])
+        . '<p>Gibt es für ' . $h($domain) . ' schon einen A- oder AAAA-Eintrag, ersetzen bzw. löschen Sie ihn.'
+        . ($name === '@' ? ' Steht unter dieser Adresse heute Ihre Website, nehmen Sie besser eine Subdomain wie panel.' . $h($domain)
+            . ' und schreiben Sie mir kurz.' : '')
+        . '</p>'
+        . '<p>Sobald der Eintrag wirkt (meist nach wenigen Minuten, selten bis zu 24 Stunden), richte ich das SSL-Zertifikat ein, und Sie bekommen '
+        . 'die Zugangsdaten automatisch per E-Mail. Sie müssen sonst nichts tun.</p>'
+        . '<p>Fragen? Schreiben Sie mir an <a href="mailto:' . $h(SITE_EMAIL) . '">' . $h(SITE_EMAIL) . '</a>.</p>';
+    return ['subject' => 'Bitte DNS-Eintrag setzen: ' . $domain, 'html' => hostdeskMailLayout($html)];
 }
 
 // ── Bereitstellung im Admin ───────────────────────────────────────────────────
@@ -255,6 +305,18 @@ function hostdeskMailLayout(string $inner): string
         . $inner
         . '<p style="color: #666; font-size: 14px; margin-top: 32px;">Mit freundlichen Grüßen<br>Phil Dohmeyer · Dohmeyer Systems</p>'
         . '</div>';
+}
+
+/** Zweispaltige Tabelle wie in der Zahlungsbestätigung */
+function hostdeskMailTable(array $rows): string
+{
+    $html = '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 20px;">';
+    foreach ($rows as $label => $value) {
+        $html .= '<tr><td style="padding:8px 0;color:#666;width:170px;border-top:1px solid #e5e7eb;">' . htmlspecialchars((string) $label, ENT_QUOTES, 'UTF-8') . '</td>'
+               . '<td style="padding:8px 0;border-top:1px solid #e5e7eb;font-family:monospace;word-break:break-all;">'
+               . htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8') . '</td></tr>';
+    }
+    return $html . '</table>';
 }
 
 function hostdeskMailCode(string $value): string

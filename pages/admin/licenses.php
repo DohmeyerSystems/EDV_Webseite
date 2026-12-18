@@ -93,6 +93,7 @@ require_once __DIR__ . '/../../includes/hostdesk-schema.php';
 ensureHostdeskLicenseRequestsTable($pdo);
 ensureHostdeskSubscriptionColumns($pdo);
 require_once __DIR__ . '/../../includes/hostdesk-provisioning.php';
+require_once __DIR__ . '/../../includes/hostdesk-instance.php';
 
 // ── Handle AJAX / form actions ────────────────────────────────────────────────
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
@@ -217,7 +218,9 @@ if ($action === 'hd_provision' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         [$hdAccessErrors, $hdAccessInput] = hostdeskValidateAccess($_POST);
     }
     if ($hdAccess && !$hdAccessErrors) {
-        $db->execute("UPDATE hostdesk_subscriptions SET instance_url = ?, install_code = ?, provision_note = ?, provisioned_at = COALESCE(provisioned_at, NOW())
+        // Von Hand eingetragen: eine noch laufende Automatik hört damit auf
+        $db->execute("UPDATE hostdesk_subscriptions SET instance_url = ?, install_code = ?, provision_note = ?, provisioned_at = COALESCE(provisioned_at, NOW()),
+                      provision_status = IF(provision_status IN ('pending', 'waiting_dns', 'failed'), 'manual', provision_status)
                       WHERE id = ?", [$hdAccessInput['instance_url'], $hdAccessInput['install_code'], $hdAccessInput['provision_note'] ?: null, $subId]);
         $mailState = 'aus';
         if (!empty($_POST['send_mail'])) {
@@ -235,9 +238,9 @@ if (!$hdAccess && isset($_GET['zugang'])) {
     $hdAccess = $db->fetch("SELECT * FROM hostdesk_subscriptions WHERE id = ?", [(int) $_GET['zugang']]) ?: null;
 }
 if ($hdAccess && !$hdAccessInput) {
-    // Vorschlag: Domain aus der Anfrage, Lizenzschlüssel als Installationscode (falls beides dasselbe ist)
+    // Vorschlag: Domain aus der Anfrage. Den Installationscode legt HostDesk selbst an (storage/app/install-code.txt)
     $hdAccessInput = ['instance_url' => $hdAccess['instance_url'] ?: 'https://' . $hdAccess['domain'],
-                      'install_code' => $hdAccess['install_code'] ?: (string) $hdAccess['license_key'],
+                      'install_code' => (string) $hdAccess['install_code'],
                       'provision_note' => (string) $hdAccess['provision_note']];
 }
 if (isset($_GET['bereitgestellt'])) {
@@ -248,6 +251,66 @@ if (isset($_GET['bereitgestellt'])) {
         '0'     => $hdError   = 'Zugang gespeichert, aber die Mail an ' . $to . ' ging nicht raus. Details im Fehlerprotokoll; nochmals senden über „Zugang ändern“.',
         default => $hdSuccess = 'Zugang gespeichert, ohne Mail an den Kunden.',
     };
+}
+
+// Automatische Bereitstellung (includes/hostdesk-instance.php): starten, sofort ausführen, nach Fehler erneut, Cronjob abhaken, Einstellungen
+if (in_array($action, ['hd_auto_start', 'hd_auto_run', 'hd_auto_retry', 'hd_cron_done'], true) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $subId = (int) ($_POST['hd_sub_id'] ?? 0);
+    $hdSub = $db->fetch("SELECT * FROM hostdesk_subscriptions WHERE id = ?", [$subId]);
+    $msg = ['ok', ''];
+    if (!$hdSub) {
+        $msg = ['err', 'Abo nicht gefunden.'];
+    } elseif ($action === 'hd_cron_done') {
+        $db->execute("UPDATE hostdesk_subscriptions SET cron_done_at = NOW() WHERE id = ?", [$subId]);
+        $msg = ['ok', 'Cronjob für ' . $hdSub['domain'] . ' abgehakt.'];
+    } elseif ($hdSub['status'] !== 'active' || $hdSub['provisioned_at']) {
+        $msg = ['err', 'Automatisch angelegt wird nur ein bezahltes Abo, das noch nicht bereitgestellt ist.'];
+    } else {
+        if ($action === 'hd_auto_start') {
+            $reason = hostdeskQueueInstance($hdSub);
+            $msg = $reason === null ? ['ok', 'Bereitstellung für ' . $hdSub['domain'] . ' gestartet.'] : ['err', $reason];
+        } elseif ($action === 'hd_auto_retry') {
+            $db->execute("UPDATE hostdesk_subscriptions SET provision_status = 'pending', provision_attempts = 0, provision_next_at = NOW() WHERE id = ?", [$subId]);
+            $msg = ['ok', 'Bereitstellung für ' . $hdSub['domain'] . ' wird erneut versucht.'];
+        }
+        // Gleich hier ausführen statt auf den Cronjob zu warten (Hochladen kann einige Minuten dauern)
+        if ($msg[0] === 'ok' && in_array($action, ['hd_auto_run', 'hd_auto_retry', 'hd_auto_start'], true)) {
+            @set_time_limit(900);
+            $lock = hostdeskInstanceLock();
+            if ($lock) {
+                $msg = ['ok', htmlspecialchars($hdSub['domain'] . ': ' . hostdeskRunInstance($subId))];
+                flock($lock, LOCK_UN);
+            } else {
+                $msg[1] .= ' Der Cronjob arbeitet gerade; das Ergebnis steht gleich in der Tabelle.';
+            }
+        }
+    }
+    header('Location: ?tab=hostdesk&auto=' . $msg[0] . '&m=' . rawurlencode(strip_tags(html_entity_decode($msg[1]))));
+    exit;
+}
+if ($action === 'hd_settings' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $plan = trim((string) ($_POST['hostdesk_plan'] ?? ''));
+    $ip   = trim((string) ($_POST['server_ip'] ?? ''));
+    if ($plan === '' || mb_strlen($plan) > 100) {
+        $hdError = 'Bitte den Namen des Servicepakets in Plesk eintragen.';
+    } elseif ($ip !== '' && !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        $hdError = 'Die Server-IP muss eine IPv4-Adresse sein, zum Beispiel 203.0.113.10, oder leer bleiben.';
+    } else {
+        $file = __DIR__ . '/../../config/plesk-config.json';
+        $config = is_file($file) ? (json_decode((string) file_get_contents($file), true) ?: []) : [];
+        $config['hostdesk_plan'] = $plan;
+        $config['hostdesk_auto'] = !empty($_POST['hostdesk_auto']);
+        $config['server_ip'] = $ip;
+        if (file_put_contents($file, json_encode($config, JSON_PRETTY_PRINT)) === false) {
+            $hdError = 'config/plesk-config.json ließ sich nicht schreiben.';
+        } else {
+            header('Location: ?tab=hostdesk&auto=ok&m=' . rawurlencode('Einstellungen gespeichert.'));
+            exit;
+        }
+    }
+}
+if (isset($_GET['auto'], $_GET['m']) && $_GET['m'] !== '') {
+    $_GET['auto'] === 'ok' ? $hdSuccess = htmlspecialchars($_GET['m']) : $hdError = htmlspecialchars($_GET['m']);
 }
 
 if ($action === 'hd_status' && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -317,6 +380,14 @@ $hdStmt = $pdo->prepare("
            s.instance_url,
            s.provisioned_at,
            s.access_sent_at,
+           s.provision_status,
+           s.provision_step,
+           s.provision_error,
+           s.provision_attempts,
+           s.provision_next_at,
+           s.plesk_domain_id,
+           s.dns_mail_sent_at,
+           s.cron_done_at,
            s.stripe_subscription_id,
            p.id            AS payment_id,
            COALESCE(p.haben_invoice_number, p.lexware_voucher_number) AS last_voucher,
@@ -335,8 +406,14 @@ $hdRequests = array_map(function (array $r) {
 }, $hdStmt->fetchAll(PDO::FETCH_ASSOC));
 $hdStats    = $pdo->query("SELECT status, COUNT(*) FROM hostdesk_license_requests GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
 $hdNew      = $hdStats['new'] ?? 0;
-// Bezahlt, aber noch keine Instanz: der Kunde wartet auf Adresse und Installationscode
-$hdWaiting  = (int) $pdo->query("SELECT COUNT(*) FROM hostdesk_subscriptions WHERE status = 'active' AND provisioned_at IS NULL")->fetchColumn();
+// Bezahlt, aber noch keine Instanz: der Kunde wartet auf Adresse und Installationscode. Was die Automatik erledigt, zählt getrennt.
+$hdWaiting  = (int) $pdo->query("SELECT COUNT(*) FROM hostdesk_subscriptions WHERE status = 'active' AND provisioned_at IS NULL
+                                 AND (provision_status IS NULL OR provision_status IN ('failed', 'manual'))")->fetchColumn();
+$hdAuto     = $pdo->query("SELECT provision_status, COUNT(*) FROM hostdesk_subscriptions WHERE status = 'active' AND provisioned_at IS NULL
+                           AND provision_status IN ('pending', 'waiting_dns') GROUP BY provision_status")->fetchAll(PDO::FETCH_KEY_PAIR);
+$hdCronOpen = (int) $pdo->query("SELECT COUNT(*) FROM hostdesk_subscriptions WHERE status = 'active' AND plesk_domain_id IS NOT NULL
+                                 AND provisioned_at IS NOT NULL AND cron_done_at IS NULL")->fetchColumn();
+$hdBlockers = hostdeskInstanceBlockers();
 
 $statusColors = [
     'active'    => 'bg-green-100 text-green-700',
@@ -444,8 +521,56 @@ $pageTitle = 'Lizenzen – Admin';
     <div class="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-lg mb-6 text-sm">
         <strong><?= $hdWaiting ?> bezahlte<?= $hdWaiting === 1 ? 's Abo wartet' : ' Abos warten' ?> auf die Bereitstellung.</strong>
         Die Kunden erwarten Adresse und Installationscode innerhalb von <?= HOSTDESK_PROVISION_HOURS ?> Stunden nach der Zahlung.
-        In der Tabelle: „Bereitstellung offen“ → „Zugang eintragen“.
+        In der Tabelle: „Automatisch anlegen“ bzw. „Erneut versuchen“, oder von Hand über „Zugang eintragen“.
     </div>
+    <?php endif; ?>
+    <?php if ($hdCronOpen > 0 && !$hdAccess): ?>
+    <div class="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-lg mb-6 text-sm">
+        <strong>Bei <?= $hdCronOpen ?> Instanz<?= $hdCronOpen === 1 ? '' : 'en' ?> fehlt noch der Cronjob.</strong>
+        Ohne ihn erledigt HostDesk nichts im Hintergrund. <?= htmlspecialchars(hostdeskCronHint('…')) ?>
+    </div>
+    <?php endif; ?>
+    <?php if ($hdAuto && !$hdAccess): ?>
+    <p class="text-sm text-gray-600 mb-6">
+        Automatisch in Arbeit: <?= (int) ($hdAuto['pending'] ?? 0) ?> wird angelegt, <?= (int) ($hdAuto['waiting_dns'] ?? 0) ?> warte<?= (int) ($hdAuto['waiting_dns'] ?? 0) === 1 ? 't' : 'n' ?> auf die DNS-Umstellung des Kunden.
+    </p>
+    <?php endif; ?>
+
+    <?php if (!$hdAccess): ?>
+    <details class="bg-white border border-gray-200 rounded-xl p-4 mb-6 text-sm" <?= $hdBlockers && HOSTDESK_AUTO_PROVISION ? 'open' : '' ?>>
+        <summary class="font-semibold text-gray-900 cursor-pointer">Automatische Bereitstellung auf Plesk:
+            <?= !HOSTDESK_AUTO_PROVISION ? 'aus' : ($hdBlockers ? '<span class="text-red-700">nicht startklar</span>' : 'an') ?></summary>
+        <?php if ($hdBlockers): ?>
+        <ul class="list-disc pl-5 mt-3 text-red-800">
+            <?php foreach ($hdBlockers as $b): ?><li><?= htmlspecialchars($b) ?></li><?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+        <p class="mt-3 text-gray-600">Nach der ersten Zahlung legt der Cronjob <code>cron/hostdesk-provision.php</code> (jede Minute) ein Plesk-Abo unter der
+            Domain des Kunden an, dazu Datenbank, Dateien des neuesten HostDesk-Releases und den Installationscode. Zeigt die Domain noch nicht auf den
+            Server, bekommt der Kunde einmal die DNS-Anleitung; danach folgen SSL-Zertifikat und Zugangs-Mail. Den Cronjob der Instanz legen Sie in Plesk an.</p>
+        <form method="POST" action="?tab=hostdesk" class="mt-4 grid gap-4 md:grid-cols-3 items-end">
+            <input type="hidden" name="action" value="hd_settings">
+            <label class="block">
+                <span class="font-medium text-gray-800">Servicepaket in Plesk</span>
+                <input name="hostdesk_plan" value="<?= htmlspecialchars(HOSTDESK_PLESK_PLAN) ?>" required maxlength="100"
+                       class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2" aria-describedby="hd-plan-hilfe">
+                <span id="hd-plan-hilfe" class="block text-xs text-gray-500 mt-1">PHP 8.3, eine MySQL-Datenbank, Geplante Aufgaben erlaubt.</span>
+            </label>
+            <label class="block">
+                <span class="font-medium text-gray-800">IP-Adresse des Plesk-Servers</span>
+                <input name="server_ip" value="<?= htmlspecialchars(PLESK_SERVER_IP) ?>" inputmode="decimal" placeholder="aus <?= htmlspecialchars((string) parse_url(PLESK_HOST, PHP_URL_HOST)) ?>"
+                       class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2" aria-describedby="hd-ip-hilfe">
+                <span id="hd-ip-hilfe" class="block text-xs text-gray-500 mt-1">Steht in der DNS-Anleitung für den Kunden. Leer: IP des Plesk-Hostnamens.</span>
+            </label>
+            <div>
+                <label class="flex items-center gap-2 mb-3">
+                    <input type="checkbox" name="hostdesk_auto" value="1" <?= HOSTDESK_AUTO_PROVISION ? 'checked' : '' ?> class="h-4 w-4">
+                    <span>Nach der Zahlung automatisch anlegen</span>
+                </label>
+                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium">Einstellungen speichern</button>
+            </div>
+        </form>
+    </details>
     <?php endif; ?>
 
     <?php if ($hdAccess): $hdE = $hdAccessErrors; $hdV = $hdAccessInput; ?>
@@ -467,7 +592,7 @@ $pageTitle = 'Lizenzen – Admin';
             <input type="hidden" name="action" value="hd_provision">
             <input type="hidden" name="hd_sub_id" value="<?= (int) $hdAccess['id'] ?>">
             <?php foreach (['instance_url' => ['Adresse der Instanz', 'url', 'Vollständig mit https://, so wie der Kunde sie öffnet.'],
-                            'install_code' => ['Installationscode', 'text', 'Fragt der Einrichtungsassistent ab. Vorbelegt mit dem Lizenzschlüssel.']] as $f => [$label, $type, $help]): ?>
+                            'install_code' => ['Installationscode', 'text', 'Steht in storage/app/install-code.txt der Instanz (legt HostDesk beim ersten Aufruf von /install an).']] as $f => [$label, $type, $help]): ?>
             <div>
                 <label for="hd-<?= $f ?>" class="block text-sm font-medium text-gray-700 mb-1"><?= $label ?></label>
                 <input id="hd-<?= $f ?>" name="<?= $f ?>" type="<?= $type ?>" value="<?= htmlspecialchars($hdV[$f] ?? '') ?>" required
@@ -548,12 +673,37 @@ $pageTitle = 'Lizenzen – Admin';
                     <?php endif; ?>
                     <?php if (in_array($r['sub_status'], ['active', 'cancelled', 'suspended'], true)): ?>
                         <div class="mt-1.5">
+                        <?php $hdBtn = fn(string $act, string $label, string $cls = 'text-sky-700') => '<form method="POST" action="?tab=hostdesk" class="mt-1">'
+                            . '<input type="hidden" name="action" value="' . $act . '"><input type="hidden" name="hd_sub_id" value="' . (int) $r['subscription_id'] . '">'
+                            . '<button type="submit" class="' . $cls . ' underline font-medium">' . $label . '</button></form>'; ?>
                         <?php if ($r['provisioned_at']): ?>
                             <div class="text-gray-600">Bereitgestellt am <?= date('d.m.Y', strtotime($r['provisioned_at'])) ?></div>
                             <a href="<?= htmlspecialchars($r['instance_url']) ?>" target="_blank" rel="noopener" class="text-sky-600 underline break-all"><?= htmlspecialchars($r['instance_url']) ?></a>
                             <div class="text-gray-400"><?= $r['access_sent_at'] ? 'Zugang gesendet am ' . date('d.m.Y', strtotime($r['access_sent_at'])) : 'Zugang nicht per Mail gesendet' ?></div>
+                            <?php if ($r['plesk_domain_id'] && !$r['cron_done_at'] && $r['sub_status'] === 'active'): ?>
+                                <span class="inline-block mt-1 px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">Cronjob offen</span>
+                                <?= $hdBtn('hd_cron_done', 'Cronjob eingerichtet') ?>
+                            <?php endif; ?>
+                        <?php elseif ($r['sub_status'] === 'active' && $r['provision_status'] === 'pending'): ?>
+                            <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-medium">Wird angelegt</span>
+                            <div class="text-gray-600 mt-0.5">Schritt: <?= htmlspecialchars(hostdeskInstanceStepLabel($r['provision_step'])) ?></div>
+                            <?php if ($r['provision_error']): ?>
+                                <div class="text-red-700 mt-0.5 break-words">Versuch <?= (int) $r['provision_attempts'] ?> fehlgeschlagen: <?= htmlspecialchars($r['provision_error']) ?></div>
+                                <?php if ($r['provision_next_at']): ?><div class="text-gray-400">nächster Versuch <?= date('d.m. H:i', strtotime($r['provision_next_at'])) ?></div><?php endif; ?>
+                            <?php endif; ?>
+                            <?= $hdBtn('hd_auto_run', 'Jetzt ausführen') ?>
+                        <?php elseif ($r['sub_status'] === 'active' && $r['provision_status'] === 'waiting_dns'): ?>
+                            <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-medium">Wartet auf DNS des Kunden</span>
+                            <div class="text-gray-600 mt-0.5">A-Eintrag <?= htmlspecialchars($r['domain']) ?> → <?= htmlspecialchars((string) (new PleskService())->serverIp()) ?></div>
+                            <?php if ($r['dns_mail_sent_at']): ?><div class="text-gray-400">Anleitung gesendet am <?= date('d.m.Y', strtotime($r['dns_mail_sent_at'])) ?></div><?php endif; ?>
+                            <?= $hdBtn('hd_auto_run', 'Jetzt prüfen') ?>
+                        <?php elseif ($r['sub_status'] === 'active' && $r['provision_status'] === 'failed'): ?>
+                            <span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-medium">Bereitstellung fehlgeschlagen</span>
+                            <div class="text-red-700 mt-0.5 break-words"><?= htmlspecialchars(hostdeskInstanceStepLabel($r['provision_step'])) ?>: <?= htmlspecialchars((string) $r['provision_error']) ?></div>
+                            <?= $hdBtn('hd_auto_retry', 'Erneut versuchen') ?>
                         <?php elseif ($r['sub_status'] === 'active'): ?>
                             <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">Bereitstellung offen</span>
+                            <?php if (!$hdBlockers): ?><?= $hdBtn('hd_auto_start', 'Automatisch anlegen') ?><?php endif; ?>
                         <?php endif; ?>
                         <?php if ($r['sub_status'] === 'active'): ?>
                             <a href="?tab=hostdesk&amp;zugang=<?= (int) $r['subscription_id'] ?>#zugang" class="block mt-1 text-sky-700 underline font-medium">

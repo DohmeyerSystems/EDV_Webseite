@@ -15,7 +15,7 @@ class PleskService
         return !empty($this->host) && !empty($this->apiKey);
     }
 
-    private function request(string $endpoint, string $method = 'GET', ?array $body = null): array
+    private function request(string $endpoint, string $method = 'GET', ?array $body = null, int $timeout = 30): array
     {
         if (!$this->isConfigured()) {
             return ['success' => false, 'error' => 'Plesk nicht konfiguriert'];
@@ -28,7 +28,7 @@ class PleskService
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_SSL_VERIFYPEER => false,
             CURLOPT_SSL_VERIFYHOST => false,
-            CURLOPT_TIMEOUT        => 30,
+            CURLOPT_TIMEOUT        => $timeout,
             CURLOPT_CUSTOMREQUEST  => $method,
             CURLOPT_HTTPHEADER     => [
                 'Content-Type: application/json',
@@ -147,7 +147,6 @@ class PleskService
     {
         $body = [
             'name'             => $data['domain'],
-            'owner_client'     => ['id' => (int) $data['client_id']],
             'service_plan'     => ['name' => $data['plan_name']],
             'hosting_type'     => 'virtual',
             'hosting_settings' => [
@@ -155,6 +154,11 @@ class PleskService
                 'ftp_password' => $data['ftp_password'],
             ],
         ];
+
+        // Ohne client_id gehört das Abo dem Plesk-Admin (HostDesk-Instanzen: der Kunde bekommt keinen Plesk-Zugang)
+        if (!empty($data['client_id'])) {
+            $body['owner_client'] = ['id' => (int) $data['client_id']];
+        }
 
         $result = $this->request('/domains', 'POST', $body);
 
@@ -166,6 +170,85 @@ class PleskService
         }
 
         return $result;
+    }
+
+    /** Domain bzw. Abo mit diesem Namen, falls es in Plesk schon existiert */
+    public function findDomain(string $name): ?array
+    {
+        $result = $this->request('/domains?name=' . rawurlencode($name));
+        if (!$result['success'] || !is_array($result['data'])) {
+            return null;
+        }
+        $first = $result['data'][0] ?? $result['data'];
+        return isset($first['id']) ? $first : null;
+    }
+
+    /** Erster MySQL/MariaDB-Server in Plesk: ['id' => …, 'host' => …, 'port' => …] */
+    public function mysqlServer(): array
+    {
+        $result = $this->request('/dbservers');
+        if (!$result['success']) {
+            return $result;
+        }
+        foreach ((array) $result['data'] as $server) {
+            if (in_array(strtolower((string) ($server['type'] ?? '')), ['mysql', 'mariadb'], true)) {
+                return ['success' => true, 'id' => (int) $server['id'], 'host' => (string) ($server['host'] ?? 'localhost'),
+                        'port' => (int) ($server['port'] ?? 3306)];
+            }
+        }
+        return ['success' => false, 'error' => 'Kein MySQL-Server in Plesk gefunden'];
+    }
+
+    public function createDatabase(int $domainId, string $name, int $serverId): array
+    {
+        $result = $this->request('/databases', 'POST', [
+            'name' => $name, 'type' => 'mysql', 'parent_domain' => ['id' => $domainId], 'server_id' => $serverId,
+        ]);
+        return $result['success'] ? ['success' => true, 'id' => (int) ($result['data']['id'] ?? 0)] : $result;
+    }
+
+    public function createDatabaseUser(int $databaseId, string $login, string $password): array
+    {
+        $result = $this->request('/dbusers', 'POST', ['login' => $login, 'password' => $password, 'database_id' => $databaseId]);
+        return $result['success'] ? ['success' => true, 'id' => (int) ($result['data']['id'] ?? 0)] : $result;
+    }
+
+    /**
+     * Plesk-Befehl über die REST-API (entspricht `plesk bin <command> <params…>`).
+     * Plesk antwortet mit code (Exit-Code), stdout und stderr; erfolgreich nur bei code 0.
+     */
+    public function cli(string $command, array $params): array
+    {
+        $result = $this->request('/cli/' . rawurlencode($command) . '/call', 'POST', ['params' => array_values($params)], 300);
+        if (!$result['success']) {
+            return $result;
+        }
+        $code = (int) ($result['data']['code'] ?? 1);
+        $out  = trim((string) ($result['data']['stdout'] ?? '') . "\n" . (string) ($result['data']['stderr'] ?? ''));
+        return $code === 0 ? ['success' => true, 'output' => $out] : ['success' => false, 'error' => "Exit-Code $code: " . mb_substr($out, 0, 500)];
+    }
+
+    /** IPv4-Adresse des Plesk-Servers (für DNS-Hinweise und den Aufruf neuer Seiten vor der DNS-Umstellung) */
+    public function serverIp(): ?string
+    {
+        if (defined('PLESK_SERVER_IP') && PLESK_SERVER_IP !== '') {
+            return PLESK_SERVER_IP;
+        }
+        $host = parse_url($this->host, PHP_URL_HOST);
+        if (!$host) {
+            return null;
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return $host;
+        }
+        $ip = gethostbyname($host);
+        return $ip !== $host ? $ip : null;
+    }
+
+    /** Hostname des Plesk-Servers (FTP läuft auf derselben Maschine) */
+    public function serverHost(): string
+    {
+        return (string) parse_url($this->host, PHP_URL_HOST);
     }
 
     public function getFtpUsers(int|string $domainId): array

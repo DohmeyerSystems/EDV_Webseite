@@ -687,8 +687,16 @@ function hostdeskPeriodPaid(array $sub, bool $isFirst, float $amount, array $per
         hostdeskPaidMail($sub, $isFirst, $licenseKey, $statusKey, $amount, $period['next'], $invoiceNumber, $matchedUserId),
         $isFirst ? 'hostdesk_paid_first' : 'hostdesk_paid');
     if ($isFirst) {
-        // Die Instanz stelle ich von Hand bereit: ohne diese Meldung wüsste ich nicht, dass jemand wartet
-        hostdeskNotifyPaid($sub, $licenseKey, $statusKey, $matchedUserId);
+        // Instanz auf Plesk vormerken (cron/hostdesk-provision.php legt sie an); geht das nicht, stelle ich sie von Hand bereit
+        try {
+            require_once __DIR__ . '/hostdesk-instance.php';
+            $manualReason = hostdeskQueueInstance($sub);
+        } catch (Throwable $e) {
+            error_log('[HostDesk] Bereitstellung nicht vorgemerkt: ' . $e->getMessage());
+            $manualReason = 'Vormerken fehlgeschlagen: ' . $e->getMessage();
+        }
+        hostdeskNotifyPaid($sub, $licenseKey, $statusKey, $matchedUserId, $manualReason);
+        $outcome .= $manualReason === null ? ', Instanz zur Bereitstellung vorgemerkt' : ', Instanz von Hand bereitstellen';
     }
     return $outcome . ($sent ? '' : '; Bestätigung an den Kunden nicht versendet');
 }

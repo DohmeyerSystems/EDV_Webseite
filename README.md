@@ -18,7 +18,7 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 | **Domains** | Domainsuche, -bestellung und -verwaltung über Skrime | `includes/SkrimeService.php`, `pages/domains.php`, `api/domain-*.php` |
 | **Webspace** | Webspace-Abos, Provisionierung über Plesk; Reselling läuft auf dohmeyer-reseller.de (`/reselling/webspace` leitet per 301 dorthin) | `includes/PleskService.php`, `pages/webspace.php` |
 | **Discord-Bot-Hosting** | Bot-Server bestellen/verwalten, Provisionierung über Pterodactyl, Planwechsel | `includes/PterodactylService.php`, `includes/DiscordService.php`, `pages/dashboard/discord-bot-*.php` |
-| **HostDesk & Lizenzen** | Produktseite HostDesk mit zwei Paketen (HostDesk 30 €, HostDesk + Statusseite 45 €; Preise in `includes/products.php`), Lizenzverwaltung mit RSA-signierten Lizenzen, Abo-Abrechnung. Beim Paket mit Statusseite legt die Zahlung auch die Lizenz der Statusseite an. Bereitstellung und Kunden-Mails in `includes/hostdesk-provisioning.php` | `pages/hostdesk.php`, `includes/hostdesk-provisioning.php`, `includes/LicenseService.php`, `includes/LicenseCrypto.php`, `client/dohmeyer-license.php` |
+| **HostDesk & Lizenzen** | Produktseite HostDesk mit zwei Paketen (HostDesk 30 €, HostDesk + Statusseite 45 €; Preise in `includes/products.php`), Lizenzverwaltung mit RSA-signierten Lizenzen, Abo-Abrechnung. Beim Paket mit Statusseite legt die Zahlung auch die Lizenz der Statusseite an. Bereitstellung und Kunden-Mails in `includes/hostdesk-provisioning.php`, automatische Bereitstellung auf Plesk in `includes/hostdesk-instance.php` | `pages/hostdesk.php`, `includes/hostdesk-provisioning.php`, `includes/hostdesk-instance.php`, `includes/LicenseService.php`, `includes/LicenseCrypto.php`, `client/dohmeyer-license.php` |
 | **Software-Lizenzen im Abo** | Statusseiten-Software als Monatsabo: Verkaufsseite `/statusseite` mit Bildern aus Beispieldaten und Link zur Live-Statusseite, Bestellung über Stripe, Schlüssel, Bindung und Download im Kundenbereich, Updates nur mit gültiger Lizenz, Sperre nach Ablauf | `pages/license-product.php`, `pages/license-products/` (Verkaufsteil je Produkt), `assets/img/statusseite/`, `includes/license-subscriptions.php`, `pages/dashboard/licenses.php`, `pages/admin/license-releases.php` |
 | **Support** | Ticketsystem mit Anhängen (auch ohne Login per Ticket-Lookup) | `pages/ticket.php`, `pages/admin/tickets.php`, `api/tickets.php` |
 | **Status** | läuft nicht mehr in der Website, sondern mit der Statusseiten-Software auf status.dohmeyer-systems.de; `/status` und `/admin/status` leiten dorthin um. Die alten Tabellen `status_*` bleiben in der Datenbank, nichts liest sie mehr | `includes/products.php` (`STATUS_PAGE_URL`) |
@@ -145,6 +145,7 @@ Test: `php tests/csrf/run.php`.
 | `cron/quote-invoice-mails.php` | stündlich | Rechnungen zu angenommenen Angeboten senden, die bei der Annahme noch Entwurf waren |
 | `cron/security-log-cleanup.php` | täglich | Sicherheitsprotokoll: Einträge nach 90 Tagen löschen (`SECURITY_LOG_RETENTION_DAYS`) |
 | `cron/webspace-cancellations.php` | täglich | gekündigte Webspaces ohne Stripe-Abo (Altabos) nach dem letzten bezahlten Tag löschen |
+| `cron/hostdesk-provision.php` | jede Minute | bezahlte HostDesk-Abos auf Plesk anlegen (siehe „HostDesk-Instanzen“) |
 
 Die monatliche Abbuchung der Abos übernimmt Stripe Billing selbst, dafür gibt es keinen Cronjob.
 
@@ -283,13 +284,35 @@ Mollie ist vollständig ersetzt. Einmalzahlungen (Bestellung, offene Rechnung, D
 | Lizenz-Abo (Statusseite) | Checkout (Modus subscription), dann monatlich | erste Zahlung legt die Lizenz an, jede weitere verlängert sie bis zur nächsten Abbuchung plus 3 Tage; Kündigung im Kundenbereich zum Periodenende, `customer.subscription.deleted` lässt die Lizenz dann auslaufen |
 | Kündigung Webspace | zum Periodenende (gesperrter Webspace: sofort) | Webspace bis dahin aktiv, Kündigung zurücknehmbar; `customer.subscription.deleted` löscht ihn in Plesk. Altabos ohne Stripe-Abo beendet `cron/webspace-cancellations.php` |
 | HostDesk-Freigabe (Admin) | – | E-Mail mit signiertem Zahlungslink (`/api/stripe-pay.php`), der beim Klick ein frisches Checkout startet (eine Checkout-Sitzung verfällt nach 24 h, der Link nicht). Der Betrag kommt aus dem angefragten Paket |
-| HostDesk bezahlt | Checkout (Modus subscription), dann monatlich | erste Zahlung: Lizenz, Bestätigung an den Kunden und Hinweis „bitte bereitstellen“ an den Admin (E-Mail und Discord); Folgemonate nur Bestätigung. Adresse und Installationscode trägt der Admin unter **Admin → Lizenzen → HostDesk → Zugang eintragen** ein, die Zugangs-Mail geht dabei an den Kunden. Offene Bereitstellungen zeigt dort ein Hinweis (Frist auf der Seite: `HOSTDESK_PROVISION_HOURS`, 24 h) |
+| HostDesk bezahlt | Checkout (Modus subscription), dann monatlich | erste Zahlung: Lizenz, Bestätigung an den Kunden, Meldung an den Admin (E-Mail und Discord) und die Instanz wird zur automatischen Bereitstellung vorgemerkt (siehe „HostDesk-Instanzen“); Folgemonate nur Bestätigung. Geht die Automatik nicht, trägt der Admin Adresse und Installationscode unter **Admin → Lizenzen → HostDesk → Zugang eintragen** ein, die Zugangs-Mail geht dabei an den Kunden (Frist auf der Seite: `HOSTDESK_PROVISION_HOURS`, 24 h) |
 | Kündigung HostDesk | zum Periodenende | Hinweis an den Admin bei Kündigung, Rücknahme und Ende (`customer.subscription.deleted`: Instanz abschalten) |
 | Abbuchung fehlgeschlagen | Stripe wiederholt | Hinweis an den Admin; bei SEPA sperrt der Cron erst, wenn Stripe das Abo nicht mehr als aktiv führt |
 
 Jedes Ereignis wird genau einmal verarbeitet (Tabelle `stripe_events`); scheitert die Verarbeitung, antwortet der Webhook mit 500 und Stripe stellt erneut zu. Ist Haben vorübergehend nicht erreichbar, holt die erneute Zustellung die Rechnung nach. Das Protokoll zeigt **Admin → Stripe Monitor**.
 
 **Altabos aus der Mollie-Zeit:** Mollie-Mandate lassen sich nicht übertragen. `cron/stripe-legacy-renewals.php` schickt jedem aktiven Abo ohne Stripe-Abo bis zu 10 Tage vor Fälligkeit einmal einen Zahlungslink. Der Kunde hinterlegt damit seine Zahlungsmethode; Stripe bucht erst am Ende der schon bezahlten Periode ab. Wer nicht reagiert, wird nach Fälligkeit wie bisher gesperrt. Probelauf: `php cron/stripe-legacy-renewals.php --dry-run`.
+
+### HostDesk-Instanzen
+
+Nach der ersten Zahlung legt `cron/hostdesk-provision.php` die Instanz auf dem Plesk-Server aus **Admin → Webspace → Plesk-Einstellungen** an, unter der Domain aus der Anfrage. Die Schritte stehen in `includes/hostdesk-instance.php`; jeder wird bei einem Fehler bis zu fünfmal wiederholt (nach 2, 10, 30 und 60 Minuten), danach steht das Abo auf „Fehler“ und der Admin bekommt eine Meldung.
+
+1. **Plesk-Abo** mit dem Servicepaket aus den Einstellungen (Standard „HostDesk“), Eigentümer ist der Plesk-Admin: der Kunde bekommt keinen Plesk-Zugang.
+2. **Datenbank** und Datenbankbenutzer im Abo.
+3. **Dateien:** das neueste veröffentlichte Release des Produkts „hostdesk“ (**Admin → Lizenz-Releases**, als `.zip` aus `bin/release.sh` im HostDesk-Repository) per FTPS hochladen und mit einem Einmal-Skript auf dem Server entpacken. Der Installationscode wird nach `storage/app/install-code.txt` geschrieben.
+4. **DNS:** zeigt die Domain noch nicht auf die Server-IP, bekommt der Kunde einmal eine Anleitung für den A-Eintrag; alle 10 Minuten wird nachgesehen.
+5. **SSL:** Let's-Encrypt-Zertifikat über die Plesk-CLI (`plesk bin extension --exec letsencrypt cli.php`).
+6. **Zugangs-Mail** mit Adresse, Installationscode und Datenbankdaten. FTP- und Datenbank-Passwort lagen bis hier verschlüsselt in `provision_secrets` und werden danach gelöscht.
+
+Von Hand bleibt der **Cronjob der Instanz** (die Plesk-API kann keine geplanten Aufgaben anlegen): in Plesk unter Websites & Domains → Domain → Geplante Aufgaben „PHP-Skript ausführen“, Skript `httpdocs/artisan`, Argument `schedule:run`, jede Minute. Die Meldung „bereitgestellt“ nennt das, im Admin steht bis zum Abhaken „Cronjob offen“.
+
+Voraussetzungen, die der Admin-Bereich unter **Automatische Bereitstellung auf Plesk** prüft:
+
+- In Plesk ein Servicepaket mit PHP 8.3 (mit `zip`, `pdo_mysql`, `mbstring`, `openssl`, `curl`, `fileinfo`, `dom`), einer MySQL-Datenbank und geplanten Aufgaben.
+- Der Plesk-API-Schlüssel braucht Admin-Rechte (für `/cli/extension/call`), FTP über TLS muss erreichbar sein.
+- Auf diesem Server die PHP-Erweiterungen `ftp`, `zip` und `openssl`.
+- Die IP-Adresse des Plesk-Servers: eingetragen oder aus dem Plesk-Hostnamen aufgelöst. Sie steht in der DNS-Anleitung.
+
+Abschalten lässt sich die Automatik dort mit einem Haken; dann gilt der Weg von Hand. Endet ein Abo, wird die Instanz nicht gelöscht: der Admin bekommt die Meldung und schaltet sie selbst ab.
 
 ### Tests
 
