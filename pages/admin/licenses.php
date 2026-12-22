@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../../includes/products.php';
 requireAuth();
 requireRole('admin');
+require_once __DIR__ . '/../../includes/admin-errors.php';
+adminShowErrors();
 
 $db  = getDB();
 $pdo = $db->getConnection();
