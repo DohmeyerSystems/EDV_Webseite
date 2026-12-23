@@ -161,6 +161,7 @@ return [
         'legal_privacy' => 'Datenschutz',
         'legal_terms' => 'AGB',
         'legal_withdrawal' => 'Widerruf',
+        'legal_maintenance' => 'Wartungsbedingungen',
         'legal_cookies' => 'Cookie-Einstellungen',
 
         'copyright' => '© :year Dohmeyer Systems. Alle Rechte vorbehalten.',

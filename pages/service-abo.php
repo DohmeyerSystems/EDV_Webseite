@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/../includes/service-catalog.php';
 require_once __DIR__ . '/../includes/subscriptions.php';
+require_once __DIR__ . '/../includes/maintenance-terms.php';
 
 $service = isset($_GET['service']) ? getService((int) $_GET['service']) : null;
 if (!$service || !serviceIsMonthly($service) || (isset($service['is_active']) && !$service['is_active'])) {
@@ -13,6 +14,9 @@ if (!$service || !serviceIsMonthly($service) || (isset($service['is_active']) &&
     exit;
 }
 $target = '/service-abo?service=' . (int) $service['id'];
+// Wartungspakete: Wartungsbedingungen (Teil A und B) werden Vertragsbestandteil
+$isMaintenance = maintenanceTermsApply($service);
+$termsMissing = $isMaintenance ? 'Bitte stimmen Sie den AGB und den Wartungsbedingungen zu.' : 'Bitte stimmen Sie den AGB zu.';
 // Abgemeldet sieht man das Paket mit Preis und Bedingungen; gebucht wird nach Anmeldung oder Registrierung
 $loggedIn = isLoggedIn();
 $db      = getDB();
@@ -34,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$running) {
     if (!$hasAddress) {
         $error = 'Bitte hinterlegen Sie zuerst Ihre Rechnungsanschrift im Profil.';
     } elseif (empty($_POST['accept_terms']) || empty($_POST['accept_start'])) {
-        if (empty($_POST['accept_terms'])) $fieldErrors['accept_terms'] = 'Bitte stimmen Sie den AGB zu.';
+        if (empty($_POST['accept_terms'])) $fieldErrors['accept_terms'] = $termsMissing;
         if (empty($_POST['accept_start'])) $fieldErrors['accept_start'] = 'Ohne diese Bestätigung kann ich erst nach 14 Tagen anfangen. Bitte bestätigen Sie den früheren Beginn.';
     } elseif (mb_strlen($note) > 1000) {
         $error = 'Der Hinweis ist zu lang (höchstens 1.000 Zeichen).';
@@ -91,6 +95,9 @@ ob_start();
                     <strong class="font-display text-[32px] leading-none"><?= $price['amount'] ?></strong>
                     <span class="text-sm" style="color:var(--ds-muted)"><?= htmlspecialchars($price['suffix']) ?></span>
                     <p class="text-xs mt-1" style="color:var(--ds-muted)">Monatlich im Voraus, monatlich kündbar. <?= htmlspecialchars(priceTaxNote(false)) ?></p>
+                    <?php if ($isMaintenance): ?>
+                        <p class="text-xs mt-2" style="color:var(--ds-muted)">Was genau enthalten ist, mit Reaktionszeiten und Sicherungen: <a href="/wartungsbedingungen#<?= str_starts_with($service['slug'], 'minecraft') ? 'b3' : 'b1' ?>" class="underline underline-offset-2">Wartungsbedingungen</a>.</p>
+                    <?php endif; ?>
                 </div>
             </article>
 
@@ -131,7 +138,9 @@ ob_start();
                             <p>Kündbar jederzeit zum Ende des laufenden Monats, im Kundenbereich. Bezahlung über Stripe (Karte, SEPA-Lastschrift u. a.).</p>
                         </div>
                         <?php foreach ([
-                            'accept_terms' => 'Ich akzeptiere die <a href="/agb" target="_blank" class="underline">AGB</a> und habe die <a href="/datenschutz" target="_blank" class="underline">Datenschutzerklärung</a> gelesen.',
+                            'accept_terms' => 'Ich akzeptiere die <a href="/agb" target="_blank" class="underline">AGB</a>'
+                                . ($isMaintenance ? ' und die <a href="/wartungsbedingungen" target="_blank" class="underline">Wartungsbedingungen</a>' : '')
+                                . ' und habe die <a href="/datenschutz" target="_blank" class="underline">Datenschutzerklärung</a> gelesen.',
                             'accept_start' => 'Ich verlange ausdrücklich, dass Dohmeyer Systems vor Ende der <a href="/widerruf" target="_blank" class="underline">Widerrufsfrist</a> mit der Leistung beginnt.
                                 Mir ist bekannt, dass ich bei einem Widerruf für die bis dahin erbrachten Leistungen anteilig Wertersatz leiste.',
                         ] as $name => $text): $err = $fieldErrors[$name] ?? ''; ?>
@@ -141,7 +150,7 @@ ob_start();
                                            <?= $err ? 'aria-invalid="true"' : '' ?> <?= !empty($_POST[$name]) ? 'checked' : '' ?>>
                                     <span><?= $text ?></span>
                                 </label>
-                                <p id="<?= $name ?>-error" class="ds-field-error ml-[30px]" <?= $err ? '' : 'hidden' ?>><i class="fas fa-circle-exclamation text-xs" aria-hidden="true"></i><span><?= htmlspecialchars($err ?: ($name === 'accept_terms' ? 'Bitte stimmen Sie den AGB zu.' : 'Ohne diese Bestätigung kann ich erst nach 14 Tagen anfangen. Bitte bestätigen Sie den früheren Beginn.')) ?></span></p>
+                                <p id="<?= $name ?>-error" class="ds-field-error ml-[30px]" <?= $err ? '' : 'hidden' ?>><i class="fas fa-circle-exclamation text-xs" aria-hidden="true"></i><span><?= htmlspecialchars($err ?: ($name === 'accept_terms' ? $termsMissing : 'Ohne diese Bestätigung kann ich erst nach 14 Tagen anfangen. Bitte bestätigen Sie den früheren Beginn.')) ?></span></p>
                             </div>
                         <?php endforeach; ?>
                         <button type="submit" class="ds-btn ds-btn--gold justify-center" <?= $hasAddress ? '' : 'disabled' ?>>

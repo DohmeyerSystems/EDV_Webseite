@@ -374,6 +374,10 @@ switch($route) {
         require_once 'pages/legal/widerruf.php';
         break;
 
+    case 'wartungsbedingungen':
+        require_once 'pages/legal/wartung.php';
+        break;
+
     case 'ticket':
         require_once 'pages/ticket.php';
         break;
