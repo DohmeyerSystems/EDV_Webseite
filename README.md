@@ -15,12 +15,11 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 | **Services** | Katalog in drei Bereichen (Webentwicklung & Software, Minecraft, Beratung & Audits) mit ab-, Fest-, Stunden- und Monatspreisen; Monats-Pakete direkt als Stripe-Abo buchbar | `includes/service-catalog.php`, `pages/services.php`, `pages/service-abo.php`, `pages/dashboard/abos.php` |
 | **Bestellungen & Projekte** | Service-Anfrage, Angebote (Mail aus Haben, Annahme im Kundenbereich, Rechnung per Mail), Projektstatus, Nachrichten, Dateiversionen | `pages/order.php`, `pages/admin/quotes.php`, `pages/dashboard/orders.php`, `includes/quote-mail.php`, `includes/ProjectManager.php` |
 | **Zahlungen & Rechnungen** | **Stripe**: Einmalzahlungen über Stripe Checkout, Abos über Stripe Billing; Angebote und Rechnungen (Nummer, PDF, E-Rechnung) aus der Buchhaltung **Haben** | `includes/StripeService.php`, `includes/payments.php`, `includes/subscriptions.php`, `api/webhook/stripe.php`, `includes/HabenService.php`, `api/haben-pdf.php` |
-| **Domains** | Domainsuche, -bestellung und -verwaltung über Skrime | `includes/SkrimeService.php`, `pages/domains.php`, `api/domain-*.php` |
 | **Webspace** | Webspace-Abos, Provisionierung über Plesk; Reselling läuft auf dohmeyer-reseller.de (`/reselling/webspace` leitet per 301 dorthin) | `includes/PleskService.php`, `pages/webspace.php` |
 | **Discord-Bot-Hosting** | Bot-Server bestellen/verwalten, Provisionierung über Pterodactyl, Planwechsel | `includes/PterodactylService.php`, `includes/DiscordService.php`, `pages/dashboard/discord-bot-*.php` |
 | **HostDesk & Lizenzen** | Produktseite HostDesk mit zwei Paketen (HostDesk 30 €, HostDesk + Statusseite 45 €; Preise in `includes/products.php`), Lizenzverwaltung mit RSA-signierten Lizenzen, Abo-Abrechnung. Beim Paket mit Statusseite legt die Zahlung auch die Lizenz der Statusseite an. Bereitstellung und Kunden-Mails in `includes/hostdesk-provisioning.php`, automatische Bereitstellung auf Plesk in `includes/hostdesk-instance.php` | `pages/hostdesk.php`, `includes/hostdesk-provisioning.php`, `includes/hostdesk-instance.php`, `includes/LicenseService.php`, `includes/LicenseCrypto.php`, `client/dohmeyer-license.php` |
 | **Software-Lizenzen im Abo** | Statusseiten-Software als Monatsabo: Verkaufsseite `/statusseite` mit Bildern aus Beispieldaten und Link zur Live-Statusseite, Bestellung über Stripe, Schlüssel, Bindung und Download im Kundenbereich, Updates nur mit gültiger Lizenz, Sperre nach Ablauf | `pages/license-product.php`, `pages/license-products/` (Verkaufsteil je Produkt), `assets/img/statusseite/`, `includes/license-subscriptions.php`, `pages/dashboard/licenses.php`, `pages/admin/license-releases.php` |
-| **Verträge & Kündigung** | Kundenbereich „Verträge“ mit allen Abos (Service, Lizenz, HostDesk, Webspace, Discord-Bot) und Domains: Preis, Laufzeit, Ende, geltende Bedingungen. Kündigungsbutton nach § 312k BGB unter `/kuendigen` (Fußzeile „Verträge hier kündigen“, ohne Anmeldung): speichert die Erklärung, zeigt sie mit Eingangszeit zum Speichern, schickt sofort eine Eingangsbestätigung. Ohne Anmeldung schützen Cloudflare Turnstile, ein verstecktes Feld und Grenzen (5 je IP und Stunde, IP nur als HMAC und 7 Tage; 3 je Empfängeradresse und Tag); doppelt Abgeschicktes zeigt die erste Erklärung. Angemeldet, eigener Vertrag, ordentlich zum nächstmöglichen Termin: gleich zum Periodenende gekündigt. Alles andere unter `/admin/kuendigungen` von Hand ausführen und das Ende bestätigen | `includes/contracts.php`, `pages/kuendigen.php`, `pages/dashboard/vertraege.php`, `pages/admin/kuendigungen.php` |
+| **Verträge & Kündigung** | Kundenbereich „Verträge“ mit allen Abos (Service, Lizenz, HostDesk, Webspace, Discord-Bot): Preis, Laufzeit, Ende, geltende Bedingungen. Kündigungsbutton nach § 312k BGB unter `/kuendigen` (Fußzeile „Verträge hier kündigen“, ohne Anmeldung): speichert die Erklärung, zeigt sie mit Eingangszeit zum Speichern, schickt sofort eine Eingangsbestätigung. Ohne Anmeldung schützen Cloudflare Turnstile, ein verstecktes Feld und Grenzen (5 je IP und Stunde, IP nur als HMAC und 7 Tage; 3 je Empfängeradresse und Tag); doppelt Abgeschicktes zeigt die erste Erklärung. Angemeldet, eigener Vertrag, ordentlich zum nächstmöglichen Termin: gleich zum Periodenende gekündigt. Alles andere unter `/admin/kuendigungen` von Hand ausführen und das Ende bestätigen | `includes/contracts.php`, `pages/kuendigen.php`, `pages/dashboard/vertraege.php`, `pages/admin/kuendigungen.php` |
 | **Support** | Ticketsystem mit Anhängen (auch ohne Login per Ticket-Lookup) | `pages/ticket.php`, `pages/admin/tickets.php`, `api/tickets.php` |
 | **Status** | läuft nicht mehr in der Website, sondern mit der Statusseiten-Software auf status.dohmeyer-systems.de; `/status` und `/admin/status` leiten dorthin um. Die alten Tabellen `status_*` bleiben in der Datenbank, nichts liest sie mehr | `includes/products.php` (`STATUS_PAGE_URL`) |
 | **Admin** | Benutzer, Bestellungen, Rechnungen, Angebote, Services, Portfolio, Jobs, Banner, E-Mail-Einstellungen, Stripe-Monitor | `pages/admin/`, `templates/admin-layout.php` |
@@ -39,7 +38,7 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 - **Apache** mit `mod_rewrite` – `.htaccess` leitet alle Anfragen auf `index.php`
 - PHP-Erweiterungen: `pdo_mysql`, `curl`, `openssl`, `mbstring`
 - Mitgeliefert: PHPMailer (`includes/PHPMailer/`)
-- Frontend: serverseitig gerenderte Templates (`templates/`), eigenes CSS/JS in `assets/`
+- Frontend: serverseitig gerenderte Templates (`templates/`), eigenes CSS/JS in `assets/`; Schriften (`assets/fonts/`, `assets/css/fonts.css`) und Font Awesome 6.5.1 (`assets/vendor/fontawesome/`) liegen lokal, damit öffentliche Seiten nichts von Google oder cdnjs laden (Datenschutz). Nur der Adminbereich nutzt noch CDNs (Tailwind-Play, Chart.js).
 - **Tailwind CSS** vorab gebaut nach `assets/css/tailwind.css` (eingecheckt, der Server braucht kein Node).
   Konfiguration mit den Navy-&-Gold-Farben in `tools/tailwind/tailwind.config.js`. Nach neuen oder geänderten
   Klassen in PHP/JS neu bauen, sonst fehlen sie auf der Seite:
@@ -95,7 +94,7 @@ Test: `php tests/csrf/run.php`.
 ├── config/              # config.php, database.php, Lizenz-Public-Key, *.example.json
 ├── cron/                # Abrechnungs- und Wartungsjobs
 ├── database/            # SQL-Migrationen (nur Teil-Schema, siehe „Bekannte Lücken“)
-├── includes/            # Services (Stripe, Haben, Plesk, Pterodactyl, Skrime, E-Mail …) und functions.php
+├── includes/            # Services (Stripe, Haben, Plesk, Pterodactyl, E-Mail …) und functions.php
 ├── lang/                # Übersetzungen de/en (+ Ergänzungsdateien *_discord, *_webspace)
 ├── pages/               # Seiten: öffentlich, dashboard/, admin/, pm/, payment/, legal/
 ├── scripts/             # Einmalige Migrations-/Backfill-Skripte
@@ -145,6 +144,7 @@ Test: `php tests/csrf/run.php`.
 | `cron/stripe-legacy-renewals.php` | täglich, z. B. 09:20 | Altabos aus der Mollie-Zeit: Zahlungslink zur Umstellung auf Stripe |
 | `cron/quote-invoice-mails.php` | stündlich | Rechnungen zu angenommenen Angeboten senden, die bei der Annahme noch Entwurf waren |
 | `cron/security-log-cleanup.php` | täglich | Sicherheitsprotokoll: Einträge nach 90 Tagen löschen (`SECURITY_LOG_RETENTION_DAYS`) |
+| `cron/data-retention.php` | täglich | Löschfristen der Datenschutzerklärung: Cookie-Einwilligungen 3 Jahre, erledigte Tickets mit Anhängen 3 Jahre, Kündigungserklärungen 3 Jahre ab Ende des Vertragsjahres (`--dry-run` zählt nur) |
 | `cron/webspace-cancellations.php` | täglich | gekündigte Webspaces ohne Stripe-Abo (Altabos) nach dem letzten bezahlten Tag löschen |
 | `cron/hostdesk-provision.php` | jede Minute | bezahlte HostDesk-Abos auf Plesk anlegen (siehe „HostDesk-Instanzen“) |
 
@@ -162,10 +162,9 @@ Die monatliche Abbuchung der Abos übernimmt Stripe Billing selbst, dafür gibt 
 |---|---|---|
 | Stripe | Zahlungen (Checkout), Abos (Billing), Kundenportal | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` |
 | Haben (eigene Buchhaltung) | Kontakte, Angebote, Rechnungen, Bankabgleich | `HABEN_API_URL`, `HABEN_API_TOKEN`, `HABEN_TAX_RATE` |
-| Skrime | Domains | `SKRIME_API_KEY` |
 | Plesk | Webspace-Provisionierung | `PLESK_*` bzw. `config/plesk-config.json` |
 | Pterodactyl | Discord-Bot-Server | `PTERODACTYL_*` |
-| Discord | Admin-Benachrichtigungen per Webhook | `DISCORD_WEBHOOK_URL` |
+| Discord | Admin-Benachrichtigungen per Webhook, nur Titel, Referenz, Betrag und Link (`DiscordService::SAFE_FIELDS`); Namen, E-Mail-Adressen und Nachrichten gehen nur per Mail an `ADMIN_EMAIL` | `DISCORD_WEBHOOK_URL` |
 | SMTP (Office 365) | E-Mail-Versand | `SMTP_*` bzw. `config/smtp-config.json` |
 | Cloudflare Turnstile | Bot-Schutz Login/Registrierung | `TURNSTILE_*` |
 | GitHub | Plugin-Downloads | `GITHUB_API_TOKEN` |
@@ -226,7 +225,7 @@ Lexware Office ist vollständig ersetzt durch **Haben**, die eigene Buchhaltung 
 | Kunde nimmt Angebot an (Kundenbereich → Bestellungen) | Rechnung aus dem Angebot und festschreiben (`orders.haben_invoice_id`); Haben schickt sie mit Zahlungslink (`/checkout?invoice=…`) an den Kunden. Bleibt sie wegen einer Rückfrage Entwurf, sendet `cron/quote-invoice-mails.php` sie nach dem Festschreiben |
 | Kunde lehnt Angebot ab | Absage am Angebot vermerken |
 | Bezahlte Stripe-Periode eines Abos (Discord-Bot, Webspace, HostDesk, Lizenz-Abo) | Rechnung mit „bereits bezahlt“ (Stripe) und dem Leistungszeitraum der Periode, Referenz `stripe-<Stripe-Rechnung>`: ein wiederholter Webhook erzeugt keine zweite Rechnung |
-| Bezahlte Bestellung, Domain | Rechnung mit „bereits bezahlt“ (Stripe), Referenz `stripe-<Zahlung>` |
+| Bezahlte Bestellung | Rechnung mit „bereits bezahlt“ (Stripe), Referenz `stripe-<Zahlung>` |
 | Lizenz ohne Stripe-Abo (Cron) | Rechnung je Lizenz und Monat, Referenz `license-<id>-<JJJJ-MM>` |
 | Manuelle Rechnung (`/admin/invoices`) | Rechnung anlegen und festschreiben |
 | Kunde bezahlt offene Rechnung online | Stripe Checkout über den offenen Betrag; in Haben kommt die Zahlung über den Stripe-Abruf im Bankabgleich an |
@@ -262,7 +261,7 @@ Ohne Netz prüft das Umrechnung, Statuslogik und Fehlerbehandlung. Mit `HABEN_E2
 
 ## Zahlungen (Stripe)
 
-Mollie ist vollständig ersetzt. Einmalzahlungen (Bestellung, offene Rechnung, Domain) laufen über **Stripe Checkout**, Abos (Discord-Bot, Webspace, HostDesk, Service-Abos) über **Stripe Billing**: Stripe bucht monatlich selbst ab, wiederholt fehlgeschlagene Abbuchungen und hält Karten aktuell. Die Website reagiert nur auf Webhooks. Welche Zahlungsarten angeboten werden, steuert das Stripe-Dashboard.
+Mollie ist vollständig ersetzt. Einmalzahlungen (Bestellung, offene Rechnung) laufen über **Stripe Checkout**, Abos (Discord-Bot, Webspace, HostDesk, Service-Abos) über **Stripe Billing**: Stripe bucht monatlich selbst ab, wiederholt fehlgeschlagene Abbuchungen und hält Karten aktuell. Die Website reagiert nur auf Webhooks. Welche Zahlungsarten angeboten werden, steuert das Stripe-Dashboard.
 
 ### Einrichtung
 
@@ -276,7 +275,7 @@ Mollie ist vollständig ersetzt. Einmalzahlungen (Bestellung, offene Rechnung, D
 
 | Vorgang | Stripe | Website |
 | --- | --- | --- |
-| Bestellung, offene Rechnung, Domain | Checkout (Modus payment) | `checkout.session.completed` bzw. bei SEPA `…async_payment_succeeded`: bezahlt, Rechnung in Haben, Domain registrieren |
+| Bestellung, offene Rechnung | Checkout (Modus payment) | `checkout.session.completed` bzw. bei SEPA `…async_payment_succeeded`: bezahlt, Rechnung in Haben, Domain registrieren |
 | Neues Abo | Checkout (Modus subscription) | `invoice.paid` (erste Periode): Zahlung, Rechnung, bereitstellen (Pterodactyl, Plesk, Lizenz) |
 | Folgemonat | Stripe bucht ab | `invoice.paid`: Zahlung, Rechnung, verlängern; gesperrter Server wird entsperrt |
 | Upgrade Discord-Bot | Preis sofort, Anteil sofort abgebucht | Ressourcen sofort, anteilige Rechnung über `invoice.paid` |

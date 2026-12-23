@@ -44,8 +44,6 @@ function paymentHandleCheckoutSession(array $session, string $eventType): string
             return paymentOrderUpdate((string) $metadata['order_id'], $state, $ref, $amount, $session);
         case 'haben_invoice':
             return paymentHabenInvoiceUpdate((string) $metadata['haben_invoice_id'], $state, $ref, $amount, $metadata);
-        case 'domain_order':
-            return paymentDomainOrderUpdate((int) $metadata['domain_order_id'], $state, $ref);
         default:
             return 'ignoriert: unbekannter Typ ' . ($metadata['type'] ?? '–');
     }
@@ -238,124 +236,6 @@ function paymentNotifyAdmin(array $paymentDetails): void
         }
     } catch (Exception $e) {
         error_log('[Zahlung] Discord-Hinweis fehlgeschlagen: ' . $e->getMessage());
-    }
-}
-
-// ── Domain ────────────────────────────────────────────────────────────────────
-
-function paymentDomainOrderUpdate(int $domainOrderId, string $state, string $ref): string
-{
-    $db = getDB();
-    $domainOrder = $db->fetch("
-        SELECT do.*, COALESCE(do.tld, dt.tld) AS tld
-        FROM domain_orders do
-        LEFT JOIN domain_tlds dt ON do.tld_id = dt.id
-        WHERE do.id = ?", [$domainOrderId]);
-    if (!$domainOrder) {
-        return "Domainbestellung $domainOrderId nicht gefunden";
-    }
-    if (in_array($domainOrder['status'], ['active', 'completed', 'processing'], true)) {
-        return "Domainbestellung $domainOrderId: schon verarbeitet";
-    }
-    if ($state === 'failed') {
-        $db->execute("UPDATE domain_orders SET status = 'payment_failed', updated_at = NOW() WHERE id = ?", [$domainOrderId]);
-        return "Domainbestellung $domainOrderId: Zahlung fehlgeschlagen";
-    }
-    if ($state === 'processing') {
-        $db->execute("UPDATE domain_orders SET stripe_payment_intent_id = ?, updated_at = NOW() WHERE id = ?", [$ref, $domainOrderId]);
-        return "Domainbestellung $domainOrderId: Zahlung in Bearbeitung";
-    }
-
-    // Nur eine Registrierung, auch bei doppelter Zustellung
-    $claimed = $db->execute("UPDATE domain_orders SET status = 'processing', stripe_payment_intent_id = ?, updated_at = NOW()
-                             WHERE id = ? AND status NOT IN ('active', 'completed', 'processing')", [$ref, $domainOrderId]);
-    if ($claimed === 0) {
-        return "Domainbestellung $domainOrderId: schon verarbeitet";
-    }
-
-    $fullDomain  = $domainOrder['domain_name'] . $domainOrder['tld'];
-    $contactData = json_decode($domainOrder['contact_data'] ?? '{}', true);
-    paymentDomainInvoice($domainOrder, $fullDomain, $contactData ?: [], $ref);
-
-    if (empty($contactData)) {
-        $db->execute("UPDATE domain_orders SET status = 'error', error_message = 'No contact data', updated_at = NOW() WHERE id = ?", [$domainOrderId]);
-        return "Domainbestellung $domainOrderId: keine Kontaktdaten";
-    }
-
-    require_once __DIR__ . '/SkrimeService.php';
-    $skrime = new SkrimeService();
-    if (!$skrime->isConfigured()) {
-        $db->execute("UPDATE domain_orders SET status = 'pending_manual', error_message = 'Skrime API not configured', updated_at = NOW() WHERE id = ?",
-            [$domainOrderId]);
-        return "Domainbestellung $domainOrderId: Skrime nicht konfiguriert, manuell registrieren";
-    }
-
-    $result = $skrime->orderDomain($fullDomain, $contactData, $domainOrder['auth_code'] ?? null);
-    if (!empty($result['success'])) {
-        $expiresAt = $result['expires_at'] ?? date('Y-m-d H:i:s', strtotime('+' . $domainOrder['years'] . ' years'));
-        $db->execute("UPDATE domain_orders SET status = 'active', skrime_order_id = ?, expires_at = ?, error_message = NULL, updated_at = NOW()
-                      WHERE id = ?", [$result['order_id'] ?? null, $expiresAt, $domainOrderId]);
-        paymentDomainConfirmationEmail($domainOrder, $fullDomain, $expiresAt);
-        return "Domain $fullDomain registriert";
-    }
-    $db->execute("UPDATE domain_orders SET status = 'error', error_message = ?, updated_at = NOW() WHERE id = ?",
-        [$result['error'] ?? 'Domain registration failed', $domainOrderId]);
-    return "Domain $fullDomain: Registrierung fehlgeschlagen – " . ($result['error'] ?? '?');
-}
-
-/** Rechnung in Haben für eine bezahlte Domainbestellung */
-function paymentDomainInvoice(array $domainOrder, string $fullDomain, array $contact, string $ref): void
-{
-    $isTransfer = ($domainOrder['order_type'] ?? '') === 'transfer';
-    $years      = max(1, (int) ($domainOrder['years'] ?? 1));
-    $result = habenCreatePaidInvoice($domainOrder['user_id'] ?? null, [
-        'items' => [[
-            'name'     => 'Domain ' . $fullDomain . ' – ' . ($isTransfer ? 'Transfer' : 'Registrierung'),
-            'quantity' => $years,
-            'unit'     => 'Stk.',
-            'price'    => round(((float) $domainOrder['total_amount']) / $years, 2),
-            'description' => $years . ' Jahr' . ($years > 1 ? 'e' : '') . ' Laufzeit',
-        ]],
-    ], $ref, 'Domain ' . $fullDomain, array_filter([
-        'first_name' => $contact['firstname'] ?? '',
-        'last_name'  => $contact['lastname'] ?? '',
-        'company'    => $contact['company'] ?? '',
-        'email'      => $contact['email'] ?? '',
-        'street'     => trim(($contact['street'] ?? '') . ' ' . ($contact['number'] ?? '')),
-        'zip'        => $contact['postcode'] ?? '',
-        'city'       => $contact['city'] ?? '',
-        'country'    => $contact['country'] ?? '',
-    ]));
-    if (!empty($result['invoice_id'])) {
-        try {
-            getDB()->execute("UPDATE domain_orders SET haben_invoice_id = ?, haben_invoice_number = ? WHERE id = ?",
-                [$result['invoice_id'], $result['invoice_number'], $domainOrder['id']]);
-        } catch (Exception $e) {
-            error_log('[Zahlung] Domainrechnung nicht verknüpft: ' . $e->getMessage());
-        }
-    }
-}
-
-function paymentDomainConfirmationEmail(array $order, string $domain, string $expiresAt): void
-{
-    try {
-        $user = getDB()->fetch("SELECT * FROM users WHERE id = ?", [$order['user_id']]);
-        if (!$user) {
-            return;
-        }
-        $isTransfer = ($order['order_type'] ?? '') === 'transfer';
-        $siteUrl    = defined('SITE_URL') ? SITE_URL : 'https://dohmeyer-systems.de';
-        $message  = "Hallo " . ($user['first_name'] ?? 'Kunde') . ",\n\n";
-        $message .= "Ihre Domain wurde erfolgreich " . ($isTransfer ? 'transferiert' : 'registriert') . "!\n\n";
-        $message .= "Domain: {$domain}\nTyp: " . ($isTransfer ? 'Transfer' : 'Registrierung') . "\n";
-        $message .= "Gültig bis: " . date('d.m.Y', strtotime($expiresAt)) . "\n";
-        $message .= "Betrag: " . number_format((float) $order['total_amount'], 2, ',', '.') . " €\n\n";
-        $message .= "Sie können Ihre Domain jetzt in Ihrem Dashboard verwalten:\n{$siteUrl}/dashboard/domains\n\n";
-        $message .= "Bei Fragen antworten Sie einfach auf diese E-Mail.\n\nMit freundlichen Grüßen\nPhil Dohmeyer · Dohmeyer Systems";
-        $headers  = "From: noreply@dohmeyer-systems.de\r\nReply-To: support@dohmeyer-systems.de\r\nContent-Type: text/plain; charset=UTF-8\r\n";
-        mail($user['email'], "Domain registriert: {$domain}", $message, $headers);
-    } catch (Exception $e) {
-        error_log('[Zahlung] Domain-E-Mail fehlgeschlagen: ' . $e->getMessage());
     }
 }
 

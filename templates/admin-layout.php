@@ -56,7 +56,7 @@
     </style>
     <link rel="stylesheet" href="/assets/css/custom-modals.css">
     <link rel="stylesheet" href="/assets/css/cookieBanner.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
 </head>
 <body class="bg-gray-50 antialiased">
 
@@ -144,12 +144,6 @@
         </a>
         <a href="/admin/discord-bots" class="nav-item <?= adminNavActive('/admin/discord-bots') ?>">
             <i class="icon fab fa-discord"></i> Discord Bots
-        </a>
-        <a href="/admin/domains" class="nav-item <?= adminNavActive('/admin/domains') ?>">
-            <i class="icon fas fa-globe"></i> Domains
-        </a>
-        <a href="/admin/domain-orders" class="nav-item <?= adminNavActive('/admin/domain-orders') ?>">
-            <i class="icon fas fa-shopping-cart"></i> Domain-Bestellungen
         </a>
 
         <!-- Lizenzen -->

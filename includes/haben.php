@@ -114,11 +114,20 @@ function usableReceiptLink(?string $link): ?string
 
 /**
  * Hinweis an den Admin, wenn ein Beleg in Haben Handarbeit braucht (z. B. Kleinunternehmergrenze bestätigen,
- * Haben nicht erreichbar). Schreibt ins Log und, falls eingerichtet, nach Discord.
+ * Haben nicht erreichbar). Schreibt ins Log, mailt an ADMIN_EMAIL und meldet, falls eingerichtet, den Titel nach Discord.
  */
 function habenNotifyAdmin(string $title, string $message, ?string $url = null): void
 {
     error_log('[Haben] ' . $title . ': ' . $message . ($url ? ' (' . $url . ')' : ''));
+    // Volltext per Mail (eigener Mailserver); Discord bekommt nur den Titel, siehe DiscordService
+    try {
+        require_once __DIR__ . '/EmailService.php';
+        $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        (new EmailService(getDB()->getPDO()))->sendCustomerEmail(null, defined('ADMIN_EMAIL') ? ADMIN_EMAIL : SITE_EMAIL, 'Buchhaltung: ' . $title,
+            '<p>' . nl2br($h($message)) . '</p>' . ($url ? '<p><a href="' . $h($url) . '">' . $h($url) . '</a></p>' : ''), 'admin_haben_notice');
+    } catch (Throwable $e) {
+        error_log('[Haben] Hinweis-Mail fehlgeschlagen: ' . $e->getMessage());
+    }
     try {
         require_once __DIR__ . '/DiscordService.php';
         $discord = new DiscordService();

@@ -57,10 +57,6 @@ switch($route) {
         require_once 'pages/reset-password.php';
         break;
 
-    case 'domain-checkout':
-        requireAuth();
-        require_once 'pages/domain-checkout.php';
-        break;		
 		
     case 'status':
     case 'status/api':
@@ -99,9 +95,6 @@ switch($route) {
         require_once 'pages/jobs.php';
         break;
 		
-    case 'domains':
-        require_once 'pages/domains.php';
-        break;
 		
     case 'hostdesk':
         require_once 'pages/hostdesk.php';
@@ -168,15 +161,7 @@ switch($route) {
         require_once 'pages/dashboard/security-log.php';
         break;
 
-    case 'dashboard/domains':
-        requireAuth();
-        require_once 'pages/dashboard/domains.php';
-        break;
 		
-    case 'dashboard/domain-manage':
-        requireAuth();
-        require_once 'pages/dashboard/domain-manage.php';
-        break;		
 		
     case 'discord-bots':
         require_once 'pages/discord-bots.php';
@@ -309,17 +294,7 @@ switch($route) {
         header('Location: ' . STATUS_PAGE_URL . '/admin', true, 301);
         exit;
 
-    case 'admin/domains':
-        requireAuth();
-        requireRole('admin');
-        require_once 'pages/admin/domains.php';
-        break;
 		
-    case 'admin/domain-orders':
-        requireAuth();
-        requireRole('admin');
-        require_once 'pages/admin/domain-orders.php';
-        break;
 		
     case 'admin/banners':
         requireAuth();

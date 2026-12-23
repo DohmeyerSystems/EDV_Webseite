@@ -47,7 +47,7 @@ Kleinunternehmer nach § 19 UStG, deshalb sind alle Preise Endpreise.
   3. Der Kunde nimmt es im Kundenbereich an oder lehnt es ab.
   4. Nach der Annahme erstellt Haben die Rechnung und verschickt sie per Mail. Bezahlt wird über Stripe.
 - **Monatspakete** werden direkt gebucht, als Abo über Stripe Billing, monatlich kündbar. Rechnungen kommen aus Haben.
-- **Hosting** wird automatisch eingerichtet: Plesk für Webspace, Pterodactyl für Bots, Skrime für Domains.
+- **Hosting** wird automatisch eingerichtet: Plesk für Webspace, Pterodactyl für Bots. Domains gibt es nicht mehr hier, sondern bei SpectraHost.
 - Support läuft über Tickets, auch ohne Login.
 - Die Website ist zweisprachig, Deutsch zuerst und Englisch daneben.
 - Phil bedient Kunden und Admin-Bereich allein. Wiederkehrende Aufgaben laufen als Cron-Jobs über Plesk.

@@ -90,9 +90,6 @@ define('HABEN_PRICE_MODE', ($_ENV['HABEN_PRICE_MODE'] ?? 'netto') === 'brutto' ?
 // Standard-Stundensatz in Euro für Angebote (im Formular vorbelegt, je Angebot änderbar); netto oder brutto wie HABEN_PRICE_MODE
 define('QUOTE_HOURLY_RATE', (float) str_replace(',', '.', $_ENV['QUOTE_HOURLY_RATE'] ?? '0'));
 
-define('SKRIME_API_KEY', $_ENV['SKRIME_API_KEY'] ?? '');
-define('SKRIME_API_URL', 'https://skrime.eu/api');
-
 // Discord Webhook configuration
 define('ADMIN_EMAIL', $_ENV['ADMIN_EMAIL'] ?? 'vertrieb@dohmeyer-systems.de');
 define('DISCORD_WEBHOOK_URL', $_ENV['DISCORD_WEBHOOK_URL'] ?? '');
@@ -135,7 +132,6 @@ define('DEBUG', ENVIRONMENT === 'development');
 // Leave empty to disable Turnstile (e.g. local development).
 define('TURNSTILE_SITE_KEY',   $_ENV['TURNSTILE_SITE_KEY']   ?? '0x4AAAAAADJBWhE0knA5TVS3');
 define('TURNSTILE_SECRET_KEY', $_ENV['TURNSTILE_SECRET_KEY'] ?? '');
-
 
 // Error reporting
 if (DEBUG) {

@@ -10,10 +10,9 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/brand/favicon-32.png">
     <link rel="apple-touch-icon" href="/assets/images/brand/apple-touch-icon.png">
 
-    <!-- Schriften -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Schriften vom eigenen Server (Datenschutz: keine Verbindung zu Google) -->
+    <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/css/fonts.css?v=<?= @filemtime(__DIR__ . '/../../assets/css/fonts.css') ?: '1' ?>">
 
     <!-- Design-Theme -->
     <link rel="stylesheet" href="/assets/css/ds-theme.css?v=<?= @filemtime(__DIR__ . '/../../assets/css/ds-theme.css') ?: '1' ?>">

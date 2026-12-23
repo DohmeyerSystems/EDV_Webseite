@@ -1,355 +1,305 @@
 <?php
-$pageTitle = 'Datenschutzerklärung - Dohmeyer Systems';
-$pageDescription = 'Datenschutzerklärung und Informationen zur Datenverarbeitung bei Dohmeyer Systems';
+/**
+ * Datenschutzerklärung. Fristen hier und in cron/data-retention.php, cron/security-log-cleanup.php,
+ * includes/contracts.php (CANCELLATION_IP_KEEP_DAYS) gemeinsam ändern.
+ */
+$pageTitle = 'Datenschutzerklärung – Dohmeyer Systems';
+$pageDescription = 'Welche Daten Dohmeyer Systems verarbeitet, wo sie liegen, wie lange sie bleiben und welche Rechte Sie haben.';
+
+const PRIVACY_VERSION = '23.12.2026';
+
+$a = fn(string $href, string $text) => '<a href="' . $href . '" class="underline underline-offset-2"' . (str_starts_with($href, 'http') ? ' target="_blank" rel="noopener noreferrer"' : '') . '>' . $text . '</a>';
+$mailDs = $a('mailto:datenschutz@dohmeyer-systems.de', 'datenschutz@dohmeyer-systems.de');
+
+$sections = [
+    ['verantwortlicher', 'Verantwortlicher', <<<HTML
+        <p>Verantwortlich für die Verarbeitung personenbezogener Daten auf dieser Website ist:</p>
+        <p class="ds-card p-5" style="margin-top:.75em">
+            <strong>Dohmeyer Systems</strong> (Einzelunternehmen), Inhaber Phil Dohmeyer<br>
+            Im Grützeberg 2, 31535 Neustadt am Rübenberge, Deutschland<br>
+            E-Mail: {$a('mailto:vertrieb@dohmeyer-systems.de', 'vertrieb@dohmeyer-systems.de')}
+        </p>
+        <p>Einen Datenschutzbeauftragten habe ich nicht bestellt, weil die gesetzlichen Voraussetzungen dafür nicht vorliegen.
+           Fragen zum Datenschutz und Anträge zu Ihren Rechten schicken Sie bitte an $mailDs.</p>
+    HTML],
+
+    ['ueberblick', 'Überblick und Rechtsgrundlagen', <<<HTML
+        <p>Ich verarbeite personenbezogene Daten, um diese Website bereitzustellen, Anfragen zu beantworten, Verträge zu erfüllen,
+           Zahlungen abzuwickeln und meine gesetzlichen Pflichten zu erfüllen. Ich verkaufe keine Daten und nutze sie nicht für Werbung durch Dritte.</p>
+        <p>Rechtsgrundlagen sind je nach Zweck:</p>
+        <ul>
+            <li>Art. 6 Abs. 1 lit. a DSGVO: Ihre Einwilligung (z. B. Webanalyse, Benachrichtigungen der Statusseite)</li>
+            <li>Art. 6 Abs. 1 lit. b DSGVO: Vertrag oder vorvertragliche Anfrage (z. B. Kundenkonto, Projekt, Abo)</li>
+            <li>Art. 6 Abs. 1 lit. c DSGVO: gesetzliche Pflicht (z. B. Aufbewahrung von Rechnungen, Kündigungsbestätigung)</li>
+            <li>Art. 6 Abs. 1 lit. f DSGVO: mein berechtigtes Interesse (z. B. sicherer Betrieb, Schutz vor Missbrauch)</li>
+        </ul>
+        <p>Für das Speichern und Auslesen von Informationen auf Ihrem Gerät gilt zusätzlich § 25 TDDDG: Technisch notwendige Speicherungen
+           erfolgen nach § 25 Abs. 2 Nr. 2 TDDDG, alle anderen nur mit Ihrer Einwilligung (§ 25 Abs. 1 TDDDG).</p>
+    HTML],
+
+    ['hosting', 'Hosting, Server-Logdateien und Sicherungen', <<<HTML
+        <p><strong>Rechenzentrum.</strong> Diese Website, der Webspace- und Mailserver und die Server für Discord-Bots laufen auf meinen Servern im
+           Rechenzentrum der SkyLink Data Center in Eygelshoven, Niederlande (EU). Die Daten verlassen dabei die EU nicht.</p>
+        <p><strong>Server-Logdateien.</strong> Bei jedem Aufruf speichert der Webserver automatisch IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse,
+           übertragene Datenmenge, Statuscode, die zuvor besuchte Seite (Referrer) und die Angaben Ihres Browsers (User-Agent). Ich brauche diese Daten,
+           um Fehler zu finden und Angriffe abzuwehren. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Die Logdateien werden nach <strong>14 Tagen</strong> gelöscht.</p>
+        <p><strong>Sicherungen.</strong> Damit bei einem Ausfall nichts verloren geht, sichere ich die Server regelmäßig auf Speicher der
+           Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, in Rechenzentren in der EU. Die Sicherungen werden rollierend überschrieben, spätestens nach 30 Tagen; gelöschte Daten
+           verschwinden damit auch aus den Sicherungen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Verfügbarkeit und Wiederherstellbarkeit) und Art. 32 DSGVO.</p>
+        <p>Mit SkyLink und Hetzner bestehen Verträge zur Auftragsverarbeitung nach Art. 28 DSGVO.</p>
+    HTML],
+
+    ['schriften', 'Schriften und Symbole', <<<HTML
+        <p>Schriften (Inter, Plus Jakarta Sans, JetBrains Mono) und Symbole (Font Awesome) liegen auf meinem eigenen Server.
+           Beim Aufruf der Website wird dafür keine Verbindung zu Google, cdnjs oder anderen Anbietern aufgebaut.</p>
+    HTML],
+
+    ['cookies', 'Cookies, Speicher im Browser und Einwilligung', <<<HTML
+        <p><strong>Technisch notwendig</strong> (ohne Einwilligung, § 25 Abs. 2 Nr. 2 TDDDG):</p>
+        <ul>
+            <li>ein Sitzungs-Cookie, das Sie nach der Anmeldung angemeldet hält und Formulare gegen Fälschung schützt (gelöscht beim Abmelden bzw. Schließen des Browsers)</li>
+            <li>ein Cookie für die gewählte Sprache (1 Jahr)</li>
+            <li>Einträge im Speicher Ihres Browsers (localStorage): Ihre Cookie-Auswahl, ausgeblendete Hinweise und gegebenenfalls Ihr Warenkorb. Diese Einträge bleiben auf Ihrem Gerät, bis Sie sie im Browser löschen.</li>
+        </ul>
+        <p><strong>Einwilligung.</strong> Optionale Dienste (derzeit nur Google Analytics, siehe unten) lade ich erst, wenn Sie im Cookie-Banner zustimmen.
+           Als Nachweis speichere ich Ihre Auswahl mit einer zufälligen Kennung, Datum und Uhrzeit, IP-Adresse und Browserangaben, bei angemeldeten Kunden auch die Kundennummer.
+           Rechtsgrundlage ist Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit Art. 7 Abs. 1 DSGVO (Nachweispflicht). Den Nachweis lösche ich <strong>3 Jahre</strong> nach Ihrer letzten Änderung.</p>
+        <p><strong>Widerruf.</strong> Über das Cookie-Symbol unten links öffnen Sie die Einstellungen jederzeit wieder und können Ihre Einwilligung mit Wirkung für die Zukunft widerrufen.</p>
+    HTML],
+
+    ['kundenkonto', 'Kundenkonto, Anmeldung und Sicherheitsprotokoll', <<<HTML
+        <p>Für ein Kundenkonto speichere ich Name, E-Mail-Adresse, das Passwort als nicht umkehrbaren Hash und die Angaben, die Sie im Profil eintragen
+           (z. B. Firma, Anschrift, USt-IdNr.). Wenn Sie die Zwei-Faktor-Anmeldung einschalten, speichere ich den dafür nötigen geheimen Schlüssel.
+           Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>
+        <p><strong>Sicherheitsprotokoll.</strong> Anmeldungen, fehlgeschlagene Anmeldeversuche und sicherheitsrelevante Änderungen (z. B. Passwort, Zwei-Faktor) protokolliere ich
+           mit Zeitpunkt, IP-Adresse und Browserangaben. Sie sehen das Protokoll unter Kundenbereich → Sicherheit. Es dient dem Schutz Ihres Kontos (Art. 6 Abs. 1 lit. f DSGVO)
+           und wird nach <strong>90 Tagen</strong> automatisch gelöscht.</p>
+        <p>Das Konto bleibt bestehen, bis Sie die Löschung verlangen; schreiben Sie dazu an $mailDs. Daten, die ich aufbewahren muss (z. B. Rechnungen), sperre ich bis zum Ende der Frist und lösche sie dann.</p>
+    HTML],
+
+    ['anfragen', 'Projektanfragen, Angebote und Projekte', <<<HTML
+        <p>Wenn Sie ein Projekt anfragen, mir schreiben oder ein Angebot annehmen, verarbeite ich Ihre Kontaktdaten, Ihre Beschreibung, Angebote, Nachrichten und Dateien im Projekt.
+           Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, bei allgemeinen Anfragen Art. 6 Abs. 1 lit. f DSGVO (Beantwortung Ihrer Anfrage).
+           Angebote und Schriftverkehr zu Verträgen bewahre ich als Geschäftsbriefe <strong>6 Jahre</strong> auf (§ 257 HGB, § 147 AO); Anfragen, aus denen kein Auftrag wird, lösche ich nach 6 Monaten.</p>
+    HTML],
+
+    ['dienste', 'Abos, Webspace, Discord-Bots, Lizenzen und HostDesk', <<<HTML
+        <p>Für gebuchte Leistungen verarbeite ich die Daten, die für die Bereitstellung nötig sind (Art. 6 Abs. 1 lit. b DSGVO):</p>
+        <ul>
+            <li><strong>Webspace und HostDesk:</strong> Domain, Zugangsdaten und die Inhalte, die Sie hochladen, auf meinem Webspace-Server (Plesk) im Rechenzentrum SkyLink.</li>
+            <li><strong>Discord-Bots:</strong> Servername, Zugangsdaten und Dateien Ihres Bots auf meinem Bot-Server (Pterodactyl) im Rechenzentrum SkyLink.</li>
+            <li><strong>Software-Lizenzen</strong> (z. B. Statusseite): Lizenzschlüssel, Domain der Installation und Zeitpunkt der letzten Prüfung. Bei der Prüfung übermittelt Ihr Server seine IP-Adresse, die in den Server-Logdateien landet.</li>
+            <li><strong>Abos:</strong> gebuchtes Paket, Laufzeit, Status und Zahlungsverlauf.</li>
+        </ul>
+        <p>Für Inhalte, die Sie selbst auf Webspace, HostDesk oder Bots speichern, sind Sie verantwortlich; ich verarbeite sie in Ihrem Auftrag (siehe „Wartung und Auftragsverarbeitung“).</p>
+    HTML],
+
+    ['stripe', 'Zahlungen über Stripe', <<<HTML
+        <p>Zahlungen wickle ich über Stripe Payments Europe, Ltd., 1 Grand Canal Street Lower, Grand Canal Dock, Dublin, D02 H210, Irland („Stripe“) ab.
+           Dafür übermittle ich die nötigen Bestell- und Zahlungsdaten an Stripe (z. B. Name, E-Mail-Adresse, Betrag, Währung, Rechnungsdaten).
+           Ihre Karten- oder Kontodaten geben Sie direkt auf einer Seite von Stripe ein; ich erhalte sie nicht vollständig. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>
+        <p>Bei Abos speichert Stripe Ihr Zahlungsmittel, um die Beträge zu den vereinbarten Terminen einzuziehen. Zur Betrugsabwehr verarbeitet Stripe außerdem Geräte- und
+           Transaktionsdaten (Art. 6 Abs. 1 lit. f DSGVO). Stripe handelt dabei teils als eigener Verantwortlicher. Daten können an Stripe, Inc. in die USA übermittelt werden;
+           Stripe ist nach dem EU-U.S. Data Privacy Framework zertifiziert, ergänzend gelten Standardvertragsklauseln.
+           Mehr dazu: {$a('https://stripe.com/de/privacy', 'Datenschutzerklärung von Stripe')}.</p>
+    HTML],
+
+    ['haben', 'Rechnungen und Buchhaltung (Haben)', <<<HTML
+        <p>Rechnungen, Angebote und meine Buchhaltung erstelle ich mit der Software „Haben“, die ich selbst auf meinem Server im Rechenzentrum SkyLink betreibe.
+           Es geht dabei kein Datensatz an einen externen Buchhaltungsdienst. Gespeichert werden Name bzw. Firma, Anschrift, E-Mail-Adresse, gegebenenfalls USt-IdNr.,
+           Leistungen, Beträge und Zahlungseingänge. Rechnungen schickt Haben über meinen eigenen Mailserver.</p>
+        <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und c DSGVO. Rechnungen und Buchungsbelege bewahre ich <strong>8 Jahre</strong> auf, Handels- und Geschäftsbriefe <strong>6 Jahre</strong>
+           (§ 147 AO, § 257 HGB, § 14b UStG), jeweils ab Ende des Kalenderjahres.</p>
+    HTML],
+
+    ['email', 'E-Mail', <<<HTML
+        <p>E-Mails an meine Adressen (z. B. vertrieb@, datenschutz@) und E-Mails der Website (Bestätigungen, Rechnungen, Benachrichtigungen) laufen über meinen eigenen Mailserver
+           (Plesk mit SOGo) im Rechenzentrum SkyLink. Die Übertragung ist, soweit der Server der Gegenseite es unterstützt, mit TLS verschlüsselt.
+           Wie lange ich E-Mails aufbewahre, richtet sich nach ihrem Inhalt (siehe „Speicherdauer“).</p>
+    HTML],
+
+    ['tickets', 'Support-Tickets', <<<HTML
+        <p>Für ein Ticket speichere ich Name, E-Mail-Adresse, auf Wunsch Telefonnummer und Firma, Betreff, Nachrichten und Anhänge.
+           Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, bei Anfragen ohne Vertrag Art. 6 Abs. 1 lit. f DSGVO.
+           Erledigte Tickets lösche ich mit allen Nachrichten und Anhängen <strong>3 Jahre</strong> nach dem Abschluss automatisch.</p>
+    HTML],
+
+    ['kuendigung', 'Kündigung über die Website', <<<HTML
+        <p>Wenn Sie über {$a('/kuendigen', '„Verträge hier kündigen“')} kündigen, speichere ich Ihre Angaben (Name, E-Mail-Adresse, Vertrag, Art, Grund und gewünschter Zeitpunkt,
+           auf Wunsch Kunden- oder Vertragsnummer) mit Datum und Uhrzeit des Eingangs und schicke Ihnen eine Eingangsbestätigung.
+           Rechtsgrundlage ist Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 312k BGB sowie Art. 6 Abs. 1 lit. b DSGVO.
+           Die Erklärung bewahre ich als Nachweis bis zum Ablauf der Verjährungsfrist auf: <strong>3 Jahre</strong> ab Ende des Jahres, in dem der Vertrag endet.</p>
+        <p>Kündigen Sie ohne Anmeldung, speichere ich zusätzlich einen mit einem geheimen Schlüssel gebildeten Prüfwert (HMAC) Ihrer IP-Adresse. Damit begrenze ich, wie viele Kündigungen
+           von einem Anschluss eingehen, damit niemand fremde Postfächer mit Bestätigungen füllt. Aus dem Prüfwert lässt sich die IP-Adresse nicht zurückrechnen; ich lösche ihn nach
+           <strong>7 Tagen</strong>. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Missbrauch).</p>
+    HTML],
+
+    ['turnstile', 'Schutz vor Missbrauch: Cloudflare Turnstile', <<<HTML
+        <p>Bei Registrierung, Anmeldung, Projekt- und HostDesk-Anfragen und bei der Kündigung ohne Anmeldung nutze ich Cloudflare Turnstile der Cloudflare, Inc.,
+           101 Townsend St., San Francisco, CA 94107, USA. Turnstile prüft, ob ein Mensch das Formular absendet. Dafür lädt Ihr Browser ein Skript von Cloudflare und übermittelt
+           technische Daten wie IP-Adresse, Browser- und Geräteangaben und Merkmale der Bedienung. Ich erhalte nur das Ergebnis der Prüfung.</p>
+        <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; mein berechtigtes Interesse ist der Schutz der Formulare vor automatisiertem Missbrauch und Spam.
+           Soweit dabei Informationen auf Ihrem Gerät gespeichert oder ausgelesen werden, ist das für den von Ihnen gewünschten Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).
+           Cloudflare ist nach dem EU-U.S. Data Privacy Framework zertifiziert. Mehr dazu: {$a('https://www.cloudflare.com/turnstile-privacy-policy/', 'Datenschutzhinweise zu Turnstile')}.
+           Lädt Turnstile bei Ihnen nicht, können Sie mir auch per E-Mail schreiben oder kündigen.</p>
+    HTML],
+
+    ['analyse', 'Webanalyse: Google Analytics 4', <<<HTML
+        <p>Nur wenn Sie im Cookie-Banner zustimmen, nutze ich Google Analytics 4 der Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland.
+           Damit sehe ich, welche Seiten wie oft aufgerufen werden, und kann das Angebot verbessern. Verarbeitet werden Online-Kennungen (Cookies), Geräte- und Browserangaben,
+           Seitenaufrufe und Interaktionen sowie der ungefähre Standort. Vollständige IP-Adressen speichert Google Analytics 4 nach Angaben von Google nicht.</p>
+        <p>Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Die Daten werden nach höchstens <strong>14 Monaten</strong> gelöscht.
+           Eine Übermittlung an Google LLC in die USA ist möglich; Google ist nach dem EU-U.S. Data Privacy Framework zertifiziert.
+           Ohne Einwilligung wird Google Analytics nicht geladen. Mehr dazu: {$a('https://policies.google.com/privacy?hl=de', 'Datenschutzerklärung von Google')}.</p>
+    HTML],
+
+    ['bewerbungen', 'Bewerbungen', <<<HTML
+        <p>Bewerbungen nehme ich per E-Mail entgegen und verarbeite die Unterlagen, um über die Stelle zu entscheiden (Art. 6 Abs. 1 lit. b DSGVO).
+           Kommt keine Zusammenarbeit zustande, lösche ich die Unterlagen <strong>6 Monate</strong> nach Abschluss des Verfahrens, damit ich mich gegen mögliche Ansprüche
+           nach dem AGG verteidigen kann (Art. 6 Abs. 1 lit. f DSGVO). Länger nur, wenn Sie ausdrücklich zustimmen.</p>
+    HTML],
+
+    ['statusseite', 'Statusseite status.dohmeyer-systems.de', <<<HTML
+        <p>Unter {$a('https://status.dohmeyer-systems.de', 'status.dohmeyer-systems.de')} zeige ich, ob meine Dienste laufen. Die Statusseite läuft mit meiner eigenen Software auf meinen Servern;
+           sie lädt keine Inhalte von Dritten.</p>
+        <ul>
+            <li><strong>Server-Logdateien</strong> wie oben beschrieben, gelöscht nach 14 Tagen.</li>
+            <li><strong>Besucherzählung ohne Cookies:</strong> Aus IP-Adresse und Browserangaben bilde ich mit einem täglich wechselnden Zufallswert einen gekürzten Hash, nur um Besucher eines Tages
+                einmal zu zählen. Diese Hashes lösche ich am Folgetag; danach bleiben nur Tageszahlen ohne Personenbezug. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.</li>
+            <li><strong>Sprache:</strong> Wenn Sie die Sprache umstellen, speichert ein Cookie Ihre Wahl.</li>
+            <li><strong>Benachrichtigungen per E-Mail:</strong> Wenn Sie Störungsmeldungen abonnieren, speichere ich Ihre E-Mail-Adresse, die gewählten Dienste und zur Bestätigung (Double-Opt-in)
+                Zeitpunkt und IP-Adresse. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Unbestätigte Anmeldungen lösche ich nach 7 Tagen. Abmelden können Sie sich
+                über den Link in jeder E-Mail; dann lösche ich Ihre Adresse.</li>
+        </ul>
+    HTML],
+
+    ['auftragsverarbeitung', 'Wartung und Auftragsverarbeitung', <<<HTML
+        <p>Wenn ich für Sie eine Website warte, Software pflege oder Webspace, HostDesk oder Bots betreibe, verarbeite ich die darin enthaltenen personenbezogenen Daten
+           (z. B. Daten Ihrer Kunden oder Besucher) in Ihrem Auftrag. Verantwortlicher sind dann Sie; ich handle nur nach Ihren Weisungen. Dafür schließen wir einen
+           Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO, bei Wartung als Teil des {$a('/wartungsbedingungen', 'Wartungsvertrags')}.
+           Nach Vertragsende gebe ich Ihre Daten auf Wunsch heraus und lösche sie spätestens nach <strong>30 Tagen</strong>.</p>
+    HTML],
+
+    ['empfaenger', 'Empfänger', <<<HTML
+        <p>Personenbezogene Daten erhalten nur:</p>
+        <ul>
+            <li>SkyLink Data Center, Eygelshoven (Niederlande): Rechenzentrum für meine Server, als Auftragsverarbeiter</li>
+            <li>Hetzner Online GmbH, Gunzenhausen: Speicher für Sicherungen in der EU, als Auftragsverarbeiter</li>
+            <li>Stripe Payments Europe, Ltd.: Zahlungsabwicklung</li>
+            <li>Cloudflare, Inc.: Schutz der Formulare (Turnstile)</li>
+            <li>Google Ireland Limited: Webanalyse, nur mit Ihrer Einwilligung</li>
+            <li>Behörden, Steuerberater oder Gerichte, soweit ein Gesetz mich dazu verpflichtet</li>
+        </ul>
+        <p>Interne Benachrichtigungen an mich (z. B. „neue Zahlung“) über Discord enthalten keine personenbezogenen Daten, nur eine Referenz und einen Link in meinen Verwaltungsbereich.</p>
+    HTML],
+
+    ['drittland', 'Übermittlung in Drittländer', <<<HTML
+        <p>Meine Server und Sicherungen stehen in der EU. In die USA können Daten nur bei Stripe, Cloudflare und, mit Ihrer Einwilligung, Google gelangen.
+           Alle drei sind nach dem EU-U.S. Data Privacy Framework zertifiziert; die Übermittlung stützt sich auf den Angemessenheitsbeschluss der EU-Kommission (Art. 45 DSGVO).</p>
+    HTML],
+
+    ['speicherdauer', 'Speicherdauer', null],
+
+    ['rechte', 'Ihre Rechte', <<<HTML
+        <p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20).
+           Eine Einwilligung können Sie jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3). Schreiben Sie dazu an $mailDs.</p>
+        <div class="ds-card p-5" style="margin-top:1em">
+            <p><strong>Widerspruchsrecht (Art. 21 DSGVO).</strong> Verarbeite ich Daten auf Grundlage meines berechtigten Interesses (Art. 6 Abs. 1 lit. f DSGVO), können Sie aus Gründen,
+               die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen. Ich verarbeite die Daten dann nicht mehr, es sei denn, ich kann zwingende schutzwürdige Gründe nachweisen,
+               die Ihre Interessen überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen.</p>
+        </div>
+        <p>Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Für mich zuständig ist:
+           Die Landesbeauftragte für den Datenschutz Niedersachsen, Prinzenstraße 5, 30159 Hannover, {$a('https://www.lfd.niedersachsen.de', 'lfd.niedersachsen.de')}.</p>
+    HTML],
+
+    ['sonstiges', 'Pflicht zur Bereitstellung, keine automatisierten Entscheidungen', <<<HTML
+        <p>Für einen Vertrag brauche ich die als Pflicht markierten Angaben; ohne sie kann ich den Vertrag nicht schließen oder erfüllen. Darüber hinaus sind Sie nicht verpflichtet, mir Daten zu geben.</p>
+        <p>Automatisierte Entscheidungen im Einzelfall einschließlich Profiling nach Art. 22 DSGVO finden nicht statt.</p>
+    HTML],
+
+    ['sicherheit', 'Datensicherheit', <<<HTML
+        <p>Ich schütze Ihre Daten mit technischen und organisatorischen Maßnahmen nach Art. 32 DSGVO, unter anderem: verschlüsselte Übertragung (TLS), Passwörter nur als Hash,
+           Zwei-Faktor-Anmeldung, regelmäßige Updates, Zugriffsbeschränkungen, regelmäßige Sicherungen und automatisches Löschen nach den genannten Fristen.</p>
+    HTML],
+];
+
+/** Speicherdauer: dieselben Fristen wie in den Abschnitten oben */
+$retention = [
+    ['Server-Logdateien (Website und Statusseite)', '14 Tage'],
+    ['Sicherheitsprotokoll des Kundenkontos', '90 Tage'],
+    ['Prüfwert der IP-Adresse bei Kündigung ohne Anmeldung', '7 Tage'],
+    ['Nachweis der Cookie-Einwilligung', '3 Jahre nach der letzten Änderung'],
+    ['Kundenkonto', 'bis Sie die Löschung verlangen'],
+    ['Rechnungen und Buchungsbelege', '8 Jahre ab Ende des Kalenderjahres'],
+    ['Geschäftsbriefe (Angebote, Verträge, Schriftverkehr dazu)', '6 Jahre ab Ende des Kalenderjahres'],
+    ['Anfragen ohne Auftrag', '6 Monate'],
+    ['Support-Tickets mit Anhängen', '3 Jahre nach Abschluss'],
+    ['Kündigungserklärungen', '3 Jahre ab Ende des Jahres, in dem der Vertrag endet'],
+    ['Bewerbungen ohne Einstellung', '6 Monate nach Abschluss des Verfahrens'],
+    ['Google Analytics (mit Einwilligung)', 'höchstens 14 Monate'],
+    ['Abo der Statusseite', 'bis zur Abmeldung; unbestätigt 7 Tage'],
+    ['Daten aus Auftragsverarbeitung', '30 Tage nach Vertragsende'],
+    ['Sicherungen', 'höchstens 30 Tage'],
+];
 
 ob_start();
 ?>
 
-<!-- Hero Section -->
-<section class="hero-gradient text-white py-16 md:py-20 relative overflow-hidden">
-    <!-- Decorative top gradient line -->
-    <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700"></div>
-
-    <!-- Animated background shapes -->
-    <div class="absolute inset-0 overflow-hidden opacity-10">
-        <div class="absolute -top-1/2 -right-1/2 w-full h-full bg-gradient-to-br from-primary-400 to-transparent rounded-full blur-3xl animate-pulse"></div>
-        <div class="absolute -bottom-1/2 -left-1/2 w-full h-full bg-gradient-to-tr from-primary-600 to-transparent rounded-full blur-3xl animate-pulse" style="animation-delay: 2s;"></div>
-    </div>
-
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div class="text-center">
-            <!-- Badge -->
-            <div class="inline-flex items-center px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full text-sm font-semibold mb-4 border border-white/20">
-                <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-                </svg>
-                Datenschutz & Sicherheit
-            </div>
-
-            <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 leading-tight">
-                Datenschutzerklärung
-            </h1>
-
-            <p class="text-lg md:text-xl text-gray-200 max-w-3xl mx-auto">
-               Stand: <?= date('d.m.Y'); ?>
+<section class="py-12 md:py-16">
+    <div class="ds-container" style="max-width:860px">
+        <header class="mb-8">
+            <h1 class="font-display text-3xl md:text-[40px] font-extrabold leading-tight mb-3">Datenschutzerklärung</h1>
+            <p class="text-[15px] leading-relaxed" style="color:var(--ds-muted)">
+                Welche Daten ich verarbeite, wo sie liegen, wie lange sie bleiben und welche Rechte Sie haben. Stand: <?= PRIVACY_VERSION ?>.
             </p>
-        </div>
-    </div>
+        </header>
 
-    <!-- Decorative bottom wave -->
-    <div class="absolute bottom-0 left-0 right-0">
-        <svg class="w-full h-12 md:h-16" viewBox="0 0 1440 120" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
-            <path d="M0,64L48,69.3C96,75,192,85,288,80C384,75,480,53,576,48C672,43,768,53,864,58.7C960,64,1056,64,1152,58.7C1248,53,1344,43,1392,37.3L1440,32L1440,120L1392,120C1344,120,1248,120,1152,120C1056,120,960,120,864,120C768,120,672,120,576,120C480,120,384,120,288,120C192,120,96,120,48,120L0,120Z" fill="white" fill-opacity="1"></path>
-        </svg>
-    </div>
-</section>
+        <nav class="ds-card p-6 mb-10 text-sm" aria-label="Inhalt">
+            <h2 class="font-display text-lg font-bold mb-3">Inhalt</h2>
+            <ol class="grid gap-1 md:grid-cols-2 md:gap-x-8">
+                <?php foreach ($sections as $i => [$id, $title]): ?>
+                    <li><a href="#<?= $id ?>" class="underline underline-offset-2"><?= $i + 1 ?>. <?= htmlspecialchars($title) ?></a></li>
+                <?php endforeach; ?>
+            </ol>
+        </nav>
 
-<!-- Content Section -->
-<section class="py-16 bg-gradient-to-b from-gray-50 to-white">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-
-
-        <!-- 1. Verantwortlicher -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-lg">§1</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Verantwortlicher</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Verantwortlicher im Sinne der DSGVO ist:</p>
-                <p class="bg-gray-50 p-6 rounded-lg border border-gray-200">
-                    <strong>Dohmeyer-Systems<!-- TODO: [VARIABLE: Firmenname] --> (Einzelunternehmen)</strong><br>
-                    Inhaber: Phil Dohmeyer<!-- TODO: [VARIABLE: Inhabername] --><br>
-                    Im Grützeberg 2, 31535 Neustadt am Rübenberge, Deutschland<!-- TODO: [VARIABLE: Straße, PLZ Ort, Land] --><br>
-                    E-Mail: <a href="mailto:vertrieb@dohmeyer-systems.de" class="text-primary-600 hover:text-primary-700">vertrieb@dohmeyer-systems.de</a><br>
-                    Website: <a href="https://dohmeyer-systems.de" class="text-primary-600 hover:text-primary-700">Dohmeyer-Systems.de</a><!-- TODO: [VARIABLE: URL] -->
-                </p>
-            </div>
-        </div>
-
-        <!-- 2. Datenschutzbeauftragter -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-lg">§2</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Datenschutzbeauftragter</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Ein Datenschutzbeauftragter ist bestellt: Ja <!-- TODO: [VARIABLE: Ja/Nein] -->.</p>
-                <p>Sofern bestellt, erreichen Sie diesen unter: <a href="mailto:datenschutz@dohmeyer-systems.de" class="text-primary-600 hover:text-primary-700">datenschutz@dohmeyer-systems.de</a><!-- TODO: [VARIABLE: Kontaktdaten Datenschutzbeauftragter] -->.</p>
-            </div>
+        <div class="grid gap-10 mb-10">
+            <?php foreach ($sections as $i => [$id, $title, $html]): ?>
+                <section id="<?= $id ?>" class="scroll-mt-24">
+                    <h2 class="font-display text-xl md:text-2xl font-bold mb-3"><?= $i + 1 ?>. <?= htmlspecialchars($title) ?></h2>
+                    <?php if ($id === 'speicherdauer'): ?>
+                        <p class="text-[15px] leading-relaxed mb-4">Ich lösche Daten, sobald der Zweck entfällt und keine Aufbewahrungspflicht mehr besteht. Die Fristen im Überblick; die Löschung läuft automatisch, wo das technisch möglich ist:</p>
+                        <div class="ds-card overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead>
+                                    <tr style="border-bottom:1px solid var(--ds-border)">
+                                        <th scope="col" class="text-left font-semibold p-3">Daten</th>
+                                        <th scope="col" class="text-left font-semibold p-3">Frist</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($retention as [$what, $when]): ?>
+                                        <tr style="border-bottom:1px solid var(--ds-border)">
+                                            <td class="p-3 align-top"><?= htmlspecialchars($what) ?></td>
+                                            <td class="p-3 align-top"><?= htmlspecialchars($when) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php else: ?>
+                        <div class="ds-prose" style="max-width:none;font-size:15px"><?= $html ?></div>
+                    <?php endif; ?>
+                </section>
+            <?php endforeach; ?>
         </div>
 
-        <!-- 3. Zwecke, Rechtsgrundlagen und Kategorien -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-lg">§3</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Zwecke, Rechtsgrundlagen und Kategorien</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Wir verarbeiten personenbezogene Daten insbesondere zu folgenden Zwecken:</p>
-                <ul>
-                    <li>Bereitstellung der Website und IT-Sicherheit</li>
-                    <li>Durchführung von Bestellungen (digitale Inhalte) und Vertragsabwicklung</li>
-                    <li>Zahlungsabwicklung</li>
-                    <li>Kommunikation (Anfragen, Support)</li>
-                    <li>Reichweitenmessung/Analyse (nur nach Einwilligung)</li>
-                </ul>
-                <p>Rechtsgrundlagen sind – je nach Verarbeitung – insbesondere Art. 6 Abs. 1 lit. b DSGVO (Vertrag/Anbahnung), Art. 6 Abs. 1 lit. c DSGVO (rechtliche Pflicht), Art. 6 Abs. 1 lit. f DSGVO (berechtigte Interessen) sowie Art. 6 Abs. 1 lit. a DSGVO (Einwilligung).</p>
-            </div>
-        </div>
-
-        <!-- 4. Datenverarbeitung beim Besuch der Website (Server-Logfiles) -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-lg">§4</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Datenverarbeitung beim Besuch der Website (Server-Logfiles)</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Beim Aufruf unserer Website werden durch den Hosting-Anbieter bzw. durch unsere Server automatisiert Daten verarbeitet (z. B. IP-Adresse, Datum/Uhrzeit, aufgerufene Seite/URL, Referrer-URL, User-Agent/Browser, ggf. Statuscodes).</p>
-                <p>Zweck der Verarbeitung ist der sichere und stabile Betrieb der Website (Fehleranalyse, Missbrauchsabwehr). Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.</p>
-                <p><strong>Speicherdauer: 14 Tage</strong> <!-- TODO: [VARIABLE: z. B. 7/14/30 Tage] --></p>
-            </div>
-        </div>
-
-        <!-- 5. Hosting und Auftragsverarbeitung -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-lg">§5</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Hosting</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Unsere Website wird gehostet bei: Dohmeyer-Systems, Im Grützeberg 2, 31535 Neustadt am Rübenberge<!-- TODO: [VARIABLE: Hosting-Anbieter inkl. Anschrift/Land] -->.</p>
-            </div>
-        </div>
-
-        <!-- 6. Cookies, Einwilligungsmanagement (Cookie-Banner) -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-pink-500 to-pink-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-lg">§6</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Cookies, Einwilligungsmanagement (Cookie-Banner)</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Wir verwenden Cookies und ähnliche Technologien.</p>
-                <p>(1) Technisch notwendige Cookies werden eingesetzt, um die Website ordnungsgemäß bereitzustellen.</p>
-                <p>(2) Optionale Cookies (z. B. für Analyse/Marketing) setzen wir nur nach Ihrer Einwilligung.</p>
-                <p>Einwilligungen verwalten wir über einen eigenen Cookie-Banner (Eigenimplementierung).</p>
-                <p><strong>Funktionen/Protokollierung:</strong> <!-- TODO: [VARIABLE: z. B. Consent-Log, Zeitpunkt, Kategorien, Widerrufsmöglichkeit] -->.</p>
-                <p>Sie können eine erteilte Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen, indem Sie die Cookie-Einstellungen erneut aufrufen: Links unten auf das Cookie Symbol <!-- TODO: [VARIABLE: Link/Mechanismus] -->.</p>
-            </div>
-        </div>
-
-        <!-- 7. Bestellungen, Kundenkonto, Downloads -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-teal-500 to-teal-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-lg">§7</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Bestellungen, Kundenkonto, Downloads</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Wenn Sie in unserem Online-Shop bestellen, verarbeiten wir insbesondere folgende Daten:</p>
-                <ul>
-                    <li>Bestelldaten (Produkt, Preis, Zeitpunkt, Status)</li>
-                    <li>Kontaktdaten (z. B. E-Mail)</li>
-                    <li>ggf. Rechnungsdaten (je nach Checkout)</li>
-                    <li>technische Daten zur Bereitstellung von Downloads/Account (z. B. Login-Daten, Download-Historie)</li>
-                </ul>
-                <p>Zweck ist die Vertragsdurchführung und Bereitstellung der digitalen Inhalte bzw. Dienstleistungen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>
-                <p><strong>Aufbewahrung:</strong> Nach handels- und steuerrechtlichen Vorgaben (z. B. Rechnungs-/Buchhaltungsunterlagen) sowie im Übrigen nach <!-- TODO: [VARIABLE: Löschkonzept] -->.</p>
-            </div>
-        </div>
-
-        <!-- 8. Zahlungsabwicklung über Stripe -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-red-500 to-red-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-lg">§8</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Zahlungsabwicklung über Stripe</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Für die Zahlungsabwicklung nutzen wir Stripe Payments Europe, Ltd., 1 Grand Canal Street Lower, Grand Canal Dock, Dublin, D02 H210, Irland („Stripe“).</p>
-                <p>Hierbei werden zur Durchführung der Zahlung die erforderlichen Bestell- und Zahlungsdaten an Stripe übermittelt (z. B. Name, E-Mail-Adresse, Betrag, Währung, Transaktionsdaten, ggf. Rechnungsdaten, Zahlungsart und Zahlungsmitteldaten). Die Eingabe der Zahlungsmitteldaten erfolgt direkt auf einer Seite von Stripe; wir erhalten keine vollständigen Karten- oder Kontodaten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung).</p>
-                <p>Bei Abonnements speichert Stripe das gewählte Zahlungsmittel, um die laufenden Entgelte zu den vereinbarten Terminen einzuziehen (Art. 6 Abs. 1 lit. b DSGVO). Zur Betrugsprävention verarbeitet Stripe zudem Geräte- und Transaktionsdaten auf Grundlage unseres und des berechtigten Interesses von Stripe an sicheren Zahlungen (Art. 6 Abs. 1 lit. f DSGVO).</p>
-                <p>Dabei kann eine Übermittlung an Stripe, Inc. in die USA erfolgen. Stripe ist unter dem EU-U.S. Data Privacy Framework zertifiziert; ergänzend gelten die Standardvertragsklauseln der EU-Kommission.</p>
-                <p>Weitere Informationen zur Datenverarbeitung durch Stripe:
-                <a href="https://stripe.com/de/privacy" target="_blank" rel="noopener noreferrer" class="text-primary-600 hover:text-primary-700">https://stripe.com/de/privacy</a></p>
-            </div>
-        </div>
-
-        <!-- 9. Kontaktaufnahme -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-lg">§9</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Kontaktaufnahme</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Wenn Sie uns kontaktieren (z. B. per E-Mail), verarbeiten wir die von Ihnen mitgeteilten Daten zur Bearbeitung der Anfrage.</p>
-                <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (bei vertraglicher/vorvertraglicher Kommunikation) und im Übrigen Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an effizienter Kommunikation).</p>
-                <p><strong>Speicherdauer: bis abschließende Bearbeitung + 6 Monate</strong> <!-- TODO: [VARIABLE: z. B. bis abschließende Bearbeitung + X Monate] -->.</p>
-            </div>
-        </div>
-
-        <!-- 10. Kündigung und Schutz vor Missbrauch -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-slate-500 to-slate-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§10</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Kündigung und Schutz vor Missbrauch (Cloudflare Turnstile)</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>(1) Wenn Sie über <a href="/kuendigen">„Verträge hier kündigen“</a> einen Vertrag kündigen, speichern wir Ihre Angaben (Name, E-Mail-Adresse, Vertrag, Art, Grund und Zeitpunkt der Kündigung, auf Wunsch Kunden- oder Vertragsnummer) mit Datum und Uhrzeit des Eingangs und schicken Ihnen eine Eingangsbestätigung per E-Mail. Rechtsgrundlage ist Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 312k BGB sowie Art. 6 Abs. 1 lit. b DSGVO. Die Erklärung bewahren wir als Nachweis bis zum Ablauf der Verjährungsfrist auf, in der Regel drei Jahre ab Ende des Jahres, in dem der Vertrag endet.</p>
-                <p>(2) Kündigen Sie ohne Anmeldung, speichern wir zusätzlich einen mit einem geheimen Schlüssel gebildeten Prüfwert (HMAC) Ihrer IP-Adresse. Damit begrenzen wir, wie viele Kündigungen von einem Anschluss eingehen, damit niemand fremde Postfächer mit Bestätigungen füllt. Aus dem Prüfwert lässt sich die IP-Adresse nicht zurückrechnen; wir löschen ihn nach 7 Tagen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Missbrauch).</p>
-                <p>(3) Bei der Registrierung, der Anmeldung, Projekt- und HostDesk-Anfragen und bei der Kündigung ohne Anmeldung nutzen wir Cloudflare Turnstile der Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA. Turnstile prüft, ob ein Mensch das Formular absendet. Dafür lädt Ihr Browser ein Skript von Cloudflare und übermittelt technische Daten wie IP-Adresse, Browser- und Geräteangaben und Merkmale der Bedienung. Wir erhalten nur das Ergebnis der Prüfung. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist der Schutz unserer Formulare vor automatisiertem Missbrauch und Spam. Soweit dabei Informationen auf Ihrem Gerät gespeichert oder ausgelesen werden, ist das für den von Ihnen gewünschten Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).</p>
-                <p>Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert; die Übermittlung in die USA stützt sich auf den Angemessenheitsbeschluss der EU-Kommission. Mehr dazu: <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Datenschutzerklärung von Cloudflare</a> und <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener">Datenschutzhinweise zu Turnstile</a>.</p>
-                <p>Lädt Turnstile bei Ihnen nicht, können Sie jederzeit auch per E-Mail an <a href="mailto:<?= SITE_EMAIL ?>"><?= SITE_EMAIL ?></a> kündigen.</p>
-            </div>
-        </div>
-
-        <!-- 11. Webanalyse: Google Analytics 4 (GA4) -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§11</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Webanalyse: Google Analytics 4 (GA4)</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Wir nutzen – nur nach Ihrer Einwilligung – Google Analytics 4, einen Webanalysedienst der Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland.</p>
-                <p><strong>Zwecke:</strong> Reichweitenmessung, Analyse der Nutzung der Website, Verbesserung unseres Angebots.</p>
-                <p><strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. a DSGVO (Einwilligung).</p>
-                <p>Verarbeitete Daten können insbesondere sein: Online-Kennungen (z. B. Cookie-IDs), Geräte-/Browserinformationen, IP-Adresse (ggf. gekürzt), Nutzungsdaten (Seitenaufrufe, Interaktionen), ungefähre Standortdaten.</p>
-                <p><strong>Drittlandtransfer:</strong> Es kann nicht ausgeschlossen werden, dass Daten auch an Empfänger in Drittländern (insb. USA) übermittelt werden.</p>
-            </div>
-        </div>
-
-        <!-- 12. Empfänger / Kategorien von Empfängern -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§12</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Empfänger / Kategorien von Empfängern</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Wir setzen Dienstleister ein, die personenbezogene Daten in unserem Auftrag verarbeiten (z. B. Hosting, IT-Dienstleister) oder als eigene Verantwortliche tätig werden (z. B. Zahlungsdienstleister).</p>
-                <p><strong>Empfänger: Molli (Als Zahlungsdienstleiester) & sevDesk (Buchhaltung & Rechnung)</strong> <!-- TODO: [VARIABLE: Liste der wesentlichen Empfänger/Dienstleister] -->.</p>
-            </div>
-        </div>
-
-        <!-- 13. Betroffenenrechte -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§13</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Betroffenenrechte</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Sie haben – je nach den Voraussetzungen der DSGVO – folgende Rechte:</p>
-                <ul>
-                    <li>Auskunft (Art. 15)</li>
-                    <li>Berichtigung (Art. 16)</li>
-                    <li>Löschung (Art. 17)</li>
-                    <li>Einschränkung (Art. 18)</li>
-                    <li>Datenübertragbarkeit (Art. 20)</li>
-                    <li>Widerspruch (Art. 21)</li>
-                </ul>
-                <p>Wenn eine Verarbeitung auf Ihrer Einwilligung beruht, können Sie diese jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO).</p>
-                <p>Sie haben außerdem das Recht, sich bei einer Datenschutzaufsichtsbehörde zu beschweren (Art. 77 DSGVO).</p>
-            </div>
-        </div>
-
-        <!-- 14. Pflicht zur Bereitstellung von Daten -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§14</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Pflicht zur Bereitstellung von Daten</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Die Bereitstellung personenbezogener Daten ist für den Betrieb der Website technisch erforderlich. Für Vertragsabschlüsse sind bestimmte Daten erforderlich; ohne diese kann der Vertrag nicht oder nicht vollständig durchgeführt werden (z. B. E-Mail für Bereitstellung digitaler Inhalte, Zahlungsdaten für Zahlung).</p>
-            </div>
-        </div>
-
-        <!-- 15. Automatisierte Entscheidungen / Profiling -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§15</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Automatisierte Entscheidungen / Profiling</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Automatisierte Entscheidungen im Einzelfall einschließlich Profiling im Sinne von Art. 22 DSGVO finden nicht statt. <!-- TODO: [VARIABLE: bestätigen oder anpassen] -->.</p>
-            </div>
-        </div>
-
-        <!-- 16. Datensicherheit -->
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="w-12 h-12 bg-gradient-to-br from-pink-500 to-pink-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§16</span>
-                </div>
-                <h2 class="text-2xl font-bold text-gray-900">Datensicherheit</h2>
-            </div>
-
-            <div class="prose prose-lg max-w-none">
-                <p>Wir treffen angemessene technische und organisatorische Maßnahmen zum Schutz personenbezogener Daten (Art. 32 DSGVO), insbesondere Verschlüsselung der Übertragung mittels TLS.</p>
-            </div>
-        </div>
-
-        <!-- Last Updated -->
-        <div class="bg-gray-50 rounded-xl border border-gray-200 p-6 mb-8">
-            <p class="text-sm text-gray-600">
-                <strong>Stand:</strong> <?php echo date('d.m.Y'); ?>
-            </p>
-        </div>
-
-        <!-- Back to Home Link -->
-        <div class="mt-12 text-center">
-            <a href="/" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-primary-800 transition duration-200 shadow-lg hover:shadow-xl transform hover:scale-105">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-                </svg>
-                <?php echo t('legal.back_to_home'); ?>
-            </a>
-        </div>
+        <p class="text-sm" style="color:var(--ds-muted)">
+            Ich passe diese Erklärung an, wenn sich Dienste oder Abläufe ändern. Es gilt die hier veröffentlichte Fassung.
+        </p>
     </div>
 </section>
 
 <?php
 $content = ob_get_clean();
 include __DIR__ . '/../../templates/layout.php';
-?>

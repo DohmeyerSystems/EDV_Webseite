@@ -155,7 +155,7 @@ function maintenanceTermsPackages(): array
             ['name' => 'Basis', 'price' => '29 € im Monat', 'items' => [
                 'Updates von System, Themes und Erweiterungen mindestens einmal im Monat, Sicherheitsupdates nach § 6 Abs. 2; vorher Sicherung, danach Prüfung der Startseite, '
                 . 'des Kontaktformulars und von bis zu fünf weiteren vereinbarten Seiten.',
-                'Überwachung der Erreichbarkeit mindestens alle 5 Minuten. Bei einem Ausfall prüft der Anbieter in den Servicezeiten die Ursache und informiert den Kunden. '
+                'Überwachung der Erreichbarkeit mindestens alle 5 Minuten mit der eigenen Statusseite des Anbieters. Bei einem Ausfall prüft der Anbieter in den Servicezeiten die Ursache und informiert den Kunden. '
                 . 'Ausfälle durch ein Update behebt er; andere Ursachen (Hoster, Domain) meldet er dem Kunden und hilft nach Aufwand.',
                 'Monatliche Prüfung, ob die Sicherungen des Hosters oder einer Erweiterung regelmäßig entstehen und aktuell sind.',
                 'Monatlicher Kurzbericht per E-Mail: eingespielte Updates, Ausfälle, Auffälligkeiten.',

@@ -82,25 +82,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     }
 					
 					
-                    // Send Discord notification for status change
-                    try {
-                        require_once 'includes/DiscordWebhook.php';
-                        $discord = new DiscordWebhook();
-
-                        $discordOrderDetails = [
-                            'order_id' => $orderId,
-                            'customer_name' => $userName,
-                            'service_name' => $order['project_title'] ?? 'Custom Development Service',
-                            'project_title' => $order['project_title'] ?? 'Kein Titel',
-                            'total_amount' => $order['total_amount'],
-                            'status' => $newStatus
-                        ];
-
-                        $discord->sendOrderStatusUpdateNotification($discordOrderDetails, $oldStatus, $newStatus);
-                    } catch (Exception $e) {
-                        error_log("Discord: Benachrichtigung für Statusänderung fehlgeschlagen - " . $e->getMessage());
-                        // Don't fail the status update if Discord notification fails
-                    }
 					
                 } else {
                     $success = "Status bereits aktuell.";

@@ -20,16 +20,32 @@ class DiscordService {
     /**
      * Send a message to Discord
      */
+    /**
+     * Discord (USA) bekommt keine personenbezogenen Daten: nur Titel, Link und Felder aus dieser Liste.
+     * Namen, E-Mail-Adressen, Domains, Nachrichten und Schlüssel stehen in der Mail an ADMIN_EMAIL bzw. im Adminbereich.
+     */
+    private const SAFE_FIELDS = ['Referenz', 'Priorität', 'Status', 'Betrag', 'Rechnungsnummer', 'Rechnung', 'Stripe-Zahlung',
+        'Rechnungs-ID (Haben)', 'Produkt', 'Typ', 'Paket', 'Gültig bis', 'Abo', 'Automatik'];
+
+    private function sanitizeEmbed(array $embed): array {
+        $clean = array_intersect_key($embed, array_flip(['title', 'url', 'color', 'timestamp', 'footer']));
+        $clean['description'] = 'Details im Adminbereich bzw. in der Mail an ' . (defined('ADMIN_EMAIL') ? ADMIN_EMAIL : 'den Admin') . '.';
+        $fields = array_values(array_filter($embed['fields'] ?? [], fn($f) => in_array($f['name'] ?? '', self::SAFE_FIELDS, true)));
+        if ($fields) $clean['fields'] = $fields;
+        return $clean;
+    }
+
     public function sendMessage(string $content, array $embeds = []): bool {
         if (!$this->isConfigured()) {
             error_log('Discord webhook not configured');
             return false;
         }
 
-        $payload = ['content' => $content];
+        // Freitext nicht weitergeben (könnte Personendaten enthalten); alle Aufrufer nutzen Embeds
+        $payload = ['content' => $content === '' ? '' : 'Neue Meldung, Details im Adminbereich.'];
 
         if (!empty($embeds)) {
-            $payload['embeds'] = $embeds;
+            $payload['embeds'] = array_map(fn($e) => $this->sanitizeEmbed($e), $embeds);
         }
 
         $ch = curl_init($this->webhookUrl);

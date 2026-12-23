@@ -4,8 +4,7 @@
  * nach § 312k BGB (/kuendigen).
  *
  * Laufende Verträge sind die Stripe-Abos der Website: Service-Abos (Wartung, Minecraft, Plugin-Flat, Sparring),
- * Lizenz-Abos, HostDesk, Webspaces und Discord-Bots. Domains laufen ein Jahr und verlängern sich nur auf Anfrage;
- * sie stehen zur Übersicht mit in der Liste, kündigen muss man sie nicht.
+ * Lizenz-Abos, HostDesk, Webspaces und Discord-Bots. Domains verkauft die Website nicht mehr (SpectraHost).
  *
  * Jede Kündigung über den Button wird als Erklärung in contract_cancellations gespeichert (Inhalt, Eingang mit
  * Datum und Uhrzeit), der Kunde bekommt sofort eine Eingangsbestätigung in Textform (§ 312k Abs. 4 BGB). Wählt ein
@@ -16,7 +15,7 @@
 require_once __DIR__ . '/subscriptions.php';
 require_once __DIR__ . '/maintenance-terms.php';
 
-const CONTRACT_KINDS = ['service', 'license', 'hostdesk', 'webspace', 'discord_bot', 'domain'];
+const CONTRACT_KINDS = ['service', 'license', 'hostdesk', 'webspace', 'discord_bot'];
 
 /** Bezeichnung der Vertragsart für Listen, Formular und Mails */
 function contractKindLabel(string $kind): string
@@ -27,7 +26,6 @@ function contractKindLabel(string $kind): string
         'hostdesk'    => 'HostDesk',
         'webspace'    => 'Webspace',
         'discord_bot' => 'Discord-Bot-Hosting',
-        'domain'      => 'Domain',
     ][$kind] ?? 'Vertrag';
 }
 
@@ -160,26 +158,6 @@ function contractsForUser(string $userId, string $email = ''): array
         return $out;
     });
 
-    $load('domain', function () use ($db, $userId, $agb) {
-        $out = [];
-        foreach ($db->fetchAll("SELECT d.*, COALESCE(d.tld, t.tld) AS tld_name FROM domain_orders d LEFT JOIN domain_tlds t ON t.id = d.tld_id
-                                WHERE d.user_id = ? AND d.status IN ('active', 'expired') ORDER BY d.created_at DESC", [$userId]) as $r) {
-            $expired = $r['status'] === 'expired' || ($r['expires_at'] && $r['expires_at'] < date('Y-m-d H:i:s'));
-            $out[] = contractRow($r, [
-                'title'      => 'Domain ' . $r['domain_name'] . ($r['tld_name'] ? '.' . ltrim((string) $r['tld_name'], '.') : ''),
-                'detail'     => (int) ($r['years'] ?? 1) . ' Jahr' . ((int) ($r['years'] ?? 1) === 1 ? '' : 'e') . ', einmal bezahlt',
-                'price'      => null,
-                'billing'    => 'Verlängert sich nur auf Ihre Anfrage',
-                'state'      => $expired ? 'ended' : 'active',
-                'paid_until' => $r['expires_at'],
-                'end_date'   => $r['expires_at'],
-                'cancellable' => false,
-                'manage_url' => '/dashboard/domain-manage?id=' . (int) $r['id'],
-                'terms'      => [$agb],
-            ]);
-        }
-        return $out;
-    });
 
     // Laufende vor gekündigten vor beendeten, darin die neuesten zuerst
     $rank = ['past_due' => 0, 'suspended' => 0, 'active' => 1, 'ending' => 2, 'ended' => 3];
@@ -226,7 +204,7 @@ function contractStateLabel(array $c): array
         'past_due'  => ['Zahlung offen', 'ds-status--warn'],
         'suspended' => ['Gesperrt', 'ds-status--danger'],
         'ending'    => [$c['end_date'] ? 'Gekündigt zum ' . $date($c['end_date']) : 'Gekündigt', 'ds-status--open'],
-        'ended'     => [$c['kind'] === 'domain' ? 'Abgelaufen' : 'Beendet', 'ds-status--muted'],
+        'ended'     => ['Beendet', 'ds-status--muted'],
         default     => ['Läuft', 'ds-status--ok'],
     };
 }
@@ -456,7 +434,7 @@ function contractCancellationSubmit(array $d, ?string $userId, ?string $ipHash =
     $effective = null;
     $autoNote = null;
     $wantsLater = $d['timing'] === 'date' && $earliest && $d['requested_date'] > date('Y-m-d', strtotime((string) $earliest));
-    if ($c && $userId && $d['kind'] === 'ordentlich' && !$wantsLater && $c['kind'] !== 'domain') {
+    if ($c && $userId && $d['kind'] === 'ordentlich' && !$wantsLater) {
         $res = contractCancel($c);
         if ($res['success']) {
             $status = 'auto';

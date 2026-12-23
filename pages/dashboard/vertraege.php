@@ -24,8 +24,8 @@ $card = function (array $c, bool $muted = false) use ($date, $euro) {
     $hid = 'contract-' . str_replace(':', '-', $c['key']);
     $endLabel = match ($c['state']) {
         'ending' => 'Endet am',
-        'ended'  => $c['kind'] === 'domain' ? 'Abgelaufen am' : 'Beendet',
-        default  => $c['kind'] === 'domain' ? 'Läuft bis' : 'Bezahlt bis',
+        'ended'  => 'Beendet',
+        default  => 'Bezahlt bis',
     };
     ?>
     <article class="ds-card p-5 md:p-6" aria-labelledby="<?= $hid ?>">
@@ -82,7 +82,7 @@ $card = function (array $c, bool $muted = false) use ($date, $euro) {
     <div class="ds-card p-10 md:p-14 text-center">
         <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas fa-file-signature text-xl" aria-hidden="true"></i></span>
         <h2 class="font-display text-xl font-bold mb-2">Noch keine Verträge</h2>
-        <p class="text-[15px] mb-6 max-w-md mx-auto" style="color:var(--ds-muted)">Hier erscheinen Monatspakete, Lizenzen, HostDesk, Webspaces, Discord-Bots und Domains, sobald Sie etwas gebucht haben.</p>
+        <p class="text-[15px] mb-6 max-w-md mx-auto" style="color:var(--ds-muted)">Hier erscheinen Monatspakete, Lizenzen, HostDesk, Webspaces, Discord-Bots, sobald Sie etwas gebucht haben.</p>
         <a href="/services" class="ds-btn ds-btn--navy">Leistungen ansehen</a>
     </div>
 <?php else: ?>

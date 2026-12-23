@@ -39,7 +39,7 @@
         @media (prefers-reduced-motion: reduce) { .ds-side.ds-drawer { transition-duration: 0ms; } }
     </style>
     <link rel="stylesheet" href="/assets/css/custom-modals.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
 </head>
 <body class="antialiased" style="background:var(--ds-bg)">
 <a href="#page-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10000] focus:bg-white focus:px-4 focus:py-2 focus:rounded-md">Zum Inhalt springen</a>
@@ -71,7 +71,6 @@
     $products = array_values(array_filter([
         ['/dashboard/webspaces', 'fas fa-server', 'Webspaces', false],
         ['/dashboard/discord-bots', 'fab fa-discord', 'Discord-Bots', false],
-        ['/dashboard/domains', 'fas fa-globe', 'Domains', false],
         ['/dashboard/licenses', 'fas fa-key', 'Lizenzen', false],
         ['/dashboard/abos', 'fas fa-rotate', 'Service-Abos', false],
     ], fn($item) => ($usage[basename($item[0])] ?? 0) > 0 || navActive($item[0], false)));

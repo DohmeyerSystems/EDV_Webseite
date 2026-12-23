@@ -128,7 +128,6 @@ $usage = customerProductUsage((string) $_SESSION['user_id']);
 $usedProducts = array_values(array_filter([
     ['fas fa-server',  'Webspaces',    'Plesk, Domains, E-Mail', '/dashboard/webspaces'],
     ['fab fa-discord', 'Discord Bots', 'Konsole, Dateien, Backups', '/dashboard/discord-bots'],
-    ['fas fa-globe',   'Domains',      'DNS und Verlängerung', '/dashboard/domains'],
     ['fas fa-key',     'Lizenzen',     'HostDesk und Plugins', '/dashboard/licenses'],
     ['fas fa-repeat',  'Service-Abos', 'Monatspakete und Wartung', '/dashboard/abos'],
 ], fn($p) => ($usage[basename($p[3])] ?? 0) > 0));

@@ -895,7 +895,6 @@ function loginPurpose(?string $path): ?string
     $map = [
         '~^/(accept-quote|dashboard/orders)~'              => 'um Ihr Angebot anzusehen und anzunehmen',
         '~^/(checkout|payment/invoice|dashboard/invoices)~' => 'um Ihre Rechnung zu bezahlen',
-        '~^/(domains|domain-checkout)~'                    => 'um die Domain zu bestellen',
         '~^/dashboard/(webspaces|discord-bots)/order~'     => 'um die Bestellung fortzusetzen',
         '~^/kuendigen~'                                    => 'um Ihren Vertrag direkt aus der Liste zu wählen',
     ];
@@ -1412,7 +1411,6 @@ function customerProductUsage(string $userId): array {
     foreach ([
         'webspaces'    => "SELECT COUNT(*) AS c FROM webspace_subscriptions WHERE user_id = ?",
         'discord-bots' => "SELECT COUNT(*) AS c FROM discord_bot_servers WHERE user_id = ?",
-        'domains'      => "SELECT COUNT(*) AS c FROM domain_orders WHERE user_id = ?",
         'licenses'     => "SELECT COUNT(*) AS c FROM licenses WHERE user_id = ?",
         'abos'         => "SELECT COUNT(*) AS c FROM service_subscriptions WHERE user_id = ?",
     ] as $key => $sql) {
