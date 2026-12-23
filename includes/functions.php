@@ -897,6 +897,7 @@ function loginPurpose(?string $path): ?string
         '~^/(checkout|payment/invoice|dashboard/invoices)~' => 'um Ihre Rechnung zu bezahlen',
         '~^/(domains|domain-checkout)~'                    => 'um die Domain zu bestellen',
         '~^/dashboard/(webspaces|discord-bots)/order~'     => 'um die Bestellung fortzusetzen',
+        '~^/kuendigen~'                                    => 'um Ihren Vertrag direkt aus der Liste zu wählen',
     ];
     foreach ($map as $re => $purpose) {
         if (preg_match($re, $path)) return $purpose;

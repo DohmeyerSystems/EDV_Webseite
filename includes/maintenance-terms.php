@@ -107,8 +107,8 @@ function maintenanceTermsGeneral(): array
         ]],
         ['id' => 'a12', 'num' => '§ 12', 'title' => 'Laufzeit und Kündigung', 'items' => [
             'Der Vertrag läuft auf unbestimmte Zeit. Ein Abrechnungsmonat beginnt mit dem Tag der Buchung.',
-            'Der Kunde kann jederzeit zum Ende des laufenden Abrechnungsmonats kündigen: im <a href="/dashboard/abos" class="underline">Kundenbereich unter „Abos“</a> '
-            . 'oder in Textform an ' . $mail . '. Der bezahlte Monat wird nicht anteilig erstattet; die Leistung läuft bis zu seinem Ende weiter.',
+            'Der Kunde kann jederzeit zum Ende des laufenden Abrechnungsmonats kündigen: über die Schaltfläche <a href="/kuendigen" class="underline">„Verträge hier kündigen“</a> '
+            . '(auch ohne Anmeldung), im <a href="/dashboard/vertraege" class="underline">Kundenbereich unter „Verträge“</a> oder in Textform an ' . $mail . '. Der bezahlte Monat wird nicht anteilig erstattet; die Leistung läuft bis zu seinem Ende weiter.',
             'Der Anbieter kann mit einer Frist von einem Monat zum Ende eines Abrechnungsmonats in Textform kündigen.',
             'Das Recht zur außerordentlichen Kündigung aus wichtigem Grund bleibt unberührt. Ein wichtiger Grund für den Anbieter ist insbesondere, '
             . 'wenn der Kunde trotz Mahnung mit mehr als einem Monatspreis in Verzug ist oder das betreute System für rechtswidrige Zwecke nutzt.',

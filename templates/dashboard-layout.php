@@ -75,7 +75,7 @@
         ['/dashboard/licenses', 'fas fa-key', 'Lizenzen', false],
         ['/dashboard/abos', 'fas fa-rotate', 'Service-Abos', false],
     ], fn($item) => ($usage[basename($item[0])] ?? 0) > 0 || navActive($item[0], false)));
-    // Vier Gruppen: Übersicht mit Aufträgen und Rechnungen, genutzte Leistungen, Konto, Weitere (unten).
+    // Vier Gruppen: Übersicht mit Aufträgen, Rechnungen und Verträgen, genutzte Leistungen, Konto, Weitere (unten).
     // Die erste Gruppe trägt kein Label: ihr erster Eintrag heißt schon „Übersicht“
     $navItems = [
         ''               => [
@@ -83,6 +83,7 @@
             ['/dashboard/orders', 'fas fa-bag-shopping', 'Anfragen & Aufträge', false],
             ['/dashboard/projects', 'fas fa-folder-open', 'Meine Projekte', false],
             ['/dashboard/invoices', 'fas fa-file-invoice', 'Rechnungen', false],
+            ['/dashboard/vertraege', 'fas fa-file-signature', 'Verträge', false],
         ],
         'Meine Leistungen' => $products,
         'Konto'          => [
@@ -137,6 +138,7 @@
         <a href="/ticket" class="nav-item"><i class="icon fas fa-headset" aria-hidden="true"></i> Support-Ticket</a>
         <a href="/services" class="nav-item"><i class="icon fas fa-table-cells-large" aria-hidden="true"></i> Alle Leistungen</a>
         <a href="/" class="nav-item"><i class="icon fas fa-arrow-left" aria-hidden="true"></i> Zur Website</a>
+        <a href="/kuendigen" class="nav-item"><i class="icon fas fa-file-circle-xmark" aria-hidden="true"></i> Verträge hier kündigen</a>
 
         <?php if (($_SESSION['user_role'] ?? '') === 'admin'): ?>
         <div class="sidebar-section-label">Administration</div>

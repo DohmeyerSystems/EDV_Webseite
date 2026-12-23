@@ -452,6 +452,49 @@ function hostdeskSubscriptionChanged(array $row, array $subscription): void
 }
 
 /**
+ * Webspace kündigen (Kundenbereich, Kündigungsbutton). Mit bezahlter Zeit zum Periodenende (Stripe beendet das Abo dann,
+ * der Webhook löscht den Webspace), gesperrt sofort, weil die bezahlte Zeit schon vorbei ist.
+ * Liefert ['success' => bool, 'immediate' => bool, 'end' => ?Datum].
+ */
+function webspaceCancel(array $sub): array
+{
+    $paidUntil = webspacePaidUntil($sub);
+    $now = $sub['status'] === 'suspended' || !$paidUntil || $paidUntil < date('Y-m-d');
+    if (!empty($sub['stripe_subscription_id'])) {
+        $res = $now
+            ? stripe()->cancelSubscription($sub['stripe_subscription_id'])
+            : stripe()->updateSubscription($sub['stripe_subscription_id'], ['cancel_at_period_end' => true]);
+        if (!$res['success'] && ($res['code'] ?? '') !== 'resource_missing') {
+            error_log('[Webspace] Stripe-Kündigung fehlgeschlagen: ' . $res['error']);
+            return ['success' => false, 'immediate' => $now, 'end' => null];
+        }
+    }
+    getDB()->execute("UPDATE webspace_subscriptions SET cancelled_at = NOW() WHERE id = ?", [$sub['id']]);
+    if ($now) {
+        webspaceEnd(getDB()->fetch("SELECT * FROM webspace_subscriptions WHERE id = ?", [$sub['id']]));
+    }
+    return ['success' => true, 'immediate' => $now, 'end' => $now ? date('Y-m-d') : $paidUntil];
+}
+
+/**
+ * Discord-Bot-Abo kündigen: Stripe-Abo zum Periodenende, der Bot läuft bis zur nächsten Abbuchung weiter
+ * (cron/suspend-overdue-servers.php sperrt ihn danach). Liefert ['success' => bool].
+ */
+function discordBotSubscriptionCancel(array $sub, string $reason): array
+{
+    if (!empty($sub['stripe_subscription_id'])) {
+        $res = stripe()->updateSubscription($sub['stripe_subscription_id'], ['cancel_at_period_end' => true]);
+        if (!$res['success'] && ($res['code'] ?? '') !== 'resource_missing') {
+            error_log('Discord-Bot kündigen: ' . $res['error']);
+            return ['success' => false];
+        }
+    }
+    getDB()->execute("UPDATE discord_bot_subscriptions SET status = 'cancelled', cancelled_at = NOW(), cancel_reason = ? WHERE id = ?",
+        [mb_substr($reason, 0, 500), $sub['id']]);
+    return ['success' => true];
+}
+
+/**
  * Webspace beenden. Hat der Kunde gekündigt (cancelled_at gesetzt), lösche ich ihn in Plesk, wie in der Kündigung
  * angekündigt. Endet das Abo ohne Kündigung (Abbuchungen gescheitert), bleibt er für eine Prüfung von Hand stehen.
  */

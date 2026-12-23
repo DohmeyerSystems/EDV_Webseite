@@ -161,6 +161,7 @@ return [
         'legal_privacy' => 'Privacy',
         'legal_terms' => 'Terms',
         'legal_withdrawal' => 'Withdrawal',
+        'legal_cancel' => 'Cancel contracts here',
         'legal_maintenance' => 'Maintenance terms',
         'legal_cookies' => 'Cookie Settings',
 

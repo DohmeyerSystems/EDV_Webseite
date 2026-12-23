@@ -185,6 +185,9 @@
 
         <!-- Einstellungen & System -->
         <div class="sidebar-section-label">System</div>
+        <a href="/admin/kuendigungen" class="nav-item <?= adminNavActive('/admin/kuendigungen') ?>">
+            <i class="icon fas fa-file-circle-xmark"></i> Kündigungen
+        </a>
         <a href="/admin/services" class="nav-item <?= adminNavActive('/admin/services') ?>">
             <i class="icon fas fa-th-large"></i> Service-Verwaltung
         </a>

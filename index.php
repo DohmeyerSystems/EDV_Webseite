@@ -202,6 +202,11 @@ switch($route) {
         require_once 'pages/dashboard/licenses.php';
         break;
 
+    case 'dashboard/vertraege':
+        requireAuth();
+        require_once 'pages/dashboard/vertraege.php';
+        break;
+
     case 'dashboard/abos':
         requireAuth();
         require_once 'pages/dashboard/abos.php';
@@ -258,6 +263,12 @@ switch($route) {
         require_once 'pages/admin/quotes.php';
         break;
         
+    case 'admin/kuendigungen':
+        requireAuth();
+        requireRole('admin');
+        require_once 'pages/admin/kuendigungen.php';
+        break;
+
     case 'admin/services':
         requireAuth();
         requireRole('admin');
@@ -376,6 +387,10 @@ switch($route) {
 
     case 'wartungsbedingungen':
         require_once 'pages/legal/wartung.php';
+        break;
+
+    case 'kuendigen':   // Kündigungsbutton nach § 312k BGB, ohne Anmeldung
+        require_once 'pages/kuendigen.php';
         break;
 
     case 'ticket':

@@ -420,7 +420,7 @@ html { scroll-padding-top: calc(var(--ds-top, 72px) + 16px); }
 .ds-auth input[type="email"], .ds-auth input[type="password"], .ds-auth input[type="text"], .ds-auth input[type="tel"],
 .ds-auth select, .ds-auth textarea,
 .ds-form input[type="email"], .ds-form input[type="password"], .ds-form input[type="text"], .ds-form input[type="tel"],
-.ds-form input[type="number"], .ds-form select, .ds-form textarea {
+.ds-form input[type="number"], .ds-form input[type="date"], .ds-form select, .ds-form textarea {
     border: 1px solid var(--ds-border-strong) !important;
     border-radius: 8px !important;
     background: #FFFFFF;

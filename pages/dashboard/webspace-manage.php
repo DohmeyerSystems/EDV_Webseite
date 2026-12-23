@@ -60,25 +60,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($action === 'cancel' && $canCancel) {
-        // Mit Stripe-Abo: zum Periodenende (Stripe beendet es dann, der Webhook löscht den Webspace),
-        // gesperrt: sofort, weil die bezahlte Zeit schon vorbei ist
-        if (!empty($sub['stripe_subscription_id'])) {
-            $stripeResult = $cancelNow
-                ? stripe()->cancelSubscription($sub['stripe_subscription_id'])
-                : stripe()->updateSubscription($sub['stripe_subscription_id'], ['cancel_at_period_end' => true]);
-            if (!$stripeResult['success'] && ($stripeResult['code'] ?? '') !== 'resource_missing') {
-                error_log('[Webspace] Stripe-Kündigung fehlgeschlagen: ' . $stripeResult['error']);
-                header('Location: ' . $selfUrl . '&error=stripe');
-                exit;
-            }
-        }
-        $db->execute("UPDATE webspace_subscriptions SET cancelled_at = NOW() WHERE id = ? AND user_id = ?", [$subId, $userId]);
-        if ($cancelNow) {
-            webspaceEnd($db->fetch("SELECT * FROM webspace_subscriptions WHERE id = ?", [$subId]));
-            header('Location: /dashboard/webspaces?cancelled=1');
+        // includes/subscriptions.php: zum Periodenende, gesperrt sofort
+        $res = webspaceCancel($sub);
+        if (!$res['success']) {
+            header('Location: ' . $selfUrl . '&error=stripe');
             exit;
         }
-        header('Location: ' . $selfUrl . '&cancelled=1');
+        header('Location: ' . ($res['immediate'] ? '/dashboard/webspaces?cancelled=1' : $selfUrl . '&cancelled=1'));
         exit;
     }
 

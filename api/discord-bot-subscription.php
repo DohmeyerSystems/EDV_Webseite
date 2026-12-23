@@ -89,26 +89,12 @@ try {
             $cancelReason = $input['reason'] ?? 'Vom Kunden gekündigt';
 
             // Stripe-Abo zum Ende der bezahlten Periode kündigen; der Server läuft bis dahin weiter
-            $stripeSub = $db->query("SELECT stripe_subscription_id FROM discord_bot_subscriptions WHERE id = ?",
-                [$server['subscription_id']])->fetchColumn();
-            if ($stripeSub) {
-                $cancelled = stripe()->updateSubscription($stripeSub, ['cancel_at_period_end' => true]);
-                if (!$cancelled['success']) {
-                    http_response_code(502);
-                    error_log('Discord-Bot kündigen: ' . $cancelled['error']);
-            echo json_encode(['success' => false, 'error' => 'Die Kündigung ließ sich gerade nicht speichern. Bitte versuchen Sie es noch einmal.']);
-                    exit;
-                }
+            $sub = $db->query("SELECT * FROM discord_bot_subscriptions WHERE id = ?", [$server['subscription_id']])->fetch(PDO::FETCH_ASSOC);
+            if (!discordBotSubscriptionCancel($sub, (string) $cancelReason)['success']) {
+                http_response_code(502);
+                echo json_encode(['success' => false, 'error' => 'Die Kündigung ließ sich gerade nicht speichern. Bitte versuchen Sie es noch einmal.']);
+                exit;
             }
-
-            // Update subscription status
-            $db->query("
-                UPDATE discord_bot_subscriptions
-                SET status = 'cancelled',
-                    cancelled_at = NOW(),
-                    cancel_reason = ?
-                WHERE id = ?
-            ", [$cancelReason, $server['subscription_id']]);
 
             // Server bleibt aktiv bis zum Ende des Abrechnungszeitraums
             // Der Cronjob wird den Server nach next_billing_date deaktivieren

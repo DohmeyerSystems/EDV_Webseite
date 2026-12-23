@@ -271,6 +271,7 @@
                     <a href="/agb" class="inline-flex items-center min-h-[44px] hover:text-white transition-colors"><?php echo t('footer.legal_terms'); ?></a>
                     <a href="/widerruf" class="inline-flex items-center min-h-[44px] hover:text-white transition-colors"><?php echo t('footer.legal_withdrawal'); ?></a>
                     <a href="/wartungsbedingungen" class="inline-flex items-center min-h-[44px] hover:text-white transition-colors"><?php echo t('footer.legal_maintenance'); ?></a>
+                    <a href="/kuendigen" class="inline-flex items-center min-h-[44px] font-semibold text-white underline underline-offset-4 hover:no-underline"><?php echo t('footer.legal_cancel'); ?></a>
                     <button type="button" onclick="CookieBanner.openSettings()" class="inline-flex items-center min-h-[44px] hover:text-white transition-colors"><?php echo t('footer.legal_cookies'); ?></button>
                 </div>
             </div>
