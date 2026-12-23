@@ -60,7 +60,7 @@ function contractsForUser(string $userId, string $email = ''): array
             $terms = [$agb];
             $slug = contractServiceSlug((int) $r['service_id']);
             if ($slug && in_array($slug, MAINTENANCE_SERVICE_SLUGS, true)) {
-                $terms[] = ['Wartungsbedingungen', '/wartungsbedingungen' . (str_starts_with($slug, 'minecraft') ? '#b3' : '#b1')];
+                $terms[] = ['Wartungsbedingungen', '/wartungsbedingungen#b1'];
             }
             $out[] = contractRow($r, [
                 'title'      => $r['service_name'],
@@ -109,7 +109,7 @@ function contractsForUser(string $userId, string $email = ''): array
                 'state'      => contractState($r['status'], !empty($r['cancel_at_period_end'])),
                 'paid_until' => $r['current_period_end'] ?: $r['next_billing_date'],
                 'manage_url' => '/dashboard/licenses',
-                'terms'      => [$agb, ['Wartungsbedingungen', '/wartungsbedingungen#b4']],
+                'terms'      => [$agb, ['Betrieb', '/hostdesk#betrieb']],
             ]);
         }
         return $out;
@@ -328,11 +328,64 @@ function contractCancellationsEnsureTable(): void
         received_at     DATETIME NOT NULL,
         processed_at    DATETIME NULL,
         confirmed_at    DATETIME NULL,
+        ip_hash         CHAR(64)     NULL,
         INDEX idx_cc_status (status),
         INDEX idx_cc_user (user_id),
-        INDEX idx_cc_email (email)
+        INDEX idx_cc_email (email),
+        INDEX idx_cc_ip (ip_hash, received_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Tabellen aus der ersten Fassung ohne ip_hash nachrüsten (SHOW statt ADD COLUMN IF NOT EXISTS, das MySQL nicht kann)
+    $pdo = getDB()->getConnection();
+    if (!$pdo->query("SHOW COLUMNS FROM contract_cancellations LIKE 'ip_hash'")->fetch()) {
+        $pdo->exec("ALTER TABLE contract_cancellations ADD COLUMN ip_hash CHAR(64) NULL, ADD INDEX idx_cc_ip (ip_hash, received_at)");
+    }
     $done = true;
+}
+
+/** Grenzen für Kündigungen ohne Anmeldung: Schutz vor Bots und davor, dass jemand fremde Postfächer mit Bestätigungen füllt */
+const CANCELLATION_GUEST_PER_IP_HOUR   = 5;
+const CANCELLATION_GUEST_PER_EMAIL_DAY = 3;
+const CANCELLATION_IP_KEEP_DAYS        = 7;
+
+/** IP-Adresse nur als HMAC speichern: reicht zum Zählen, lässt sich ohne Schlüssel nicht zurückrechnen */
+function contractCancellationIpHash(string $ip): ?string
+{
+    if ($ip === '') return null;
+    $key = defined('SESSION_SECRET') && SESSION_SECRET !== '' ? SESSION_SECRET : 'kuendigen';
+    return hash_hmac('sha256', $ip, $key);
+}
+
+/**
+ * Hat jemand ohne Anmeldung dieselbe Erklärung gerade schon abgegeben (Doppelklick, Neuladen)? Dann deren Referenz.
+ */
+function contractCancellationRecentDuplicate(array $d, ?string $userId): ?string
+{
+    contractCancellationsEnsureTable();
+    $label = $d['contract'] ? null : $d['contract_text'];
+    $row = getDB()->fetch("SELECT reference FROM contract_cancellations
+        WHERE email = ? AND kind = ? AND received_at > NOW() - INTERVAL 10 MINUTE
+          AND (contract_key <=> ?) AND (? IS NULL OR contract_label = ?) AND (user_id <=> ?)
+        ORDER BY id DESC LIMIT 1",
+        [$d['email'], $d['kind'], $d['contract']['key'] ?? null, $label, $label, $userId]);
+    return $row['reference'] ?? null;
+}
+
+/** Grenzen für Gäste prüfen. Liefert eine Fehlermeldung oder null. Alte IP-Hashes werden dabei gelöscht. */
+function contractCancellationGuestLimit(string $email, ?string $ipHash): ?string
+{
+    contractCancellationsEnsureTable();
+    $db = getDB();
+    $db->execute("UPDATE contract_cancellations SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND received_at < NOW() - INTERVAL " . CANCELLATION_IP_KEEP_DAYS . " DAY");
+    $alt = ' Bitte kündigen Sie in diesem Fall per E-Mail an ' . SITE_EMAIL . '; das ist genauso wirksam.';
+    if ($ipHash && (int) $db->fetch("SELECT COUNT(*) AS n FROM contract_cancellations WHERE ip_hash = ? AND user_id IS NULL AND received_at > NOW() - INTERVAL 1 HOUR", [$ipHash])['n']
+        >= CANCELLATION_GUEST_PER_IP_HOUR) {
+        return 'Von Ihrem Anschluss sind in der letzten Stunde schon mehrere Kündigungen eingegangen.' . $alt;
+    }
+    if ((int) $db->fetch("SELECT COUNT(*) AS n FROM contract_cancellations WHERE email = ? AND user_id IS NULL AND received_at > NOW() - INTERVAL 1 DAY", [$email])['n']
+        >= CANCELLATION_GUEST_PER_EMAIL_DAY) {
+        return 'Für diese E-Mail-Adresse sind heute schon mehrere Kündigungen ohne Anmeldung eingegangen. Melden Sie sich an, um weitere Verträge zu kündigen.' . $alt;
+    }
+    return null;
 }
 
 /**
@@ -390,7 +443,7 @@ function contractCancellationValidate(array $in, array $contracts): array
 /**
  * Erklärung speichern, wenn möglich gleich ausführen, Bestätigungen verschicken. Liefert die gespeicherte Zeile.
  */
-function contractCancellationSubmit(array $d, ?string $userId): array
+function contractCancellationSubmit(array $d, ?string $userId, ?string $ipHash = null): array
 {
     contractCancellationsEnsureTable();
     $db = getDB();
@@ -419,11 +472,11 @@ function contractCancellationSubmit(array $d, ?string $userId): array
     $reference = 'K-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
     $db->execute("INSERT INTO contract_cancellations
         (reference, user_id, name, email, customer_number, contract_key, contract_label, kind, reason, timing, requested_date,
-         effective_date, status, auto_note, received_at, processed_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)", [
+         effective_date, status, auto_note, received_at, processed_at, ip_hash)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?)", [
         $reference, $userId, $d['name'], $d['email'], $d['customer_number'] ?: null, $c['key'] ?? null, mb_substr($label, 0, 500),
         $d['kind'], $d['reason'] ?: null, $d['timing'], $d['requested_date'] ?: null, $effective, $status, $autoNote,
-        $status === 'auto' ? date('Y-m-d H:i:s') : null,
+        $status === 'auto' ? date('Y-m-d H:i:s') : null, $ipHash,
     ]);
     $record = $db->fetch("SELECT * FROM contract_cancellations WHERE reference = ?", [$reference]);
     $record['earliest'] = $earliest;

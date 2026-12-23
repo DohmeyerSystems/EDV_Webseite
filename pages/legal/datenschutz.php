@@ -213,11 +213,29 @@ ob_start();
             </div>
         </div>
 
-        <!-- 10. Webanalyse: Google Analytics 4 (GA4) -->
+        <!-- 10. Kündigung und Schutz vor Missbrauch -->
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-12 h-12 bg-gradient-to-br from-slate-500 to-slate-700 rounded-xl flex items-center justify-center">
+                    <span class="text-white font-bold text-sm">§10</span>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900">Kündigung und Schutz vor Missbrauch (Cloudflare Turnstile)</h2>
+            </div>
+
+            <div class="prose prose-lg max-w-none">
+                <p>(1) Wenn Sie über <a href="/kuendigen">„Verträge hier kündigen“</a> einen Vertrag kündigen, speichern wir Ihre Angaben (Name, E-Mail-Adresse, Vertrag, Art, Grund und Zeitpunkt der Kündigung, auf Wunsch Kunden- oder Vertragsnummer) mit Datum und Uhrzeit des Eingangs und schicken Ihnen eine Eingangsbestätigung per E-Mail. Rechtsgrundlage ist Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 312k BGB sowie Art. 6 Abs. 1 lit. b DSGVO. Die Erklärung bewahren wir als Nachweis bis zum Ablauf der Verjährungsfrist auf, in der Regel drei Jahre ab Ende des Jahres, in dem der Vertrag endet.</p>
+                <p>(2) Kündigen Sie ohne Anmeldung, speichern wir zusätzlich einen mit einem geheimen Schlüssel gebildeten Prüfwert (HMAC) Ihrer IP-Adresse. Damit begrenzen wir, wie viele Kündigungen von einem Anschluss eingehen, damit niemand fremde Postfächer mit Bestätigungen füllt. Aus dem Prüfwert lässt sich die IP-Adresse nicht zurückrechnen; wir löschen ihn nach 7 Tagen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Missbrauch).</p>
+                <p>(3) Bei der Registrierung, der Anmeldung, Projekt- und HostDesk-Anfragen und bei der Kündigung ohne Anmeldung nutzen wir Cloudflare Turnstile der Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA. Turnstile prüft, ob ein Mensch das Formular absendet. Dafür lädt Ihr Browser ein Skript von Cloudflare und übermittelt technische Daten wie IP-Adresse, Browser- und Geräteangaben und Merkmale der Bedienung. Wir erhalten nur das Ergebnis der Prüfung. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist der Schutz unserer Formulare vor automatisiertem Missbrauch und Spam. Soweit dabei Informationen auf Ihrem Gerät gespeichert oder ausgelesen werden, ist das für den von Ihnen gewünschten Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).</p>
+                <p>Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert; die Übermittlung in die USA stützt sich auf den Angemessenheitsbeschluss der EU-Kommission. Mehr dazu: <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Datenschutzerklärung von Cloudflare</a> und <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener">Datenschutzhinweise zu Turnstile</a>.</p>
+                <p>Lädt Turnstile bei Ihnen nicht, können Sie jederzeit auch per E-Mail an <a href="mailto:<?= SITE_EMAIL ?>"><?= SITE_EMAIL ?></a> kündigen.</p>
+            </div>
+        </div>
+
+        <!-- 11. Webanalyse: Google Analytics 4 (GA4) -->
         <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§10</span>
+                    <span class="text-white font-bold text-sm">§11</span>
                 </div>
                 <h2 class="text-2xl font-bold text-gray-900">Webanalyse: Google Analytics 4 (GA4)</h2>
             </div>
@@ -231,11 +249,11 @@ ob_start();
             </div>
         </div>
 
-        <!-- 11. Empfänger / Kategorien von Empfängern -->
+        <!-- 12. Empfänger / Kategorien von Empfängern -->
         <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§11</span>
+                    <span class="text-white font-bold text-sm">§12</span>
                 </div>
                 <h2 class="text-2xl font-bold text-gray-900">Empfänger / Kategorien von Empfängern</h2>
             </div>
@@ -246,11 +264,11 @@ ob_start();
             </div>
         </div>
 
-        <!-- 12. Betroffenenrechte -->
+        <!-- 13. Betroffenenrechte -->
         <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§12</span>
+                    <span class="text-white font-bold text-sm">§13</span>
                 </div>
                 <h2 class="text-2xl font-bold text-gray-900">Betroffenenrechte</h2>
             </div>
@@ -270,11 +288,11 @@ ob_start();
             </div>
         </div>
 
-        <!-- 13. Pflicht zur Bereitstellung von Daten -->
+        <!-- 14. Pflicht zur Bereitstellung von Daten -->
         <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§13</span>
+                    <span class="text-white font-bold text-sm">§14</span>
                 </div>
                 <h2 class="text-2xl font-bold text-gray-900">Pflicht zur Bereitstellung von Daten</h2>
             </div>
@@ -284,11 +302,11 @@ ob_start();
             </div>
         </div>
 
-        <!-- 14. Automatisierte Entscheidungen / Profiling -->
+        <!-- 15. Automatisierte Entscheidungen / Profiling -->
         <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§14</span>
+                    <span class="text-white font-bold text-sm">§15</span>
                 </div>
                 <h2 class="text-2xl font-bold text-gray-900">Automatisierte Entscheidungen / Profiling</h2>
             </div>
@@ -298,11 +316,11 @@ ob_start();
             </div>
         </div>
 
-        <!-- 15. Datensicherheit -->
+        <!-- 16. Datensicherheit -->
         <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8 hover:shadow-2xl transition-shadow duration-200">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-gradient-to-br from-pink-500 to-pink-700 rounded-xl flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">§15</span>
+                    <span class="text-white font-bold text-sm">§16</span>
                 </div>
                 <h2 class="text-2xl font-bold text-gray-900">Datensicherheit</h2>
             </div>

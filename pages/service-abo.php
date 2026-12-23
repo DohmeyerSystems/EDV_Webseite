@@ -96,7 +96,7 @@ ob_start();
                     <span class="text-sm" style="color:var(--ds-muted)"><?= htmlspecialchars($price['suffix']) ?></span>
                     <p class="text-xs mt-1" style="color:var(--ds-muted)">Monatlich im Voraus, monatlich kündbar. <?= htmlspecialchars(priceTaxNote(false)) ?></p>
                     <?php if ($isMaintenance): ?>
-                        <p class="text-xs mt-2" style="color:var(--ds-muted)">Was genau enthalten ist, mit Reaktionszeiten und Sicherungen: <a href="/wartungsbedingungen#<?= str_starts_with($service['slug'], 'minecraft') ? 'b3' : 'b1' ?>" class="underline underline-offset-2">Wartungsbedingungen</a>.</p>
+                        <p class="text-xs mt-2" style="color:var(--ds-muted)">Was genau enthalten ist, mit Reaktionszeiten und Sicherungen: <a href="/wartungsbedingungen#b1" class="underline underline-offset-2">Wartungsbedingungen</a>.</p>
                     <?php endif; ?>
                 </div>
             </article>

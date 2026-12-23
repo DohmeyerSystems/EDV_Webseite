@@ -88,7 +88,7 @@ ob_start();
                 <p><strong>(1)</strong> Diese Allgemeinen Geschäftsbedingungen ("AGB") gelten für alle Verträge, die über den Online-Shop unter dohmeyer-systems.de zwischen dem Anbieter und dem Kunden geschlossen werden.</p>
                 <p><strong>(2)</strong> Kunden im Sinne dieser AGB sind (i) Verbraucher im Sinne des § 13 BGB und (ii) Unternehmer im Sinne des § 14 BGB.</p>
                 <p><strong>(3)</strong> Abweichende, entgegenstehende oder ergänzende Geschäftsbedingungen des Kunden werden nur dann Vertragsbestandteil, wenn der Anbieter ihrer Geltung ausdrücklich in Textform zustimmt.</p>
-                <p><strong>(4)</strong> Für laufende Wartungs- und Betreuungsleistungen (Website-Wartung, Softwarepflege, Managed Minecraft, Plugin-Flat, Betrieb von HostDesk-Instanzen) gelten ergänzend die <a href="/wartungsbedingungen" class="underline">Wartungsbedingungen</a>.</p>
+                <p><strong>(4)</strong> Für gebuchte Website-Wartung und vereinbarte Pflege von Individualsoftware gelten ergänzend die <a href="/wartungsbedingungen" class="underline">Wartungsbedingungen</a>.</p>
             </div>
         </div>
 

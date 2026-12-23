@@ -1,7 +1,8 @@
 <?php
 /**
  * Wartungsbedingungen (Seite /wartungsbedingungen, pages/legal/wartung.php).
- * Text an einer Stelle: Die Seite zeigt ihn an, die Buchung (pages/service-abo.php) und die HostDesk-Mail verlinken ihn.
+ * Text an einer Stelle: Die Seite zeigt ihn an, die Buchung (pages/service-abo.php) verlinkt ihn.
+ * Gilt nur, wo der Kunde Wartung bucht: Website-Wartung und vereinbarte Softwarepflege. Andere Pakete (Minecraft, HostDesk) laufen nach AGB und Paketbeschreibung.
  * Ein Absatz ist ein String (nummeriert als (1), (2) …), eine Aufzählung ein Array mit dem Schlüssel 'list'.
  * Bei inhaltlichen Änderungen MAINTENANCE_TERMS_VERSION anheben: Sie steht auf der Seite und in der Vertragsvorlage.
  */
@@ -9,7 +10,7 @@
 const MAINTENANCE_TERMS_VERSION = '23.12.2026';
 
 /** Slugs aus dem Service-Katalog, für die diese Bedingungen gelten */
-const MAINTENANCE_SERVICE_SLUGS = ['wartung-basis', 'wartung-plus', 'minecraft-managed-basic', 'minecraft-managed-pro', 'minecraft-plugin-flat'];
+const MAINTENANCE_SERVICE_SLUGS = ['wartung-basis', 'wartung-plus'];
 
 function maintenanceTermsApply(array $service): bool
 {
@@ -22,9 +23,10 @@ function maintenanceTermsGeneral(): array
     $mail = '<a href="mailto:vertrieb@dohmeyer-systems.de" class="underline">vertrieb@dohmeyer-systems.de</a>';
     return [
         ['id' => 'a1', 'num' => '§ 1', 'title' => 'Geltungsbereich', 'items' => [
-            'Diese Wartungsbedingungen gelten für laufende Wartungs- und Betreuungsleistungen von Dohmeyer Systems (Anbieter), die monatlich abgerechnet werden: '
-            . 'Website-Wartung Basis und Plus (auch für WordPress), Pflege von Individualsoftware, Managed Minecraft Basic und Pro, Plugin-Flat '
-            . 'sowie den Betrieb von HostDesk-Instanzen.',
+            'Diese Wartungsbedingungen gelten für Wartungsleistungen von Dohmeyer Systems (Anbieter), die der Kunde ausdrücklich bucht und die monatlich abgerechnet werden: '
+            . 'Website-Wartung Basis und Plus (auch für WordPress) und die Pflege von Individualsoftware, wenn sie im Angebot oder in einem Wartungsvertrag vereinbart ist.',
+            'Für andere Pakete und Produkte, etwa Managed Minecraft, die Plugin-Flat, Webspace oder HostDesk, gelten sie nicht. '
+            . 'Dort gelten die AGB und die Beschreibung des Pakets, es sei denn, eine Wartung nach diesen Bedingungen ist ausdrücklich vereinbart.',
             'Sie ergänzen die <a href="/agb" class="underline">AGB</a>. Widersprechen sie sich, gehen diese Wartungsbedingungen vor. '
             . 'Eine individuelle Vereinbarung, etwa ein unterschriebener Wartungsvertrag mit Leistungsschein oder ein angenommenes Angebot, geht beiden vor.',
             'Was ein Paket genau umfasst, steht in Teil B und in der Paketbeschreibung bei der Buchung.',
@@ -51,7 +53,7 @@ function maintenanceTermsGeneral(): array
             . 'vom Netz nehmen. Er informiert den Kunden unverzüglich. Dafür entstehen keine Kosten.',
         ]],
         ['id' => 'a4', 'num' => '§ 4', 'title' => 'Zeitkontingente', 'items' => [
-            'Enthält ein Paket Arbeitsstunden (Website-Wartung Plus, Plugin-Flat oder ein Kontingent laut Leistungsschein), rechnet der Anbieter in Schritten von 15 Minuten ab.',
+            'Enthält ein Paket Arbeitsstunden (Website-Wartung Plus oder ein Kontingent laut Angebot oder Leistungsschein), rechnet der Anbieter in Schritten von 15 Minuten ab.',
             'Nicht genutzte Zeit verfällt zum Ende des jeweiligen Abrechnungsmonats und wird nicht ausgezahlt oder übertragen.',
             'Reicht das Kontingent für eine Aufgabe nicht, sagt der Anbieter das vorher. Mehraufwand berechnet er nur, wenn der Kunde zustimmt (§ 3 Abs. 2); '
             . 'sonst setzt er die Arbeit im folgenden Monat fort.',
@@ -81,7 +83,7 @@ function maintenanceTermsGeneral(): array
         ['id' => 'a8', 'num' => '§ 8', 'title' => 'Mitwirkung des Kunden', 'items' => [
             'Der Kunde',
             ['list' => [
-                'stellt die nötigen Zugänge bereit (Verwaltung des Systems, Hosting, FTP oder SSH, bei Minecraft das Server-Panel) und hält sie aktuell;',
+                'stellt die nötigen Zugänge bereit (Verwaltung des Systems, Hosting, FTP oder SSH) und hält sie aktuell;',
                 'nennt einen Ansprechpartner, der Rückfragen in angemessener Zeit beantwortet;',
                 'sagt vorher Bescheid, wenn er oder Dritte am System arbeiten, Erweiterungen installieren oder den Hoster wechseln;',
                 'bezahlt Lizenzen für kostenpflichtige Erweiterungen Dritter und stellt sie bereit;',
@@ -95,10 +97,10 @@ function maintenanceTermsGeneral(): array
             'Nach Vertragsende löscht er sie. Der Kunde sollte dann die Zugänge ändern und Konten des Anbieters entfernen.',
         ]],
         ['id' => 'a10', 'num' => '§ 10', 'title' => 'Datenschutz und Auftragsverarbeitung', 'items' => [
-            'Bei der Wartung kann der Anbieter Zugriff auf personenbezogene Daten haben, die der Kunde verarbeitet, zum Beispiel Kontaktanfragen, Kundenkonten oder Spielerdaten. '
+            'Bei der Wartung kann der Anbieter Zugriff auf personenbezogene Daten haben, die der Kunde verarbeitet, zum Beispiel Kontaktanfragen oder Kundenkonten. '
             . 'Er verarbeitet sie dann nur im Auftrag und nach Weisung des Kunden.',
             'Nutzt der Kunde das System nicht ausschließlich privat, schließen die Parteien einen Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. '
-            . 'Der Anbieter stellt ihn bereit; der Kunde fordert ihn per E-Mail an ' . $mail . ' an. Beim Betrieb von HostDesk-Instanzen (Teil B 4) schickt der Anbieter ihn mit der Freigabe der Anfrage; der Kunde schließt ihn ab, bevor er Daten seiner Kunden in HostDesk speichert.',
+            . 'Der Anbieter stellt ihn bereit; der Kunde fordert ihn per E-Mail an ' . $mail . ' an.',
             'Im Übrigen gilt die <a href="/datenschutz" class="underline">Datenschutzerklärung</a>.',
         ]],
         ['id' => 'a11', 'num' => '§ 11', 'title' => 'Vergütung', 'items' => [
@@ -112,8 +114,8 @@ function maintenanceTermsGeneral(): array
             'Der Anbieter kann mit einer Frist von einem Monat zum Ende eines Abrechnungsmonats in Textform kündigen.',
             'Das Recht zur außerordentlichen Kündigung aus wichtigem Grund bleibt unberührt. Ein wichtiger Grund für den Anbieter ist insbesondere, '
             . 'wenn der Kunde trotz Mahnung mit mehr als einem Monatspreis in Verzug ist oder das betreute System für rechtswidrige Zwecke nutzt.',
-            'Nach Vertragsende gibt der Anbieter auf Wunsch innerhalb von 30 Tagen die vorhandenen Sicherungen und Daten in einem üblichen Format heraus '
-            . '(bei HostDesk Datenbank und Dateien, bei Minecraft die Welten und Einstellungen). Danach löscht er sie, soweit ihn keine gesetzliche Pflicht zur Aufbewahrung trifft.',
+            'Nach Vertragsende gibt der Anbieter auf Wunsch innerhalb von 30 Tagen die vorhandenen Sicherungen und Daten in einem üblichen Format heraus. '
+            . 'Danach löscht er sie, soweit ihn keine gesetzliche Pflicht zur Aufbewahrung trifft.',
         ]],
         ['id' => 'a13', 'num' => '§ 13', 'title' => 'Änderungen von Preisen und Leistungen', 'items' => [
             'Änderungen von Preisen oder Leistungen bietet der Anbieter mindestens sechs Wochen vor ihrem Wirksamwerden in Textform an. '
@@ -124,7 +126,7 @@ function maintenanceTermsGeneral(): array
         ['id' => 'a14', 'num' => '§ 14', 'title' => 'Mängel', 'items' => [
             'Hat der Anbieter eine Leistung fehlerhaft erbracht, holt er sie auf Hinweis des Kunden kostenlos nach und beseitigt ihre Folgen. Der Kunde meldet solche Fehler möglichst bald.',
             'Für Verbraucher gelten die gesetzlichen Rechte, bei digitalen Produkten die §§ 327 ff. BGB.',
-            'Für Fehler in Software Dritter (System, Erweiterungen, Server-Software) ist der Anbieter nicht verantwortlich, wohl aber für deren sorgfältige Auswahl und das sachgerechte Einspielen.',
+            'Für Fehler in Software Dritter (System, Themes, Erweiterungen) ist der Anbieter nicht verantwortlich, wohl aber für deren sorgfältige Auswahl und das sachgerechte Einspielen.',
         ]],
         ['id' => 'a15', 'num' => '§ 15', 'title' => 'Haftung', 'items' => [
             'Es gilt die Haftungsregelung der <a href="/agb" class="underline">AGB</a>.',
@@ -192,52 +194,6 @@ function maintenanceTermsPackages(): array
          'notes' => [
             'Nicht enthalten sind der Betrieb von Servern, soweit nicht vereinbart, und Fehler, die durch Änderungen Dritter am Quellcode entstehen.',
             'Für Updates gelten dieselben Nutzungsrechte wie für die ursprüngliche Software.',
-         ]],
-        ['id' => 'b3', 'num' => 'B 3', 'title' => 'Minecraft', 'intro' =>
-            'Der Kunde stellt den Server (eigener oder gemieteter Server) und gibt dem Anbieter Zugriff auf Panel oder SSH.',
-         'tiers' => [
-            ['name' => 'Managed Basic', 'price' => '25 € im Monat', 'items' => [
-                '1 Server.',
-                'Updates von Server-Software und Plugins einmal im Monat. Den Wechsel auf eine neue Minecraft-Hauptversion stimmt der Anbieter vorher ab, weil Plugins dafür passen müssen.',
-                'Sicherung von Welten, Plugin-Einstellungen und Datenbanken einmal pro Woche; aufbewahrt werden die letzten 4 Sicherungen.',
-                'Hilfe bei Störungen: Ursache in den Logs suchen und Fehler in der Konfiguration beheben, bis zu 1 Stunde im Monat, darüber nach Aufwand.',
-                'Support per E-Mail, Reaktionszeit 48 Stunden.',
-            ]],
-            ['name' => 'Managed Pro', 'price' => '49 € im Monat', 'items' => [
-                'Bis zu 3 Server.',
-                'Updates einmal pro Woche.',
-                'Tägliche Sicherung; aufbewahrt werden die letzten 7 täglichen und 4 wöchentlichen Sicherungen.',
-                'Überwachung der Erreichbarkeit mindestens alle 5 Minuten mit Ausfall-Meldung an den Kunden; in den Servicezeiten startet der Anbieter den Server neu oder behebt die Ursache.',
-                'Hilfe bei Störungen bis zu 2 Stunden im Monat.',
-                'Support per E-Mail, Reaktionszeit 24 Stunden.',
-            ]],
-            ['name' => 'Plugin-Flat', 'price' => '149 € im Monat', 'items' => [
-                '3 Entwicklungsstunden im Monat (§ 4) für neue Funktionen, Fehlerbehebung und Updates auf neue Minecraft-Versionen, für Plugins des Kunden.',
-                'Am Quellcode, der in der Flat entsteht, erhält der Kunde mit Bezahlung des jeweiligen Monats das ausschließliche, zeitlich und räumlich unbeschränkte Nutzungsrecht '
-                . 'einschließlich des Rechts zur Bearbeitung. Allgemeine Bausteine, die der Anbieter auch sonst verwendet, darf er weiter nutzen; daran erhält der Kunde ein einfaches Nutzungsrecht.',
-                'Der Kunde erhält Zugriff auf das Quellcode-Repository oder den Quellcode zu jeder Auslieferung.',
-                'Support per E-Mail, Reaktionszeit 48 Stunden.',
-            ]],
-         ],
-         'notes' => [
-            'Nicht enthalten sind Kosten für Server und Hosting, Schutz vor DDoS-Angriffen (Sache des Hosters), Moderation von Spielern und Lizenzen für kostenpflichtige Plugins.',
-         ]],
-        ['id' => 'b4', 'num' => 'B 4', 'title' => 'Betrieb von HostDesk-Instanzen', 'intro' =>
-            'Der Anbieter betreibt die HostDesk-Instanz des Kunden auf seinem Server unter der Domain des Kunden. Die Lizenz ist im Monatspreis enthalten und endet mit dem Vertrag.',
-         'tiers' => [
-            ['name' => 'Betrieb', 'price' => 'laut Buchung', 'items' => [
-                'Bereitstellung von Webspace, Datenbank, geplanten Aufgaben und SSL-Zertifikat (Let’s Encrypt, automatisch verlängert) unter der Domain des Kunden.',
-                'Wartung des Servers: Betriebssystem, PHP und Verwaltungssoftware werden aktuell gehalten und überwacht.',
-                'Neue HostDesk-Versionen stellt der Anbieter bereit; der Kunde spielt sie in seiner Verwaltung ein, wann es ihm passt. '
-                . 'Sicherheitskritische Versionen darf der Anbieter nach Ankündigung selbst einspielen.',
-                'Tägliche Sicherung von Dateien und Datenbank der Instanz, getrennt vom Server aufbewahrt für 7 Tage.',
-                'Support per E-Mail zu Bedienung und Störungen der Instanz, Reaktionszeit 24 Stunden.',
-            ]],
-         ],
-         'notes' => [
-            'Der Kunde richtet den DNS-Eintrag seiner Domain auf den Server des Anbieters und hält ihn aufrecht.',
-            'Nicht enthalten sind die Einrichtung der Systeme, die der Kunde an HostDesk anbindet (etwa Proxmox), Support für die Kunden des Kunden und Kosten der Domain.',
-            'In HostDesk speichert der Kunde Daten seiner eigenen Kunden. Deshalb ist ein Vertrag zur Auftragsverarbeitung nötig (§ 10 Abs. 2).',
          ]],
     ];
 }

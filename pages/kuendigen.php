@@ -4,6 +4,8 @@
  * Sie fragt Art der Kündigung (mit Grund bei außerordentlicher), Angaben zur Person, den Vertrag und den Zeitpunkt ab
  * und endet mit der Schaltfläche „jetzt kündigen“. Danach zeigt sie die Erklärung mit Datum und Uhrzeit des Eingangs
  * zum Speichern (Drucken/PDF, Textdatei); die Eingangsbestätigung geht sofort per E-Mail raus (includes/contracts.php).
+ * Schutz ohne Anmeldung: verstecktes Feld, Cloudflare Turnstile, Grenzen je Sitzung, IP (als HMAC) und Empfängeradresse.
+ * Wer an der Prüfung scheitert, bekommt immer den Weg per E-Mail genannt, damit das Kündigen nie ganz versperrt ist.
  */
 require_once __DIR__ . '/../includes/contracts.php';
 
@@ -73,6 +75,8 @@ if (!$contracts) {
     $form['contract'] = count($contracts) === 1 ? $contracts[0]['key'] : '';
 }
 
+$turnstileOn = !$userId && defined('TURNSTILE_SITE_KEY') && TURNSTILE_SITE_KEY !== '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$record) {
     $form = array_merge($form, array_intersect_key($_POST, $form));
     // Ausgefülltes Feld, das Menschen nicht sehen: Bot. Er bekommt dieselbe Antwort wie ein Fehler, nur ohne Hinweis.
@@ -82,15 +86,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$record) {
         $errors['form'] = 'Die Kündigung ließ sich nicht absenden. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.';
     } elseif (count($recent) >= 10) {
         $errors['form'] = 'Sie haben in der letzten Stunde schon viele Kündigungen abgeschickt. Bitte schreiben Sie mir für weitere an ' . SITE_EMAIL . '.';
+    } elseif (!$userId && $turnstileOn && !verifyTurnstile((string) ($_POST['cf-turnstile-response'] ?? ''), $_SERVER['REMOTE_ADDR'] ?? '')) {
+        // Angemeldete haben die Prüfung schon beim Login bestanden; Gäste bestätigen hier, dass sie ein Mensch sind
+        $errors['form'] = 'Die Sicherheitsprüfung hat nicht geklappt. Bitte bestätigen Sie sie unten noch einmal und senden Sie erneut ab. '
+            . 'Lädt sie nicht (etwa wegen eines Werbeblockers), kündigen Sie einfach per E-Mail an ' . SITE_EMAIL . '.';
     } else {
         [$data, $errors] = contractCancellationValidate($_POST, $contracts);
         if (!$errors) {
             try {
-                $saved = contractCancellationSubmit($data, $userId);
-                $_SESSION['cancellation_refs'] = array_slice(array_merge($_SESSION['cancellation_refs'] ?? [], [$saved['reference']]), -20);
-                $_SESSION['cancellation_times'] = array_merge($recent, [time()]);
-                header('Location: /kuendigen?bestaetigt=' . rawurlencode($saved['reference']));
-                exit;
+                $remember = function (string $ref) use ($recent): void {
+                    $_SESSION['cancellation_refs'] = array_slice(array_merge($_SESSION['cancellation_refs'] ?? [], [$ref]), -20);
+                    $_SESSION['cancellation_times'] = array_merge($recent, [time()]);
+                    header('Location: /kuendigen?bestaetigt=' . rawurlencode($ref));
+                    exit;
+                };
+                // Doppelt abgeschickt: dieselbe Erklärung zeigen statt einer zweiten Kündigung und zweiten Mail
+                if ($dup = contractCancellationRecentDuplicate($data, $userId)) $remember($dup);
+                $ipHash = $userId ? null : contractCancellationIpHash($_SERVER['REMOTE_ADDR'] ?? '');
+                $limit = $userId ? null : contractCancellationGuestLimit($data['email'], $ipHash);
+                if ($limit) {
+                    $errors['form'] = $limit;
+                } else {
+                    $remember(contractCancellationSubmit($data, $userId, $ipHash)['reference']);
+                }
             } catch (Throwable $e) {
                 error_log('[Kündigung] Speichern fehlgeschlagen: ' . $e->getMessage());
                 $errors['form'] = 'Die Kündigung ließ sich gerade nicht speichern. Bitte versuchen Sie es noch einmal oder kündigen Sie per E-Mail an ' . SITE_EMAIL . '.';
@@ -259,6 +277,16 @@ ob_start();
             </fieldset>
 
             <div class="border-t pt-6" style="border-color:var(--ds-border)">
+                <?php if ($turnstileOn): ?>
+                <div class="mb-5">
+                    <div class="cf-turnstile" data-sitekey="<?= htmlspecialchars(TURNSTILE_SITE_KEY) ?>" data-theme="light" data-language="de"
+                         data-callback="kTsOk" data-error-callback="kTsFail" data-expired-callback="kTsFail" data-timeout-callback="kTsFail"></div>
+                    <p id="turnstile-error" class="ds-hint mt-2" hidden>
+                        Die Sicherheitsprüfung lädt nicht, oft wegen eines Werbeblockers. Laden Sie die Seite neu oder kündigen Sie per E-Mail an
+                        <a href="mailto:<?= SITE_EMAIL ?>" class="underline underline-offset-2"><?= SITE_EMAIL ?></a>; das ist genauso wirksam.
+                    </p>
+                </div>
+                <?php endif; ?>
                 <button type="submit" class="ds-btn ds-btn--navy w-full sm:w-auto text-base">jetzt kündigen</button>
                 <p class="text-sm mt-3" style="color:var(--ds-muted)">
                     Mit dem Klick ist Ihre Kündigung abgegeben. Fragen dazu beantworte ich unter <a href="mailto:<?= SITE_EMAIL ?>" class="underline underline-offset-2"><?= SITE_EMAIL ?></a>.
@@ -287,6 +315,12 @@ ob_start();
     if (form.querySelector('input[type="radio"][name="contract"]')) toggle('contract', 'other', '[data-contract-text]');
     toggle('kind', 'ausserordentlich', '[data-reason]');
     toggle('timing', 'date', '[data-date]');
+    const tsError = document.getElementById('turnstile-error');
+    if (tsError) {
+        window.kTsOk = () => { tsError.hidden = true; };
+        window.kTsFail = () => { tsError.hidden = false; };
+        setTimeout(() => { if (typeof turnstile === 'undefined') tsError.hidden = false; }, 6000);
+    }
     const summary = document.querySelector('[data-error-summary]');
     const firstInvalid = form.querySelector('[aria-invalid="true"]');
     if (firstInvalid) firstInvalid.focus(); else if (summary) summary.focus();
@@ -295,5 +329,8 @@ ob_start();
 <?php endif; ?>
 <?php
 $content = ob_get_clean();
+if ($turnstileOn && !$record) {
+    $extraHead = '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>';
+}
 $hideFooterCta = true;   // beim Kündigen keine Werbung für neue Projekte
 include __DIR__ . '/../templates/layout.php';

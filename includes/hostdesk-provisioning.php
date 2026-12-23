@@ -151,8 +151,8 @@ function hostdeskPaymentLinkMail(array $sub, ?string $checkoutUrl): array
         . '<li>Ich stelle Ihre HostDesk-Instanz bereit und schicke Ihnen innerhalb von ' . HOSTDESK_PROVISION_HOURS . ' Stunden Adresse und Installationscode.</li>'
         . '<li>Sie richten HostDesk im Browser ein: Firma, Admin-Konto, fertig.</li>'
         . '</ol>'
-        . '<p>Das Abo ist monatlich kündbar; eine E-Mail an ' . $h(SITE_EMAIL) . ' genügt.</p>'
-        . '<p>Es gelten die <a href="' . SITE_URL . '/agb">AGB</a> und die <a href="' . SITE_URL . '/wartungsbedingungen#b4">Wartungsbedingungen</a> (Betrieb von HostDesk-Instanzen). '
+        . '<p>Das Abo ist monatlich kündbar: über <a href="' . SITE_URL . '/kuendigen">„Verträge hier kündigen“</a> oder per E-Mail an ' . $h(SITE_EMAIL) . '.</p>'
+        . '<p>Es gelten die <a href="' . SITE_URL . '/agb">AGB</a>; was der Betrieb Ihrer Instanz umfasst, steht unter <a href="' . SITE_URL . '/hostdesk#betrieb">So betreibe ich Ihre Instanz</a>. '
         . 'Da Sie in HostDesk Daten Ihrer Kunden speichern, schicke ich Ihnen einen Vertrag zur Auftragsverarbeitung; bitte schicken Sie ihn unterschrieben zurück, bevor Sie echte Kundendaten eintragen.</p>';
     return ['subject' => 'Ihre HostDesk-Anfrage ist freigegeben: Abo einrichten', 'html' => hostdeskMailLayout($html)];
 }

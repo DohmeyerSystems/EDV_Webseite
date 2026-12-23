@@ -5,7 +5,7 @@
 require_once __DIR__ . '/../../includes/maintenance-terms.php';
 
 $pageTitle = 'Wartungsbedingungen – Dohmeyer Systems';
-$pageDescription = 'Bedingungen und Leistungsbeschreibungen für Website-Wartung, Softwarepflege, Managed Minecraft und den Betrieb von HostDesk.';
+$pageDescription = 'Bedingungen und Leistungsbeschreibungen für gebuchte Website-Wartung und vereinbarte Softwarepflege.';
 
 $general  = maintenanceTermsGeneral();
 $packages = maintenanceTermsPackages();
@@ -37,7 +37,7 @@ ob_start();
             <p class="text-sm font-semibold mb-2" style="color:var(--ds-navy-600)">Ergänzung zu den <a href="/agb" class="underline underline-offset-2">AGB</a></p>
             <h1 class="font-display text-3xl md:text-[40px] font-extrabold leading-tight mb-3">Wartungsbedingungen</h1>
             <p class="text-[15px] leading-relaxed" style="color:var(--ds-muted)">
-                Für Website-Wartung, Pflege von Individualsoftware, Managed Minecraft, Plugin-Flat und den Betrieb von HostDesk-Instanzen.
+                Für gebuchte Website-Wartung und vereinbarte Pflege von Individualsoftware. Andere Pakete laufen nach den AGB.
                 Teil A gilt für alle, Teil B beschreibt, was jedes Paket enthält. Stand: <?= MAINTENANCE_TERMS_VERSION ?>.
             </p>
         </header>

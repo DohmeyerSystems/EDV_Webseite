@@ -166,6 +166,16 @@ $needs = [
     ['fa-signal', 'Für die Statusseite (nur im Paket)', 'Eigenen Webspace mit PHP 8.1 oder neuer, MySQL 5.7+ oder MariaDB 10.3+ und einem Cronjob jede Minute, oder das Docker-Paket. Mehr auf der Seite zur <a href="/statusseite" class="underline underline-offset-2" style="color:var(--ds-navy-700)">Statusseite</a>.'],
 ];
 
+// Betrieb der Instanz: gilt mit den AGB, keine Wartungsbedingungen (die gelten nur für gebuchte Website-Wartung)
+$operation = [
+    ['fa-server', 'Hosting', 'Webspace, Datenbank, Cronjob und SSL-Zertifikat (Let’s Encrypt, verlängert sich selbst) unter Ihrer Domain auf meinem Server. Die Lizenz ist im Monatspreis enthalten und endet mit dem Abo.'],
+    ['fa-shield-halved', 'Server aktuell', 'Betriebssystem, PHP und Serversoftware halte ich aktuell und überwache den Server.'],
+    ['fa-arrows-rotate', 'HostDesk-Updates', 'Neue Versionen stelle ich bereit, Sie spielen sie in Ihrer Verwaltung ein, wann es Ihnen passt. Schließt ein Update eine Sicherheitslücke, darf ich es nach Ankündigung selbst einspielen.'],
+    ['fa-box-archive', 'Sicherung', 'Täglich Dateien und Datenbank Ihrer Instanz, getrennt vom Server aufbewahrt für 7 Tage.'],
+    ['fa-envelope', 'Support', 'Per E-Mail zu Bedienung und Störungen Ihrer Instanz, Antwort in der Regel innerhalb von 24 Stunden an Werktagen. Nicht enthalten: Einrichtung Ihrer Systeme wie Proxmox und Support für Ihre Kunden.'],
+    ['fa-user-shield', 'Daten Ihrer Kunden', 'Dafür schließen wir einen Vertrag zur Auftragsverarbeitung; ich schicke ihn mit der Freigabe Ihrer Anfrage. Nach dem Ende des Abos bekommen Sie auf Wunsch 30 Tage lang Datenbank und Dateien, danach lösche ich sie.'],
+];
+
 $steps = [
     ['Ich prüfe Ihre Anfrage', 'und melde mich innerhalb von 24 Stunden per E-Mail.'],
     ['Sie richten das Monatsabo ein', 'über den Link in meiner E-Mail. Danach stelle ich Ihre HostDesk-Instanz bereit und schicke Ihnen innerhalb von ' . HOSTDESK_PROVISION_HOURS . ' Stunden Adresse und Installationscode.'],
@@ -382,6 +392,22 @@ echo ds_hero([
         <h2 id="brauchen-titel" class="font-display font-extrabold text-3xl leading-tight mb-8">Was Sie brauchen</h2>
         <dl class="grid gap-x-10 gap-y-7 md:grid-cols-2 lg:grid-cols-3 text-[15px] leading-relaxed">
             <?php foreach ($needs as [$icon, $t, $d]): ?>
+                <div>
+                    <dt class="font-semibold text-[16px]"><i class="fas <?= $icon ?> text-sm mr-2" style="color:var(--ds-navy-600)" aria-hidden="true"></i><?= $t ?></dt>
+                    <dd class="mt-1.5" style="color:var(--ds-ink-soft)"><?= $d ?></dd>
+                </div>
+            <?php endforeach; ?>
+        </dl>
+    </div>
+</section>
+
+<!-- Betrieb -->
+<section id="betrieb" class="py-16 md:py-20 scroll-mt-20" aria-labelledby="betrieb-titel">
+    <div class="ds-container">
+        <h2 id="betrieb-titel" class="font-display font-extrabold text-3xl leading-tight mb-2">So betreibe ich Ihre Instanz</h2>
+        <p class="mb-8 max-w-2xl" style="color:var(--ds-muted)">Das gehört zum Monatspreis. Es gelten die <a href="/agb" class="underline underline-offset-2" style="color:var(--ds-navy-700)">AGB</a>; das Abo ist monatlich kündbar.</p>
+        <dl class="grid gap-x-10 gap-y-7 md:grid-cols-2 lg:grid-cols-3 text-[15px] leading-relaxed">
+            <?php foreach ($operation as [$icon, $t, $d]): ?>
                 <div>
                     <dt class="font-semibold text-[16px]"><i class="fas <?= $icon ?> text-sm mr-2" style="color:var(--ds-navy-600)" aria-hidden="true"></i><?= $t ?></dt>
                     <dd class="mt-1.5" style="color:var(--ds-ink-soft)"><?= $d ?></dd>
