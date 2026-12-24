@@ -25,3 +25,6 @@ uploads/**
 cache/*
 !cache/.gitkeep
 *.log
+
+# Python-Cache (tools/docuseal)
+__pycache__/

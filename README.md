@@ -100,6 +100,7 @@ Test: `php tests/csrf/run.php`.
 ├── scripts/             # Einmalige Migrations-/Backfill-Skripte
 ├── templates/           # Layouts (öffentlich, Dashboard, Admin, PM)
 ├── tests/               # Tests: tests/haben, tests/quotes, tests/stripe, tests/csrf (je run.php)
+├── tools/               # Tailwind-Build, .htaccess-Prüfung, Wartungsvertrag für DocuSeal (tools/docuseal)
 ├── uploads/             # Laufzeit-Uploads (nicht im Git)
 └── cache/               # Laufzeit-Cache (nicht im Git)
 ```
@@ -168,6 +169,7 @@ Die monatliche Abbuchung der Abos übernimmt Stripe Billing selbst, dafür gibt 
 | SMTP (Office 365) | E-Mail-Versand | `SMTP_*` bzw. `config/smtp-config.json` |
 | Cloudflare Turnstile | Bot-Schutz Login/Registrierung | `TURNSTILE_*` |
 | GitHub | Plugin-Downloads | `GITHUB_API_TOKEN` |
+| DocuSeal (eigener Server) | Wartungsvertrag online ausfüllen und unterschreiben; noch nicht an die Website angebunden | siehe `tools/docuseal/README.md` |
 
 ---
 

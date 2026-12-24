@@ -1,0 +1,1185 @@
+{
+ "quelle": "wartungsvertrag.pdf",
+ "seiten": 13,
+ "felder": [
+  {
+   "name": "Firma",
+   "type": "text",
+   "role": "Kunde",
+   "required": true,
+   "areas": [
+    {
+     "page": 0,
+     "x": 0.38595,
+     "y": 0.24846,
+     "w": 0.4894,
+     "h": 0.02085
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Anschrift",
+   "type": "text",
+   "role": "Kunde",
+   "required": true,
+   "areas": [
+    {
+     "page": 0,
+     "x": 0.38595,
+     "y": 0.27525,
+     "w": 0.4894,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Vertreten durch",
+   "type": "text",
+   "role": "Kunde",
+   "required": true,
+   "areas": [
+    {
+     "page": 0,
+     "x": 0.38595,
+     "y": 0.30209,
+     "w": 0.4894,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "USt-IdNr.",
+   "type": "text",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 0,
+     "x": 0.38595,
+     "y": 0.32894,
+     "w": 0.4894,
+     "h": 0.02093
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Ort und Datum Anbieter",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": true,
+   "areas": [
+    {
+     "page": 1,
+     "x": 0.22612,
+     "y": 0.70718,
+     "w": 0.21576,
+     "h": 0.01841
+    },
+    {
+     "page": 7,
+     "x": 0.22612,
+     "y": 0.08264,
+     "w": 0.21576,
+     "h": 0.01841
+    }
+   ],
+   "title": "Ort, Datum",
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "bottom"
+   }
+  },
+  {
+   "name": "Ort und Datum Kunde",
+   "type": "text",
+   "role": "Kunde",
+   "required": true,
+   "areas": [
+    {
+     "page": 1,
+     "x": 0.61768,
+     "y": 0.70718,
+     "w": 0.21576,
+     "h": 0.01841
+    },
+    {
+     "page": 7,
+     "x": 0.61768,
+     "y": 0.08264,
+     "w": 0.21576,
+     "h": 0.01841
+    }
+   ],
+   "title": "Ort, Datum",
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "bottom"
+   }
+  },
+  {
+   "name": "Unterschrift Anbieter",
+   "type": "signature",
+   "role": "Dohmeyer Systems",
+   "required": true,
+   "areas": [
+    {
+     "page": 1,
+     "x": 0.13019,
+     "y": 0.72156,
+     "w": 0.2942,
+     "h": 0.05405
+    },
+    {
+     "page": 7,
+     "x": 0.13019,
+     "y": 0.09701,
+     "w": 0.2942,
+     "h": 0.05405
+    }
+   ],
+   "title": "Unterschrift"
+  },
+  {
+   "name": "Unterschrift Kunde",
+   "type": "signature",
+   "role": "Kunde",
+   "required": true,
+   "areas": [
+    {
+     "page": 1,
+     "x": 0.52175,
+     "y": 0.72156,
+     "w": 0.2942,
+     "h": 0.05405
+    },
+    {
+     "page": 7,
+     "x": 0.52175,
+     "y": 0.09701,
+     "w": 0.2942,
+     "h": 0.05405
+    }
+   ],
+   "title": "Unterschrift"
+  },
+  {
+   "name": "Name und Funktion Kunde",
+   "type": "text",
+   "role": "Kunde",
+   "required": true,
+   "areas": [
+    {
+     "page": 1,
+     "x": 0.52175,
+     "y": 0.80387,
+     "w": 0.3573,
+     "h": 0.01841
+    },
+    {
+     "page": 7,
+     "x": 0.52175,
+     "y": 0.17932,
+     "w": 0.3573,
+     "h": 0.01841
+    }
+   ],
+   "title": "Name und Funktion (in Druckbuchstaben)",
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "bottom"
+   }
+  },
+  {
+   "name": "Website-Wartung",
+   "type": "radio",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.39198,
+     "y": 0.18633,
+     "w": 0.01581,
+     "h": 0.01118,
+     "option": "Basis"
+    },
+    {
+     "page": 2,
+     "x": 0.47052,
+     "y": 0.18633,
+     "w": 0.01579,
+     "h": 0.01118,
+     "option": "Plus"
+    }
+   ],
+   "options": [
+    "Basis",
+    "Plus"
+   ]
+  },
+  {
+   "name": "Softwarepflege",
+   "type": "checkbox",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.39198,
+     "y": 0.21318,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Weitere Wartung",
+   "type": "checkbox",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.39198,
+     "y": 0.24002,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Weitere Wartung Beschreibung",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.41266,
+     "y": 0.23497,
+     "w": 0.2942,
+     "h": 0.01841
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "bottom"
+   }
+  },
+  {
+   "name": "Vertragsbeginn",
+   "type": "date",
+   "role": "Dohmeyer Systems",
+   "required": true,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.38595,
+     "y": 0.27679,
+     "w": 0.48936,
+     "h": 0.02093
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center",
+    "format": "DD.MM.YYYY"
+   }
+  },
+  {
+   "name": "System 1 Name",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": true,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.12565,
+     "y": 0.37758,
+     "w": 0.18105,
+     "h": 0.02123
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "System 1 Adresse",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": true,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.3151,
+     "y": 0.37758,
+     "w": 0.18108,
+     "h": 0.02123
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "System 1 Software",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.50458,
+     "y": 0.37758,
+     "w": 0.18108,
+     "h": 0.02123
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "System 1 Hoster",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.69407,
+     "y": 0.37758,
+     "w": 0.18125,
+     "h": 0.02123
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "System 2 Name",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.12565,
+     "y": 0.40474,
+     "w": 0.18105,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "System 2 Adresse",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.3151,
+     "y": 0.40474,
+     "w": 0.18108,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "System 2 Software",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.50458,
+     "y": 0.40474,
+     "w": 0.18108,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "System 2 Hoster",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.69407,
+     "y": 0.40474,
+     "w": 0.18125,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "System 3 Name",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.12565,
+     "y": 0.43159,
+     "w": 0.18105,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "System 3 Adresse",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.3151,
+     "y": 0.43159,
+     "w": 0.18108,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "System 3 Software",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.50458,
+     "y": 0.43159,
+     "w": 0.18108,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "System 3 Hoster",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.69407,
+     "y": 0.43159,
+     "w": 0.18125,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Monatspauschale netto in Euro",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": true,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.39198,
+     "y": 0.49035,
+     "w": 0.05884,
+     "h": 0.01841
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "bottom"
+   }
+  },
+  {
+   "name": "Stundenkontingent je Monat",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.39198,
+     "y": 0.51719,
+     "w": 0.05884,
+     "h": 0.01841
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "bottom"
+   }
+  },
+  {
+   "name": "Stundensatz netto in Euro",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": true,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.39198,
+     "y": 0.55841,
+     "w": 0.05884,
+     "h": 0.01841
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "bottom"
+   }
+  },
+  {
+   "name": "Zahlungsweise",
+   "type": "radio",
+   "role": "Dohmeyer Systems",
+   "required": true,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.39198,
+     "y": 0.60468,
+     "w": 0.01581,
+     "h": 0.01118,
+     "option": "Rechnung"
+    },
+    {
+     "page": 2,
+     "x": 0.58232,
+     "y": 0.60468,
+     "w": 0.01579,
+     "h": 0.01118,
+     "option": "SEPA-Lastschrift"
+    },
+    {
+     "page": 2,
+     "x": 0.75104,
+     "y": 0.60468,
+     "w": 0.01581,
+     "h": 0.01118,
+     "option": "Stripe"
+    }
+   ],
+   "options": [
+    "Rechnung",
+    "SEPA-Lastschrift",
+    "Stripe"
+   ]
+  },
+  {
+   "name": "Abweichung Servicezeiten",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.38595,
+     "y": 0.65992,
+     "w": 0.48936,
+     "h": 0.02085
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Abweichung Reaktionszeiten",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.38595,
+     "y": 0.68671,
+     "w": 0.48936,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Abweichung Datensicherung",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.38595,
+     "y": 0.71355,
+     "w": 0.48936,
+     "h": 0.03528
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Abweichung Update-Rhythmus",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.38595,
+     "y": 0.75477,
+     "w": 0.48936,
+     "h": 0.02091
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Weitere Vereinbarungen",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.38595,
+     "y": 0.78161,
+     "w": 0.48936,
+     "h": 0.02093
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Anbieter Telefon",
+   "type": "text",
+   "role": "Dohmeyer Systems",
+   "required": false,
+   "areas": [
+    {
+     "page": 2,
+     "x": 0.72413,
+     "y": 0.86802,
+     "w": 0.15118,
+     "h": 0.0356
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Ansprechpartner Name",
+   "type": "text",
+   "role": "Kunde",
+   "required": true,
+   "areas": [
+    {
+     "page": 3,
+     "x": 0.28503,
+     "y": 0.11531,
+     "w": 0.18478,
+     "h": 0.02123
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Ansprechpartner E-Mail",
+   "type": "text",
+   "role": "Kunde",
+   "required": true,
+   "areas": [
+    {
+     "page": 3,
+     "x": 0.47821,
+     "y": 0.11531,
+     "w": 0.23753,
+     "h": 0.02123
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Ansprechpartner Telefon",
+   "type": "text",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 3,
+     "x": 0.72413,
+     "y": 0.11531,
+     "w": 0.15117,
+     "h": 0.02123
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Vertretung Name",
+   "type": "text",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 3,
+     "x": 0.28503,
+     "y": 0.14248,
+     "w": 0.18478,
+     "h": 0.03528
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Vertretung E-Mail",
+   "type": "text",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 3,
+     "x": 0.47821,
+     "y": 0.14248,
+     "w": 0.23753,
+     "h": 0.03528
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Vertretung Telefon",
+   "type": "text",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 3,
+     "x": 0.72413,
+     "y": 0.14248,
+     "w": 0.15117,
+     "h": 0.03528
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "center"
+   }
+  },
+  {
+   "name": "Zweck Wartung und Fehlerbehebung",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.31687,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Zweck Datensicherung",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.34799,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Zweck Sonstiges",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.36474,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Zweck Sonstiges Beschreibung",
+   "type": "text",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.35387,
+     "y": 0.35969,
+     "w": 0.19614,
+     "h": 0.01841
+    }
+   ],
+   "title": "Weiterer Zweck",
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "bottom"
+   }
+  },
+  {
+   "name": "Daten Kontaktdaten",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.39158,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Daten Kunden- und Vertragsdaten",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.40833,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Daten Rechnungs- und Zahlungsdaten",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.42508,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Daten Zugangsdaten",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.44183,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Daten Nutzungs- und Protokolldaten",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.45858,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Daten Anfragen und Tickets",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.47532,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Daten Sonstige",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.49207,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Daten Sonstige Beschreibung",
+   "type": "text",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.35387,
+     "y": 0.48702,
+     "w": 0.19614,
+     "h": 0.01841
+    }
+   ],
+   "title": "Weitere Datenarten",
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "bottom"
+   }
+  },
+  {
+   "name": "Betroffene Kunden und Interessenten",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.51892,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Betroffene Websitebesucher",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.53566,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Betroffene Beschäftigte",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.55241,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Betroffene Sonstige",
+   "type": "checkbox",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.33319,
+     "y": 0.56916,
+     "w": 0.01581,
+     "h": 0.01118
+    }
+   ]
+  },
+  {
+   "name": "Betroffene Sonstige Beschreibung",
+   "type": "text",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.35387,
+     "y": 0.56411,
+     "w": 0.19614,
+     "h": 0.01841
+    }
+   ],
+   "title": "Weitere betroffene Personen",
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "bottom"
+   }
+  },
+  {
+   "name": "Besondere Kategorien nach Art. 9 DSGVO",
+   "type": "text",
+   "role": "Kunde",
+   "required": false,
+   "areas": [
+    {
+     "page": 4,
+     "x": 0.43952,
+     "y": 0.6077,
+     "w": 0.19614,
+     "h": 0.01841
+    }
+   ],
+   "preferences": {
+    "font_size": 9,
+    "align": "left",
+    "valign": "bottom"
+   }
+  }
+ ]
+}
