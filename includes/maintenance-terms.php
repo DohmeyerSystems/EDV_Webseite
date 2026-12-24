@@ -61,7 +61,7 @@ function maintenanceTermsGeneral(): array
         ]],
         ['id' => 'a5', 'num' => '§ 5', 'title' => 'Servicezeiten, Meldungen und Reaktionszeiten', 'items' => [
             'Servicezeiten sind Montag bis Freitag von 9 bis 17 Uhr, außer an gesetzlichen Feiertagen in Niedersachsen sowie am 24. und 31. Dezember. '
-            . 'Ausgenommen sind außerdem Betriebsferien des Anbieters an bis zu 15 Werktagen im Kalenderjahr, die er dem Kunden mindestens 14 Tage vorher per E-Mail ankündigt. '
+            . 'Ausgenommen sind außerdem Betriebsferien des Anbieters an bis zu 15 Werktagen im Kalenderjahr, die er mindestens 14 Tage vorher mit einem Hinweis auf seiner Website und im Kundenbereich ankündigt. '
             . 'Diese Tage zählen auch bei Fristen, die in Werktagen bemessen sind, nicht mit.',
             'Störungen und Wünsche meldet der Kunde per E-Mail an ' . $mail . ' oder über ein <a href="/ticket" class="underline">Support-Ticket</a>.',
             'Die Reaktionszeit ist die Zeit bis zur ersten Rückmeldung eines Menschen mit einer Einschätzung des Problems. Sie wird ab Eingang der Meldung in Stunden gezählt; '
