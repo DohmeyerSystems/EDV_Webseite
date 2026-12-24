@@ -7,7 +7,7 @@
  * Bei inhaltlichen Änderungen MAINTENANCE_TERMS_VERSION anheben: Sie steht auf der Seite und in der Vertragsvorlage.
  */
 
-const MAINTENANCE_TERMS_VERSION = '23.12.2026';
+const MAINTENANCE_TERMS_VERSION = '24.12.2026';
 
 /** Slugs aus dem Service-Katalog, für die diese Bedingungen gelten */
 const MAINTENANCE_SERVICE_SLUGS = ['wartung-basis', 'wartung-plus'];
@@ -60,7 +60,9 @@ function maintenanceTermsGeneral(): array
             'Die verbrauchte Zeit steht im Monatsbericht oder wird auf Anfrage mitgeteilt.',
         ]],
         ['id' => 'a5', 'num' => '§ 5', 'title' => 'Servicezeiten, Meldungen und Reaktionszeiten', 'items' => [
-            'Servicezeiten sind Montag bis Freitag von 9 bis 17 Uhr, außer an gesetzlichen Feiertagen in Niedersachsen sowie am 24. und 31. Dezember.',
+            'Servicezeiten sind Montag bis Freitag von 9 bis 17 Uhr, außer an gesetzlichen Feiertagen in Niedersachsen sowie am 24. und 31. Dezember. '
+            . 'Ausgenommen sind außerdem Betriebsferien des Anbieters an bis zu 15 Werktagen im Kalenderjahr, die er dem Kunden mindestens 14 Tage vorher per E-Mail ankündigt. '
+            . 'Diese Tage zählen auch bei Fristen, die in Werktagen bemessen sind, nicht mit.',
             'Störungen und Wünsche meldet der Kunde per E-Mail an ' . $mail . ' oder über ein <a href="/ticket" class="underline">Support-Ticket</a>.',
             'Die Reaktionszeit ist die Zeit bis zur ersten Rückmeldung eines Menschen mit einer Einschätzung des Problems. Sie wird ab Eingang der Meldung in Stunden gezählt; '
             . 'Samstage, Sonntage und die Tage nach Abs. 1 zählen nicht mit. Beispiel: Meldung am Freitag um 16 Uhr, Reaktionszeit 24 Stunden, Rückmeldung bis Montag um 16 Uhr.',
