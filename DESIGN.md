@@ -499,6 +499,14 @@ Griffig und direkt.
 - „Nur notwendige“ und „Alle akzeptieren“ sind gleich gewichtet (beide weiß, nebeneinander). Einstellungen und
   Datenschutz stehen als Links im Text. Auf dem Handy höchstens ein Viertel der Höhe.
 
+### Ankündigungs-Banner
+- Leiste über der Navigation, Inhalt in derselben Breite wie die Navigation (1240px), 14px, auf dem Handy 13px.
+- Info ist Marineblau Nacht mit Champagner-Icon und wirkt wie ein Teil des Kopfs. Warnung, Fehler und Erfolg
+  nutzen die hellen Status-Flächen (Fläche, Linie, Text) und fallen bewusst auf.
+- Icons aus Font Awesome, keine Emoji. Keine Verläufe, Schatten oder pulsierenden Icons. Schließen ist ein
+  44px-Symbolknopf mit `aria-label`.
+- Code an einer Stelle: `includes/site-banner.php`, auch für die Vorschau im Admin.
+
 ### Leistungskarten (/services)
 - Knopf immer Navy, beschriftet nach Preismodell: „Paket buchen“, „Festpreis anfragen“, „Projekt anfragen“,
   „Beratung anfragen“. Gold bleibt dem Formular dahinter.

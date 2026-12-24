@@ -48,22 +48,23 @@ $showOnLabels = [
         </button>
     </div>
 
-    <!-- Live preview of how banners look -->
+    <!-- Vorschau: dieselbe Darstellung wie auf der Website -->
     <div class="mb-6 bg-white rounded-xl border border-gray-200 p-4">
         <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Vorschau der Banner-Typen</p>
-        <div class="space-y-2 rounded-lg overflow-hidden border border-gray-100">
-            <div class="bg-blue-50 text-blue-800 border-b border-blue-200 px-4 py-2.5 flex items-center gap-2 text-sm">
-                <span>💬</span><span>Info-Banner – allgemeine Informationen für Kunden</span>
-            </div>
-            <div class="bg-yellow-50 text-yellow-800 border-b border-yellow-200 px-4 py-2.5 flex items-center gap-2 text-sm">
-                <span>⚠️</span><span>Warnungs-Banner – wichtige Hinweise, geplante Wartungsarbeiten</span>
-            </div>
-            <div class="bg-red-50 text-red-800 border-b border-red-200 px-4 py-2.5 flex items-center gap-2 text-sm">
-                <span>🚨</span><span>Alert-Banner – kritische Störungen oder dringende Meldungen</span>
-            </div>
-            <div class="bg-green-50 text-green-800 px-4 py-2.5 flex items-center gap-2 text-sm">
-                <span>✅</span><span>Erfolgs-Banner – positive Mitteilungen, abgeschlossene Updates</span>
-            </div>
+        <div class="rounded-lg overflow-hidden border border-gray-100">
+            <?php
+            require_once __DIR__ . '/../../includes/site-banner.php';
+            echo siteBannerStyles();
+            $previewTexts = [
+                'info'    => 'Info – allgemeine Hinweise, z. B. Betriebsferien oder Erreichbarkeit',
+                'warning' => 'Warnung – geplante Wartungsarbeiten, wichtige Hinweise',
+                'alert'   => 'Alert – kritische Störungen oder dringende Meldungen',
+                'success' => 'Erfolg – abgeschlossene Updates, positive Mitteilungen',
+            ];
+            foreach ($previewTexts as $previewType => $previewText) {
+                echo renderSiteBanner(['type' => $previewType, 'message' => $previewText, 'dismissible' => false]);
+            }
+            ?>
         </div>
     </div>
 
