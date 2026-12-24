@@ -323,7 +323,7 @@ ob_start();
         <!-- Last Updated -->
         <div class="bg-gray-50 rounded-xl border border-gray-200 p-6 mb-8">
             <p class="text-sm text-gray-600">
-                <strong>Stand:</strong> <?php echo date('d.m.Y'); ?>
+                <strong>Stand:</strong> 27.11.2026
             </p>
         </div>
 

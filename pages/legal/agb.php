@@ -1,6 +1,9 @@
 <?php
-$pageTitle = t('legal.agb.page_title');
-$pageDescription = t('legal.agb.page_description');
+// Bei inhaltlichen Änderungen anheben: Kunden sehen hier, welche Fassung sie angenommen haben.
+const AGB_VERSION = '23.12.2026';
+
+$pageTitle = 'AGB – Dohmeyer Systems';
+$pageDescription = 'Allgemeine Geschäftsbedingungen von Dohmeyer Systems für Projekte, Abos und Hosting.';
 
 ob_start();
 ?>
@@ -23,15 +26,15 @@ ob_start();
                 <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z" clip-rule="evenodd"></path>
                 </svg>
-                <?php echo t('legal.agb.badge'); ?>
+                Rechtliches
             </div>
 
-            <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 leading-tight">
-                <?php echo t('legal.agb.h1'); ?>
+            <h1 class="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 leading-tight [overflow-wrap:anywhere] [hyphens:auto]">
+                Allgemeine Geschäftsbedingungen
             </h1>
 
             <p class="text-lg md:text-xl text-gray-200 max-w-3xl mx-auto">
-                Stand: <?= date('d.m.Y'); ?> <!-- TODO: [VARIABLE: Datum/Version] -->
+                Stand: <?= AGB_VERSION ?>
             </p>
         </div>
     </div>
@@ -66,7 +69,7 @@ ob_start();
 
         <!-- Anbieter Information -->
         <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 mb-8">
-            <h2 class="text-2xl font-bold text-gray-900 mb-4"><?php echo t('legal.agb.h2_provider'); ?></h2>
+            <h2 class="text-2xl font-bold text-gray-900 mb-4">Anbieter</h2>
             <div class="text-gray-700 space-y-2">
                 <p><strong>Dohmeyer Systems</strong> (Einzelunternehmen)</p>
                 <p>Inhaber: Phil Dohmeyer</p>
@@ -82,7 +85,7 @@ ob_start();
                 <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg flex items-center justify-center flex-shrink-0">
                     <span class="text-white font-bold text-sm">§1</span>
                 </div>
-                <h3 class="text-xl font-bold text-gray-900"><?php echo t('legal.agb.h3_1'); ?></h3>
+                <h3 class="text-xl font-bold text-gray-900">Geltungsbereich</h3>
             </div>
             <div class="space-y-3 text-gray-700 text-sm leading-relaxed pl-13">
                 <p><strong>(1)</strong> Diese Allgemeinen Geschäftsbedingungen ("AGB") gelten für alle Verträge, die über den Online-Shop unter dohmeyer-systems.de zwischen dem Anbieter und dem Kunden geschlossen werden.</p>

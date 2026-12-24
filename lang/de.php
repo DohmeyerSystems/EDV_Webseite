@@ -18,32 +18,6 @@ return [
     ],
 
     // Common
-    'common' => [
-        'welcome' => 'Willkommen',
-        'email' => 'E-Mail',
-        'password' => 'Passwort',
-        'submit' => 'Absenden',
-        'cancel' => 'Abbrechen',
-        'save' => 'Speichern',
-        'delete' => 'Löschen',
-        'edit' => 'Bearbeiten',
-        'back' => 'Zurück',
-        'next' => 'Weiter',
-        'retry' => 'Erneut versuchen',
-        'loading' => 'Lädt...',
-        'error' => 'Fehler',
-        'success' => 'Erfolg',
-        'warning' => 'Warnung',
-        'info' => 'Information',
-        'search' => 'Suchen',
-        'filter' => 'Filter',
-        'all' => 'Alle',
-        'none' => 'Keine',
-        'yes' => 'Ja',
-        'no' => 'Nein',
-        'or' => 'oder',
-        'and' => 'und',
-    ],
 
     // Landing Page
     'landing' => [
@@ -600,6 +574,22 @@ return [
 
     // Common form labels
     'common' => [
+        'welcome' => 'Willkommen',
+        'email' => 'E-Mail',
+        'password' => 'Passwort',
+        'retry' => 'Erneut versuchen',
+        'error' => 'Fehler',
+        'success' => 'Erfolg',
+        'warning' => 'Warnung',
+        'info' => 'Information',
+        'search' => 'Suchen',
+        'filter' => 'Filter',
+        'all' => 'Alle',
+        'none' => 'Keine',
+        'yes' => 'Ja',
+        'no' => 'Nein',
+        'or' => 'oder',
+        'and' => 'und',
         'required' => 'Pflichtfeld',
         'optional' => 'optional',
         'loading' => 'Wird geladen...',

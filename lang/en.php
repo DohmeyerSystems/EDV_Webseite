@@ -18,32 +18,6 @@ return [
     ],
 
     // Common
-    'common' => [
-        'welcome' => 'Welcome',
-        'email' => 'Email',
-        'password' => 'Password',
-        'submit' => 'Submit',
-        'cancel' => 'Cancel',
-        'save' => 'Save',
-        'delete' => 'Delete',
-        'edit' => 'Edit',
-        'back' => 'Back',
-        'next' => 'Next',
-        'retry' => 'Retry',
-        'loading' => 'Loading...',
-        'error' => 'Error',
-        'success' => 'Success',
-        'warning' => 'Warning',
-        'info' => 'Information',
-        'search' => 'Search',
-        'filter' => 'Filter',
-        'all' => 'All',
-        'none' => 'None',
-        'yes' => 'Yes',
-        'no' => 'No',
-        'or' => 'or',
-        'and' => 'and',
-    ],
 
     // Landing Page
     'landing' => [
@@ -593,6 +567,22 @@ return [
 
     // Common form labels
     'common' => [
+        'welcome' => 'Welcome',
+        'email' => 'Email',
+        'password' => 'Password',
+        'retry' => 'Retry',
+        'error' => 'Error',
+        'success' => 'Success',
+        'warning' => 'Warning',
+        'info' => 'Information',
+        'search' => 'Search',
+        'filter' => 'Filter',
+        'all' => 'All',
+        'none' => 'None',
+        'yes' => 'Yes',
+        'no' => 'No',
+        'or' => 'or',
+        'and' => 'and',
         'required' => 'Required',
         'optional' => 'optional',
         'loading' => 'Loading...',
