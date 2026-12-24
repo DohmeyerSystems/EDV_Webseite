@@ -117,7 +117,9 @@ $sections = [
            Dafür nutze ich die Open-Source-Software DocuSeal, die ich selbst auf meinem Server im Rechenzentrum SkyLink betreibe. Ein weiterer Anbieter ist nicht beteiligt.
            Die Einladung und das fertige Dokument verschicke ich über meinen eigenen Mailserver.</p>
         <p>Verarbeitet werden Ihr Name und Ihre E-Mail-Adresse, die Angaben, die Sie im Vertrag eintragen, Ihre Unterschrift als Bild und ein Prüfprotokoll
-           mit IP-Adresse, Browserangaben und den Zeitpunkten, zu denen Sie den Vertrag geöffnet, ausgefüllt und unterschrieben haben.</p>
+           mit IP-Adresse, Browserangaben und den Zeitpunkten, zu denen Sie den Vertrag geöffnet, ausgefüllt und unterschrieben haben.
+           Buchen Sie Website-Wartung als Unternehmen, trage ich Firma, Anschrift, USt-IdNr. und die Adresse der Website aus Ihrem Kundenkonto in den Vertrag ein.
+           Den unterschriebenen Vertrag mit Prüfprotokoll lege ich auch in Ihrem Kundenkonto ab, wo Sie ihn herunterladen können.</p>
         <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Abschluss des Vertrags), für die Aufbewahrung Art. 6 Abs. 1 lit. c DSGVO und für das Prüfprotokoll
            Art. 6 Abs. 1 lit. f DSGVO: Mein berechtigtes Interesse ist, den Vertragsschluss nachweisen zu können.
            Unterschriebene Verträge bewahre ich mit Prüfprotokoll <strong>6 Jahre</strong> ab Ende des Kalenderjahres auf, in dem der Vertrag endet (§ 257 HGB, § 147 AO).

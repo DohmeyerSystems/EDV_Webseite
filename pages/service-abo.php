@@ -7,6 +7,7 @@
 require_once __DIR__ . '/../includes/service-catalog.php';
 require_once __DIR__ . '/../includes/subscriptions.php';
 require_once __DIR__ . '/../includes/maintenance-terms.php';
+require_once __DIR__ . '/../includes/contract-documents.php';
 
 $service = isset($_GET['service']) ? getService((int) $_GET['service']) : null;
 if (!$service || !serviceIsMonthly($service) || (isset($service['is_active']) && !$service['is_active'])) {
@@ -23,6 +24,8 @@ $db      = getDB();
 $userId  = $_SESSION['user_id'] ?? null;
 $error   = '';
 $fieldErrors = [];   // Häkchen, die fehlen: eigener Feldfehler statt Browser-Blase
+// Wartung als Unternehmen: nach der Zahlung kommt der Wartungsvertrag mit AVV zum Unterschreiben (includes/contract-documents.php)
+$askCustomerType = $isMaintenance && $loggedIn && contractDocsEnsureBookingColumns() && billingEnsureCompanyColumn();
 $billing = $loggedIn ? $db->fetch("SELECT * FROM user_billing_addresses WHERE user_id = ?", [$userId]) : null;
 // Ohne Anschrift kann Haben die Rechnung nicht festschreiben
 $hasAddress = $billing && trim((string) $billing['street']) !== '' && trim((string) $billing['zip']) !== '' && trim((string) $billing['city']) !== '';
@@ -35,11 +38,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$loggedIn) {
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$running) {
     $note = trim((string) ($_POST['note'] ?? ''));
+    $business = serviceAboBusinessInput($askCustomerType, $_POST);
+    $fieldErrors = $business['errors'];
+    $isBusiness = $business['type'] === 'business';
+    // Das Häkchen zum Beginn vor Ende der Widerrufsfrist betrifft nur Verbraucher (§ 356 Abs. 4 BGB)
+    if (empty($_POST['accept_terms'])) $fieldErrors['accept_terms'] = $termsMissing;
+    if (!$isBusiness && empty($_POST['accept_start'])) $fieldErrors['accept_start'] = 'Ohne diese Bestätigung kann ich erst nach 14 Tagen anfangen. Bitte bestätigen Sie den früheren Beginn.';
     if (!$hasAddress) {
         $error = 'Bitte hinterlegen Sie zuerst Ihre Rechnungsanschrift im Profil.';
-    } elseif (empty($_POST['accept_terms']) || empty($_POST['accept_start'])) {
-        if (empty($_POST['accept_terms'])) $fieldErrors['accept_terms'] = $termsMissing;
-        if (empty($_POST['accept_start'])) $fieldErrors['accept_start'] = 'Ohne diese Bestätigung kann ich erst nach 14 Tagen anfangen. Bitte bestätigen Sie den früheren Beginn.';
+    } elseif ($fieldErrors) {
+        // Feldfehler stehen an den Feldern
     } elseif (mb_strlen($note) > 1000) {
         $error = 'Der Hinweis ist zu lang (höchstens 1.000 Zeichen).';
     } elseif (!stripeConfigured()) {
@@ -57,6 +65,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$running) {
                           VALUES (?, ?, ?, ?, ?, 'pending', NOW(), NOW())", [$userId, $service['id'], $service['name'], $service['base_price'], $note]);
             $localId = (int) $db->lastInsertId();
         }
+        if ($askCustomerType) {
+            $db->execute("UPDATE service_subscriptions SET customer_type = ?, website_url = ? WHERE id = ?",
+                [$business['type'], $isBusiness ? $business['website'] : null, $localId]);
+            if ($isBusiness) {
+                $db->execute("UPDATE user_billing_addresses SET company = ?, vat_id = ? WHERE user_id = ?",
+                    [$business['company'], $business['vat_id'] !== '' ? $business['vat_id'] : null, $userId]);
+            }
+        }
         $checkout = subscriptionStartCheckout('service', $localId);
         if ($checkout['success']) {
             header('Location: ' . $checkout['url']);
@@ -68,6 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$running) {
 }
 
 $features = json_decode((string) $service['features'], true) ?: [];
+$postedType = $_POST['customer_type'] ?? '';
 $price    = servicePriceParts($service);
 $pageTitle = $service['name'] . ' buchen – Dohmeyer Systems';
 $pageDescription = $service['description'];
@@ -128,6 +145,45 @@ ob_start();
                         </div>
                     <?php endif; ?>
                     <form method="POST" class="ds-form flex flex-col gap-4" novalidate data-consent-form>
+                        <?php if ($askCustomerType):
+                            $fe = fn($k) => $fieldErrors[$k] ?? '';
+                            $errP = function (string $k, string $fallback = '') use ($fieldErrors) { $m = $fieldErrors[$k] ?? ''; ?>
+                                <p id="<?= $k ?>-error" class="ds-field-error" <?= $m ? '' : 'hidden' ?>><i class="fas fa-circle-exclamation text-xs" aria-hidden="true"></i><span><?= htmlspecialchars($m ?: $fallback) ?></span></p>
+                            <?php }; ?>
+                            <fieldset aria-describedby="customer_type-error">
+                                <legend class="block text-sm font-semibold mb-1.5">Sie buchen als</legend>
+                                <div class="flex flex-col sm:flex-row gap-2 sm:gap-6">
+                                    <?php foreach (['private' => 'Privatperson', 'business' => 'Unternehmen, Verein oder Behörde'] as $val => $lbl): ?>
+                                        <label class="flex gap-2.5 items-center text-sm min-h-[44px]">
+                                            <input type="radio" name="customer_type" value="<?= $val ?>" required data-customer-type <?= $postedType === $val ? 'checked' : '' ?> <?= $fe('customer_type') ? 'aria-invalid="true"' : '' ?>>
+                                            <span><?= $lbl ?></span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php $errP('customer_type'); ?>
+                            </fieldset>
+                            <div class="flex flex-col gap-4 rounded-lg px-4 py-4" style="background:var(--ds-surface-2, var(--ds-info-bg))" data-business-fields <?= $postedType === 'business' ? '' : 'hidden' ?>>
+                                <p class="text-sm" style="color:var(--ds-muted)">Nach der Zahlung bekommen Sie den Wartungsvertrag mit dem Vertrag zur Auftragsverarbeitung per E-Mail zum Unterschreiben. Mit der Arbeit beginne ich nach Ihrer Unterschrift.</p>
+                                <div>
+                                    <label for="company" class="block text-sm font-semibold mb-1.5">Firma mit Rechtsform</label>
+                                    <input type="text" id="company" name="company" maxlength="255" autocomplete="organization" aria-describedby="company-error" <?= $fe('company') ? 'aria-invalid="true"' : '' ?>
+                                           value="<?= htmlspecialchars($_POST['company'] ?? ($billing['company'] ?? '')) ?>">
+                                    <?php $errP('company'); ?>
+                                </div>
+                                <div>
+                                    <label for="website_url" class="block text-sm font-semibold mb-1.5">Adresse der Website</label>
+                                    <input type="text" id="website_url" name="website_url" maxlength="255" inputmode="url" placeholder="beispiel.de" aria-describedby="website_url-error" <?= $fe('website_url') ? 'aria-invalid="true"' : '' ?>
+                                           value="<?= htmlspecialchars($_POST['website_url'] ?? '') ?>">
+                                    <?php $errP('website_url'); ?>
+                                </div>
+                                <div>
+                                    <label for="vat_id" class="block text-sm font-semibold mb-1.5">USt-IdNr. <span class="font-normal" style="color:var(--ds-muted)">(falls vorhanden)</span></label>
+                                    <input type="text" id="vat_id" name="vat_id" maxlength="20" autocomplete="off" placeholder="DE123456789" aria-describedby="vat_id-error" <?= $fe('vat_id') ? 'aria-invalid="true"' : '' ?>
+                                           value="<?= htmlspecialchars($_POST['vat_id'] ?? ($billing['vat_id'] ?? '')) ?>">
+                                    <?php $errP('vat_id'); ?>
+                                </div>
+                            </div>
+                        <?php endif; ?>
                         <div>
                             <label for="note" class="block text-sm font-semibold mb-1.5">Was soll ich vor dem Start wissen? <span class="font-normal" style="color:var(--ds-muted)">(optional)</span></label>
                             <textarea id="note" name="note" rows="4" maxlength="1000"
@@ -143,8 +199,9 @@ ob_start();
                                 . ' und habe die <a href="/datenschutz" target="_blank" class="underline">Datenschutzerklärung</a> gelesen.',
                             'accept_start' => 'Ich verlange ausdrücklich, dass Dohmeyer Systems vor Ende der <a href="/widerruf" target="_blank" class="underline">Widerrufsfrist</a> mit der Leistung beginnt.
                                 Mir ist bekannt, dass ich bei einem Widerruf für die bis dahin erbrachten Leistungen anteilig Wertersatz leiste.',
-                        ] as $name => $text): $err = $fieldErrors[$name] ?? ''; ?>
-                            <div>
+                        ] as $name => $text): $err = $fieldErrors[$name] ?? '';
+                            $privateOnly = $name === 'accept_start' && $askCustomerType; ?>
+                            <div <?= $privateOnly ? 'data-private-only' . ($postedType === 'business' ? ' hidden' : '') : '' ?>>
                                 <label class="flex gap-2.5 items-start text-sm">
                                     <input type="checkbox" name="<?= $name ?>" value="1" required class="mt-1" aria-describedby="<?= $name ?>-error"
                                            <?= $err ? 'aria-invalid="true"' : '' ?> <?= !empty($_POST[$name]) ? 'checked' : '' ?>>
@@ -164,6 +221,42 @@ ob_start();
 </section>
 
 <script>
+// Privatperson oder Unternehmen: Felder für Unternehmen zeigen, das Widerrufs-Häkchen nur bei Privatpersonen
+document.querySelectorAll('[data-consent-form]').forEach(function (form) {
+    var radios = form.querySelectorAll('[data-customer-type]');
+    if (!radios.length) return;
+    var business = form.querySelector('[data-business-fields]');
+    var privateOnly = form.querySelector('[data-private-only]');
+    function sync() {
+        var checked = form.querySelector('[data-customer-type]:checked');
+        var isBusiness = checked && checked.value === 'business';
+        business.hidden = !isBusiness;
+        if (privateOnly) {
+            privateOnly.hidden = isBusiness;
+            var box = privateOnly.querySelector('input[type="checkbox"]');
+            if (isBusiness) { box.removeAttribute('required'); } else { box.setAttribute('required', ''); }
+        }
+        if (checked) {
+            var msg = document.getElementById('customer_type-error');
+            if (msg) msg.hidden = true;
+            radios.forEach(function (r) { r.removeAttribute('aria-invalid'); });
+        }
+    }
+    radios.forEach(function (r) { r.addEventListener('change', sync); });
+    sync();
+    form.addEventListener('submit', function (e) {
+        if (!form.querySelector('[data-customer-type]:checked')) {
+            e.preventDefault();
+            var msg = document.getElementById('customer_type-error');
+            msg.querySelector('span').textContent = 'Bitte wählen Sie, ob Sie als Privatperson oder als Unternehmen buchen.';
+            msg.hidden = false;
+            radios.forEach(function (r) { r.setAttribute('aria-invalid', 'true'); });
+            radios[0].focus();
+            e.stopImmediatePropagation();
+        }
+    });
+});
+
 // Fehlende Häkchen: Fehler unter dem Häkchen zeigen und dorthin springen, statt der Browser-Blase
 document.querySelectorAll('[data-consent-form]').forEach(function (form) {
     form.addEventListener('submit', function (e) {

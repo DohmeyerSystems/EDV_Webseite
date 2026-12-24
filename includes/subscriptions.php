@@ -546,6 +546,9 @@ function servicePeriodPaid(array $sub, bool $isFirst): string
             error_log('[Service-Abo] Bestätigung fehlgeschlagen: ' . $e->getMessage());
         }
     }
+    // Wartung für Unternehmen: Wartungsvertrag mit AVV zum Unterschreiben (DocuSeal)
+    require_once __DIR__ . '/contract-documents.php';
+    contractDocForNewSubscription($sub);
     return 'gestartet, Admin und Kunde benachrichtigt';
 }
 

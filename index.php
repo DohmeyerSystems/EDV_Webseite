@@ -192,6 +192,11 @@ switch($route) {
         require_once 'pages/dashboard/vertraege.php';
         break;
 
+    case 'dashboard/vertraege/datei':
+        requireAuth();
+        require_once 'pages/dashboard/vertrag-datei.php';
+        break;
+
     case 'dashboard/abos':
         requireAuth();
         require_once 'pages/dashboard/abos.php';
@@ -252,6 +257,12 @@ switch($route) {
         requireAuth();
         requireRole('admin');
         require_once 'pages/admin/kuendigungen.php';
+        break;
+
+    case 'admin/vertraege':
+        requireAuth();
+        requireRole('admin');
+        require_once 'pages/admin/vertraege.php';
         break;
 
     case 'admin/services':

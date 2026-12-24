@@ -163,7 +163,10 @@ class EmailService {
             <p>Hallo ' . $h($userName ?: 'Kunde') . ',</p>
             <p>vielen Dank für Ihre Buchung von <strong>' . $h($sub['service_name']) . '</strong> für ' . $price . ' im Monat.
             Die Zahlung ist eingegangen, die Rechnung finden Sie im Kundenbereich unter „Rechnungen“.</p>
-            <p>Ich melde mich innerhalb von 24 Stunden, um Zugänge und Prioritäten zu klären.</p>
+            <p>Ich melde mich innerhalb von 24 Stunden, um Zugänge und Prioritäten zu klären.</p>'
+            . (($sub['customer_type'] ?? '') === 'business' ? '
+            <p>Den Wartungsvertrag mit dem Vertrag zur Auftragsverarbeitung bekommen Sie in einer eigenen E-Mail zum Unterschreiben.
+            Sie finden ihn auch im Kundenbereich unter „Verträge“. Mit der Arbeit an Ihrer Website beginne ich nach Ihrer Unterschrift.</p>' : '') . '
             <p>Das Abo ist monatlich kündbar, jederzeit im Kundenbereich unter „Abos“.</p>
             <p style="text-align:center;margin:28px 0;">
                 <a href="' . $h(SITE_URL . '/dashboard/abos') . '" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:700;">Zu meinen Abos</a>

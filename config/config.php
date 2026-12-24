@@ -90,6 +90,24 @@ define('HABEN_PRICE_MODE', ($_ENV['HABEN_PRICE_MODE'] ?? 'netto') === 'brutto' ?
 // Standard-Stundensatz in Euro für Angebote (im Formular vorbelegt, je Angebot änderbar); netto oder brutto wie HABEN_PRICE_MODE
 define('QUOTE_HOURLY_RATE', (float) str_replace(',', '.', $_ENV['QUOTE_HOURLY_RATE'] ?? '0'));
 
+// Verträge zum Unterschreiben über DocuSeal (selbst betrieben) – siehe includes/contract-documents.php und tools/docuseal/README.md
+// DOCUSEAL_URL: z. B. https://sign.dohmeyer-systems.de · DOCUSEAL_API_TOKEN: unter /settings/api in DocuSeal
+// DOCUSEAL_TEMPLATE_ID: ID der Vorlage „Wartungsvertrag“ (Zahl in der Adresse der Vorlage)
+// DOCUSEAL_WEBHOOK_SECRET: Wert des Headers X-Docuseal-Secret, den DocuSeal unter /settings/webhooks mitschickt (leer = keine Prüfung;
+//                          die Website holt den Stand ohnehin selbst über die API, der Inhalt der Meldung zählt nicht)
+// DOCUSEAL_PROVIDER_EMAIL: Adresse der Rolle „Dohmeyer Systems“ (leer = ADMIN_EMAIL)
+// DOCUSEAL_PROVIDER_SIGNATURE: Pfad zu einem PNG Ihrer Unterschrift. Gesetzt: Standardpakete unterschreibt die Website für Sie.
+//                              Leer: Sie bekommen jeden Vertrag von DocuSeal per Mail und unterschreiben zuerst.
+// DOCUSEAL_PROVIDER_PLACE / DOCUSEAL_PROVIDER_PHONE: Ort neben Ihrer Unterschrift, Telefon im Leistungsschein
+define('DOCUSEAL_URL', rtrim($_ENV['DOCUSEAL_URL'] ?? '', '/'));
+define('DOCUSEAL_API_TOKEN', $_ENV['DOCUSEAL_API_TOKEN'] ?? '');
+define('DOCUSEAL_TEMPLATE_ID', (int) ($_ENV['DOCUSEAL_TEMPLATE_ID'] ?? 0));
+define('DOCUSEAL_WEBHOOK_SECRET', $_ENV['DOCUSEAL_WEBHOOK_SECRET'] ?? '');
+define('DOCUSEAL_PROVIDER_EMAIL', $_ENV['DOCUSEAL_PROVIDER_EMAIL'] ?? '');
+define('DOCUSEAL_PROVIDER_SIGNATURE', $_ENV['DOCUSEAL_PROVIDER_SIGNATURE'] ?? '');
+define('DOCUSEAL_PROVIDER_PLACE', $_ENV['DOCUSEAL_PROVIDER_PLACE'] ?? 'Neustadt am Rübenberge');
+define('DOCUSEAL_PROVIDER_PHONE', $_ENV['DOCUSEAL_PROVIDER_PHONE'] ?? '');
+
 // Discord Webhook configuration
 define('ADMIN_EMAIL', $_ENV['ADMIN_EMAIL'] ?? 'vertrieb@dohmeyer-systems.de');
 define('DISCORD_WEBHOOK_URL', $_ENV['DISCORD_WEBHOOK_URL'] ?? '');

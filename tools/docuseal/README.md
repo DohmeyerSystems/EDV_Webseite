@@ -108,22 +108,69 @@ Welchen Benutzer das Image nutzt, zeigt `docker run --rm --entrypoint id docusea
    „Kunde“ an und setzt alle Felder. Es darf wiederholt laufen.
 5. Die Vorlage im Editor ansehen. Rot sind die Felder von Dohmeyer Systems, blau die des Kunden.
 
-## Vertrag schicken
+## Anbindung an die Website
 
-In der Vorlage auf „Senden“ klicken. Bei „Dohmeyer Systems“ die eigene Adresse eintragen, bei „Kunde“ die
-des Kunden, und die Reihenfolge beibehalten. Dann den eigenen Teil ausfüllen und unterschreiben. Erst
-danach bekommt der Kunde seine E-Mail.
+Die Website legt Wartungsverträge selbst in DocuSeal an, hält ihren Stand und legt das unterschriebene PDF mit
+Prüfprotokoll ab (`includes/contract-documents.php`).
 
-Über die API geht das genauso. So kann die Website es später bei einer Buchung mit Wartung selbst
-anstoßen:
+**Wann ein Vertrag entsteht**
+- **Buchung von Wartung Basis oder Plus als Unternehmen:** Bei der Buchung wählt der Kunde „Privatperson“ oder
+  „Unternehmen, Verein oder Behörde“. Unternehmen geben Firma, Adresse der Website und, falls vorhanden, die
+  USt-IdNr. an. Nach der ersten Zahlung legt die Website den Vertrag an. Privatpersonen buchen wie bisher ohne
+  Vertrag.
+- **Von Hand** unter `/admin/vertraege` → „Vertrag senden“: für Bestandskunden, Softwarepflege, weitere Wartung
+  oder Abweichungen von Teil B. Dort stehen auch Wartungsabos ohne Vertrag mit „Vertrag vorbereiten“.
 
-```bash
-curl -X POST https://sign.dohmeyer-systems.de/api/submissions -H "X-Auth-Token: $DOCUSEAL_TOKEN" -H 'Content-Type: application/json' -d '{"template_id": 1, "order": "preserved", "submitters": [{"role": "Dohmeyer Systems", "email": "vertrieb@dohmeyer-systems.de", "values": {"Monatspauschale netto in Euro": "49,00"}}, {"role": "Kunde", "email": "kunde@example.com"}]}'
-```
+**Wer zuerst unterschreibt**
+- Ein **Standardpaket** (Basis oder Plus, keine weiteren Leistungen, keine Abweichungen) unterschreibt die
+  Website für Sie mit der Bilddatei aus `DOCUSEAL_PROVIDER_SIGNATURE`. Die Einladung geht sofort an den Kunden.
+- **Alles andere**, oder wenn keine Bilddatei hinterlegt ist: DocuSeal schickt den Vertrag zuerst an
+  `DOCUSEAL_PROVIDER_EMAIL`. Ihre Felder sind schon ausgefüllt; Sie prüfen, unterschreiben, dann geht er an den
+  Kunden.
 
-Bei `submission.completed` ruft DocuSeal einen Webhook auf (`/settings/webhooks`). Die Nachricht enthält
-alle Werte und den Link zum unterschriebenen PDF. Damit kann die Website den Vertrag als unterschrieben
-markieren und das PDF ablegen.
+**Ihre Felder im Leistungsschein** füllt die Website aus: Paket, Vertragsbeginn (Tag der Buchung), die Website
+als System 1, Monatspauschale netto, Stundenkontingent (Plus 1, Basis 0), Stundensatz netto aus
+`QUOTE_HOURLY_RATE`, Zahlungsweise „Stripe“ und Ihre Telefonnummer. Firma, Anschrift, USt-IdNr. und
+Ansprechpartner sind aus dem Kundenkonto vorbelegt; der Kunde kann sie ändern und ergänzt die AVV-Angaben.
+
+**Danach**
+- Der Kunde sieht den Vertrag im Kundenbereich unter „Verträge“: einen Hinweis mit „Vertrag unterschreiben“ und
+  unter „Vertragsunterlagen“ den Stand. Nach der Unterschrift lädt er dort PDF und Prüfprotokoll herunter.
+- Die Website legt beide Dateien in `uploads/contracts/<Konto>/` ab (für Besucher gesperrt) und merkt sich die
+  SHA-256-Prüfsumme des PDFs. Sie bekommen eine Mail; erst dann mit der Arbeit beginnen, denn vorher gibt es
+  keine AVV.
+- `cron/contract-reminders.php` erinnert den Kunden nach 3 und 7 Tagen, meldet sich nach 14 Tagen bei Ihnen und
+  löscht nicht unterschriebene Verträge nach 6 Monaten, auch in DocuSeal.
+
+### Einrichten
+
+1. In `.env.php` (oder der Umgebung) eintragen:
+
+   | Wert | Bedeutung |
+   | --- | --- |
+   | `DOCUSEAL_URL` | `https://sign.dohmeyer-systems.de` |
+   | `DOCUSEAL_API_TOKEN` | API-Schlüssel aus `/settings/api` |
+   | `DOCUSEAL_TEMPLATE_ID` | ID der Vorlage aus `vorlage-einrichten.php` |
+   | `DOCUSEAL_WEBHOOK_SECRET` | beliebige lange Zeichenfolge, z. B. `openssl rand -hex 24` |
+   | `DOCUSEAL_PROVIDER_EMAIL` | Ihre Adresse für Verträge, die Sie selbst unterschreiben (leer: `ADMIN_EMAIL`) |
+   | `DOCUSEAL_PROVIDER_SIGNATURE` | Pfad zu Ihrer Unterschrift als PNG, außerhalb des Webverzeichnisses, z. B. `/var/www/vhosts/…/private/unterschrift.png`; leer: Sie unterschreiben jeden Vertrag selbst |
+   | `DOCUSEAL_PROVIDER_PHONE` | Telefonnummer für den Leistungsschein |
+   | `QUOTE_HOURLY_RATE` | Stundensatz wie auf /services; ohne ihn legt die Website keinen Vertrag an |
+
+2. In DocuSeal unter `/settings/webhooks` die Adresse `https://dohmeyer-systems.de/api/webhook/docuseal.php`
+   eintragen, Ereignisse `form.viewed`, `form.completed`, `form.declined` und `submission.completed`. Als
+   geheimen Header `X-Docuseal-Secret` mit dem Wert aus `DOCUSEAL_WEBHOOK_SECRET` hinzufügen.
+3. Cron-Job anlegen:
+
+   ```
+   23 9 * * * php /var/www/vhosts/…/dohmeyer-systems.de/cron/contract-reminders.php
+   ```
+
+4. Unter `/admin/vertraege` prüfen, dass keine gelbe Warnung mehr steht, und einen Vertrag an ein eigenes
+   Testkonto senden.
+
+Die Website verlässt sich nicht auf den Inhalt der Webhooks: Sie nimmt daraus nur die Nummer und fragt den Stand
+selbst bei DocuSeal ab. PDFs lädt sie nur von der Adresse in `DOCUSEAL_URL`.
 
 ## Wenn sich der Vertrag ändert
 
@@ -143,8 +190,9 @@ bewusst hinzu, die Zahl dort anpassen.
 
 - `/opt/docuseal/data` in die Sicherung von vweb01 aufnehmen. Das Backup von Plesk erfasst `/opt` nicht.
 - Unterschriebene Verträge sind Handelsbriefe. Sie müssen 6 Jahre aufbewahrt werden (§ 257 HGB,
-  § 147 AO). Die Hetzner-Sicherungen löschen nach 30 Tagen. DocuSeal ist deshalb kein Archiv: Jedes fertige
-  PDF zusätzlich dauerhaft ablegen, von Hand oder per Webhook.
+  § 147 AO). Die Hetzner-Sicherungen löschen nach 30 Tagen. DocuSeal ist deshalb kein Archiv. Die Website legt
+  jedes fertige PDF unter `uploads/contracts/` ab; diesen Ordner in die dauerhafte Sicherung aufnehmen. Verträge,
+  die Sie direkt in DocuSeal versenden, von Hand ablegen.
 - Updates: Die Änderungen von DocuSeal lesen und `/opt/docuseal/data` sichern. Dann in `compose.yml` die neue
   Version eintragen und in `/opt/docuseal` `docker compose pull && docker compose up -d` ausführen.
 
@@ -154,6 +202,7 @@ Der Abschnitt „Elektronische Unterschrift von Verträgen (DocuSeal)“ und die
 Löschfristen stehen in `pages/legal/datenschutz.php`. Ändert sich etwas an DocuSeal (Server, Mailversand,
 Fristen), dort mit anpassen.
 
-Die 6 Monate für nicht unterschriebene Einladungen löscht DocuSeal nicht von selbst: offene Einladungen
-einmal im Quartal unter „Einreichungen“ durchsehen
-und ältere als 6 Monate löschen. Ob „Archivieren“ die Daten wirklich entfernt, beim ersten Mal prüfen.
+Nicht unterschriebene Einladungen, die die Website angelegt hat, löscht `cron/contract-reminders.php` nach
+6 Monaten (in DocuSeal über `DELETE /api/submissions/<id>`, das sie archiviert). Ob DocuSeal archivierte
+Einreichungen wirklich entfernt oder nur ausblendet, beim ersten Mal prüfen. Einladungen, die Sie direkt in
+DocuSeal verschickt haben, weiter einmal im Quartal unter „Einreichungen“ durchsehen.

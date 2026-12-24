@@ -146,6 +146,7 @@ Test: `php tests/csrf/run.php`.
 | `cron/quote-invoice-mails.php` | stündlich | Rechnungen zu angenommenen Angeboten senden, die bei der Annahme noch Entwurf waren |
 | `cron/security-log-cleanup.php` | täglich | Sicherheitsprotokoll: Einträge nach 90 Tagen löschen (`SECURITY_LOG_RETENTION_DAYS`) |
 | `cron/data-retention.php` | täglich | Löschfristen der Datenschutzerklärung: Cookie-Einwilligungen 3 Jahre, erledigte Tickets mit Anhängen 3 Jahre, Kündigungserklärungen 3 Jahre ab Ende des Vertragsjahres (`--dry-run` zählt nur) |
+| `cron/contract-reminders.php` | täglich, z. B. 09:23 | Wartungsverträge (DocuSeal): Stand abgleichen, Kunden nach 3 und 7 Tagen erinnern, nach 14 Tagen Hinweis an Sie, nicht unterschriebene nach 6 Monaten löschen (`--dry-run`) |
 | `cron/webspace-cancellations.php` | täglich | gekündigte Webspaces ohne Stripe-Abo (Altabos) nach dem letzten bezahlten Tag löschen |
 | `cron/hostdesk-provision.php` | jede Minute | bezahlte HostDesk-Abos auf Plesk anlegen (siehe „HostDesk-Instanzen“) |
 
@@ -169,7 +170,7 @@ Die monatliche Abbuchung der Abos übernimmt Stripe Billing selbst, dafür gibt 
 | SMTP (Office 365) | E-Mail-Versand | `SMTP_*` bzw. `config/smtp-config.json` |
 | Cloudflare Turnstile | Bot-Schutz Login/Registrierung | `TURNSTILE_*` |
 | GitHub | Plugin-Downloads | `GITHUB_API_TOKEN` |
-| DocuSeal (eigener Server) | Wartungsvertrag online ausfüllen und unterschreiben; noch nicht an die Website angebunden | siehe `tools/docuseal/README.md` |
+| DocuSeal (eigener Server) | Wartungsvertrag mit AVV online unterschreiben: nach der Buchung von Wartung als Unternehmen oder unter `/admin/vertraege`; PDF und Prüfprotokoll im Kundenbereich | `DOCUSEAL_*`, siehe `tools/docuseal/README.md` |
 
 ---
 

@@ -5,10 +5,13 @@
  */
 requireAuth();
 require_once __DIR__ . '/../../includes/contracts.php';
+require_once __DIR__ . '/../../includes/contract-documents.php';
 
 $user          = getCurrentUser();
 $contracts     = contractsForUser((string) $user['id'], (string) $user['email']);
 $cancellations = contractCancellationsForUser((string) $user['id'], (string) $user['email']);
+$documents     = contractDocsForUser((string) $user['id']);
+$toSign        = array_values(array_filter($documents, fn($d) => in_array($d['status'], ['sent', 'opened'], true) && $d['signing_url']));
 $running       = array_values(array_filter($contracts, fn($c) => $c['state'] !== 'ended'));
 $ended         = array_values(array_filter($contracts, fn($c) => $c['state'] === 'ended'));
 $monthly       = array_sum(array_map(fn($c) => $c['state'] === 'ending' || $c['price'] === null ? 0 : $c['price'], $running));
@@ -78,7 +81,17 @@ $card = function (array $c, bool $muted = false) use ($date, $euro) {
     <a href="/kuendigen" class="ds-btn ds-btn--light ds-btn--sm self-start sm:self-auto"><i class="fas fa-file-circle-xmark text-xs" aria-hidden="true"></i> Verträge hier kündigen</a>
 </div>
 
-<?php if (!$contracts): ?>
+<?php foreach ($toSign as $d): ?>
+    <div class="ds-alert ds-alert--warn mb-6" role="status">
+        <i class="fas fa-file-signature mt-0.5" aria-hidden="true"></i>
+        <div class="flex-1 flex flex-col sm:flex-row sm:items-center gap-3">
+            <span class="flex-1"><strong><?= htmlspecialchars($d['title']) ?></strong> wartet auf Ihre Unterschrift. Mit der Arbeit an Ihrer Website beginne ich nach Ihrer Unterschrift.</span>
+            <a href="<?= htmlspecialchars($d['signing_url']) ?>" class="ds-btn ds-btn--gold ds-btn--sm self-start" target="_blank" rel="noopener">Vertrag unterschreiben <i class="fas fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></a>
+        </div>
+    </div>
+<?php endforeach; ?>
+
+<?php if (!$contracts && !$documents): ?>
     <div class="ds-card p-10 md:p-14 text-center">
         <span class="w-14 h-14 rounded-xl grid place-items-center mx-auto mb-4" style="background:var(--ds-gold-tint);color:var(--ds-gold-dark)"><i class="fas fa-file-signature text-xl" aria-hidden="true"></i></span>
         <h2 class="font-display text-xl font-bold mb-2">Noch keine Verträge</h2>
@@ -98,6 +111,34 @@ $card = function (array $c, bool $muted = false) use ($date, $euro) {
             </div>
         </details>
     <?php endif; ?>
+<?php endif; ?>
+
+<?php if ($documents): ?>
+    <section class="mt-10" aria-labelledby="documents-title">
+        <h2 id="documents-title" class="font-display font-bold text-xl mb-1">Vertragsunterlagen</h2>
+        <p class="text-sm mb-3" style="color:var(--ds-muted)">Elektronisch unterschriebene Verträge mit Prüfprotokoll. Bewahren Sie eine Kopie bei Ihren Unterlagen auf.</p>
+        <ul class="ds-card divide-y" style="border-color:var(--ds-border)">
+            <?php foreach ($documents as $d): [$dLabel, $dClass] = contractDocStateLabel($d['status']); ?>
+                <li class="px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" style="border-color:var(--ds-border)">
+                    <span class="flex-1 min-w-[12rem]">
+                        <span class="block font-semibold break-words"><?= htmlspecialchars($d['title']) ?></span>
+                        <span class="block tabular-nums" style="color:var(--ds-muted)">
+                            <?= $d['completed_at'] ? 'Unterschrieben am ' . $date($d['completed_at']) : 'Erstellt am ' . $date($d['created_at']) ?>
+                        </span>
+                    </span>
+                    <span class="ds-status <?= $dClass ?>"><?= htmlspecialchars($dLabel) ?></span>
+                    <?php if ($d['status'] === 'signed'): ?>
+                        <a href="/dashboard/vertraege/datei?id=<?= (int) $d['id'] ?>" class="font-semibold inline-flex items-center gap-1.5 min-h-[44px]" style="color:var(--ds-navy-600)"><i class="fas fa-file-pdf text-xs" aria-hidden="true"></i> Vertrag (PDF)</a>
+                        <?php if ($d['audit_path']): ?>
+                            <a href="/dashboard/vertraege/datei?id=<?= (int) $d['id'] ?>&amp;art=protokoll" class="font-semibold inline-flex items-center gap-1.5 min-h-[44px]" style="color:var(--ds-navy-600)">Prüfprotokoll</a>
+                        <?php endif; ?>
+                    <?php elseif (in_array($d['status'], ['sent', 'opened'], true) && $d['signing_url']): ?>
+                        <a href="<?= htmlspecialchars($d['signing_url']) ?>" target="_blank" rel="noopener" class="font-semibold inline-flex items-center min-h-[44px]" style="color:var(--ds-navy-600)">Unterschreiben</a>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
 <?php endif; ?>
 
 <?php if ($cancellations): ?>

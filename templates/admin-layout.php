@@ -179,6 +179,9 @@
 
         <!-- Einstellungen & System -->
         <div class="sidebar-section-label">System</div>
+        <a href="/admin/vertraege" class="nav-item <?= adminNavActive('/admin/vertraege') ?>">
+            <i class="icon fas fa-file-signature"></i> Verträge
+        </a>
         <a href="/admin/kuendigungen" class="nav-item <?= adminNavActive('/admin/kuendigungen') ?>">
             <i class="icon fas fa-file-circle-xmark"></i> Kündigungen
         </a>

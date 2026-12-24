@@ -457,6 +457,7 @@ html { scroll-padding-top: calc(var(--ds-top, 72px) + 16px); }
 .ds-alert--error { background: var(--ds-danger-bg); border-color: var(--ds-danger-border); color: var(--ds-danger-ink); }
 .ds-alert--success { background: #F0FDF4; border-color: #BBF7D0; color: #14532D; }
 .ds-alert--info { background: var(--ds-info-bg); border-color: var(--ds-line-light); color: var(--ds-navy-700); }
+.ds-alert--warn { background: var(--ds-warn-bg); border-color: var(--ds-warn-border); color: var(--ds-warn); }
 .ds-alert.hidden { display: none; }
 .ds-alert:focus { outline: none; }
 
