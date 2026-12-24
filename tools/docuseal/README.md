@@ -144,7 +144,7 @@ Ansprechpartner sind aus dem Kundenkonto vorbelegt; der Kunde kann sie ändern u
 
 ### Einrichten
 
-1. In `.env.php` (oder der Umgebung) eintragen:
+1. In die `.env` im Hauptverzeichnis der Website eintragen (Vorlage: `.env.example`; die Website liest nur `.env`):
 
    | Wert | Bedeutung |
    | --- | --- |
