@@ -1,0 +1,16 @@
+# DocuSeal auf vweb01, neben Haben (Anleitung: README.md, „Installation auf vweb01“).
+# Nach /opt/docuseal/compose.yml kopieren, dann: docker compose up -d
+# HTTPS und Zertifikat macht Plesk; DocuSeal ist nur auf 127.0.0.1 erreichbar. Port 3000 hat Haben.
+name: docuseal
+
+services:
+  app:
+    image: docuseal/docuseal:3.4.4   # feste Version; Updates bewusst, siehe README
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - ./data:/data                 # Datenbank (SQLite), Vorlagen, unterschriebene Verträge
+    environment:
+      HOST: sign.dohmeyer-systems.de
+      FORCE_SSL: "true"              # Links mit https; Plesk liefert HTTPS, DocuSeal nimmt es an

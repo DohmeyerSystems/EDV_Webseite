@@ -10,6 +10,7 @@ bleiben auf diesem Server, es ist kein Drittanbieter beteiligt. Geprüft mit Doc
 | `felder.json` | 60 Felder mit Name, Typ, Rolle, Pflicht und Position |
 | `vorlage-einrichten.php` | Setzt die Rollen und Felder in einer hochgeladenen Vorlage über die API |
 | `felder-erkennen.py` | Erzeugt `felder.json` neu, wenn sich das PDF ändert |
+| `compose.yml` | Docker Compose für vweb01 (Port 127.0.0.1:3001, Daten in `./data`) |
 
 ## Ablauf
 
@@ -32,35 +33,61 @@ bleiben auf diesem Server, es ist kein Drittanbieter beteiligt. Geprüft mit Doc
 
 ## Installation auf vweb01 (Plesk mit Docker)
 
-Zuerst prüfen: Läuft auf vweb01 Docker? Unter Plesk heißt das: Gibt es die Erweiterung „Docker“? Auf
-manchen virtuellen Servern lässt der Anbieter Docker nicht zu. Dann braucht DocuSeal einen anderen Server.
+Wie Haben: DocuSeal läuft mit Docker Compose unter `/opt/docuseal` und ist nur auf `127.0.0.1` erreichbar. HTTPS
+und das Zertifikat macht Plesk, sein nginx leitet die Subdomain weiter. Haben belegt Port 3000, DocuSeal nimmt
+3001. Ist der Port schon vergeben (`ss -tlnp | grep 3001`), in `compose.yml` eine andere linke Zahl wählen und
+dieselbe in der Proxy-Regel.
 
-1. **Subdomain** `sign.dohmeyer-systems.de` in Plesk anlegen. Einen A-Eintrag auf die IP von vweb01 setzen.
-   Ein Let's-Encrypt-Zertifikat ausstellen.
-2. **Ordner für die Daten** anlegen, zum Beispiel `/var/lib/docuseal`. Darin liegen später die Datenbank
-   (SQLite), die hochgeladenen PDFs und die unterschriebenen Verträge.
-3. **Container starten:** Plesk → Docker → Image `docuseal/docuseal` mit einer festen Version (z. B.
-   `3.4.4`, nicht `latest`), dann „Ausführen“ mit diesen Einstellungen:
-   - Automatischer Start: an.
-   - Port: manuell, Container-Port 3000 auf Host-Port 3000. Der Port darf von außen nicht erreichbar sein.
-     Das prüfen Sie nach dem Start mit `ss -tlnp | grep 3000`: Dort muss `127.0.0.1:3000` stehen, nicht
-     `0.0.0.0:3000`. Sonst blockiert ihn die Firewall.
-   - Volume: Host `/var/lib/docuseal` auf Container `/data`.
-   - Umgebungsvariablen: `HOST=sign.dohmeyer-systems.de` und `FORCE_SSL=true`.
-4. **Weiterleitung:** Plesk → `sign.dohmeyer-systems.de` → Docker-Proxyregeln → Regel für die URL `/` auf
-   den DocuSeal-Container, Port 3000.
-5. `https://sign.dohmeyer-systems.de` öffnen und das Administratorkonto anlegen. Das erste Konto, das sich
-   anmeldet, wird Administrator, also gleich nach dem Start erledigen.
+1. **Subdomain und Zertifikat:** In Plesk die Subdomain `sign.dohmeyer-systems.de` anlegen. Dazu einen A-Eintrag
+   auf die IP von vweb01 setzen. Ein Let's-Encrypt-Zertifikat ausstellen und unter „Hosting-Einstellungen“ die
+   301-Weiterleitung auf HTTPS einschalten.
+2. **DocuSeal starten** (als `root`):
 
-Ohne die Docker-Erweiterung geht es auch mit der Kommandozeile:
+   ```bash
+   mkdir -p /opt/docuseal/data && cd /opt/docuseal
+   ```
 
-```bash
-docker run -d --name docuseal --restart unless-stopped -p 127.0.0.1:3000:3000 -v /var/lib/docuseal:/data -e HOST=sign.dohmeyer-systems.de -e FORCE_SSL=true docuseal/docuseal:3.4.4
-```
+   `tools/docuseal/compose.yml` aus dem Repo nach `/opt/docuseal/compose.yml` kopieren, dann:
 
-Die Weiterleitung kommt dann in Plesk unter „Apache & nginx“ → „Zusätzliche nginx-Anweisungen“
-(`proxy_pass http://127.0.0.1:3000;` mit den Headern `Host` und `X-Forwarded-Proto https`). Dieser Weg ist
-nicht getestet. Plesk lässt `location /` nur zu, wenn der Proxymodus für die Domain aus ist.
+   ```bash
+   docker compose up -d && docker compose logs -f app
+   ```
+
+   Warten bis `Listening on`. `ss -tlnp | grep 3001` muss `127.0.0.1:3001` zeigen, nicht `0.0.0.0`.
+3. **nginx in Plesk:** Bei der Subdomain unter „Einstellungen für Apache & nginx“:
+   - den Proxymodus ausschalten;
+   - „Maximale Größe einer Client-Anforderung“ auf `25m` setzen;
+   - in „Zusätzliche nginx-Anweisungen“ eintragen:
+
+     ```nginx
+     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+     add_header X-Content-Type-Options nosniff always;
+     add_header Referrer-Policy same-origin always;
+     ```
+4. **Proxy-Regel:** „Websites & Domains“ → `sign.dohmeyer-systems.de` → „Docker-Proxy-Regeln“ → Container
+   `docuseal-app-1`, Port `3001`.
+   Prüfen mit `curl -sI https://sign.dohmeyer-systems.de/ | head -3`. Erwartet ist `200` oder eine
+   Weiterleitung auf `/sign_in` oder `/setup`. Zeigt der Browser „zu viele Weiterleitungen“, gibt die
+   Proxy-Regel nicht weiter, dass die Anfrage über HTTPS kam, und `FORCE_SSL` leitet endlos um. Dann die
+   Proxy-Regel löschen und stattdessen in „Zusätzliche nginx-Anweisungen“ ergänzen:
+
+   ```nginx
+   location / {
+       proxy_pass http://127.0.0.1:3001;
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto https;
+   }
+   ```
+5. **Konto anlegen:** `https://sign.dohmeyer-systems.de` sofort öffnen und das Administratorkonto anlegen. Das
+   erste Konto, das sich dort anlegt, wird Administrator.
+
+Die Container verwaltet Compose, nicht Plesk. Wie bei Haben in der Docker-Oberfläche von Plesk nichts mit „OK“
+oder „Übernehmen“ bestätigen: Plesk legt den Container sonst nach eigenen Werten neu an.
+
+Startet der Container mit einem Fehler zu Schreibrechten in `/data`, gehört `data/` dem falschen Benutzer.
+Welchen Benutzer das Image nutzt, zeigt `docker run --rm --entrypoint id docuseal/docuseal:3.4.4`. Danach
+`chown -R <uid>:<gid> /opt/docuseal/data` ausführen. Lokal lief der Test ohne diesen Schritt.
 
 ## Einrichtung in DocuSeal
 
@@ -114,12 +141,12 @@ bewusst hinzu, die Zahl dort anpassen.
 
 ## Sicherung und Aufbewahrung
 
-- `/var/lib/docuseal` in die Sicherung von vweb01 aufnehmen.
+- `/opt/docuseal/data` in die Sicherung von vweb01 aufnehmen. Das Backup von Plesk erfasst `/opt` nicht.
 - Unterschriebene Verträge sind Handelsbriefe. Sie müssen 6 Jahre aufbewahrt werden (§ 257 HGB,
   § 147 AO). Die Hetzner-Sicherungen löschen nach 30 Tagen. DocuSeal ist deshalb kein Archiv: Jedes fertige
   PDF zusätzlich dauerhaft ablegen, von Hand oder per Webhook.
-- Updates: im Image-Tag die neue Version eintragen, vorher die Änderungen von DocuSeal lesen und
-  `/var/lib/docuseal` sichern.
+- Updates: Die Änderungen von DocuSeal lesen und `/opt/docuseal/data` sichern. Dann in `compose.yml` die neue
+  Version eintragen und in `/opt/docuseal` `docker compose pull && docker compose up -d` ausführen.
 
 ## Datenschutzerklärung (erst einfügen, wenn DocuSeal läuft)
 
