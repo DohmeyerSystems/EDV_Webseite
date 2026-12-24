@@ -148,33 +148,12 @@ bewusst hinzu, die Zahl dort anpassen.
 - Updates: Die Änderungen von DocuSeal lesen und `/opt/docuseal/data` sichern. Dann in `compose.yml` die neue
   Version eintragen und in `/opt/docuseal` `docker compose pull && docker compose up -d` ausführen.
 
-## Datenschutzerklärung (erst einfügen, wenn DocuSeal läuft)
+## Datenschutzerklärung
 
-Abschnitt für `pages/legal/datenschutz.php`:
+Der Abschnitt „Elektronische Unterschrift von Verträgen (DocuSeal)“ und die beiden Zeilen in der Tabelle der
+Löschfristen stehen in `pages/legal/datenschutz.php`. Ändert sich etwas an DocuSeal (Server, Mailversand,
+Fristen), dort mit anpassen.
 
-> **Elektronische Unterschrift von Verträgen**
->
-> Wartungsverträge und Verträge zur Auftragsverarbeitung können Sie bei mir online ausfüllen und
-> unterschreiben. Dafür nutze ich die Open-Source-Software DocuSeal. Sie läuft auf meinem eigenen Server im
-> Rechenzentrum der SkyLink Data Center in Eygelshoven (Niederlande). Ein weiterer Anbieter ist nicht
-> beteiligt.
->
-> Verarbeitet werden:
-> - Ihr Name und Ihre E-Mail-Adresse;
-> - die Angaben, die Sie im Vertrag eintragen;
-> - Ihre Unterschrift als Bild;
-> - ein Prüfprotokoll mit IP-Adresse, Browserkennung und den Zeitpunkten, zu denen Sie den Vertrag
->   geöffnet, ausgefüllt und unterschrieben haben.
->
-> Die Einladung und das fertige Dokument verschicke ich über meinen eigenen Mailserver.
->
-> Rechtsgrundlagen sind:
-> - Art. 6 Abs. 1 lit. b DSGVO (Abschluss des Vertrags);
-> - Art. 6 Abs. 1 lit. c DSGVO (Aufbewahrungspflicht);
-> - Art. 6 Abs. 1 lit. f DSGVO: Mein berechtigtes Interesse ist, den Vertragsschluss nachweisen zu können.
->
-> Unterschriebene Verträge und ihr Prüfprotokoll bewahre ich 6 Jahre nach Ende des Jahres auf, in dem der
-> Vertrag endet (§ 257 HGB, § 147 AO). Nicht unterschriebene Einladungen lösche ich nach 6 Monaten.
-
-Dazu in der Tabelle der Löschfristen eine Zeile ergänzen: „Elektronisch unterschriebene Verträge mit
-Prüfprotokoll: 6 Jahre nach Vertragsende; nicht unterschriebene Einladungen: 6 Monate“.
+Die 6 Monate für nicht unterschriebene Einladungen löscht DocuSeal nicht von selbst: offene Einladungen
+einmal im Quartal unter „Einreichungen“ durchsehen
+und ältere als 6 Monate löschen. Ob „Archivieren“ die Daten wirklich entfernt, beim ersten Mal prüfen.

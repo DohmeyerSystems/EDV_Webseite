@@ -6,7 +6,7 @@
 $pageTitle = 'Datenschutzerklärung – Dohmeyer Systems';
 $pageDescription = 'Welche Daten Dohmeyer Systems verarbeitet, wo sie liegen, wie lange sie bleiben und welche Rechte Sie haben.';
 
-const PRIVACY_VERSION = '23.12.2026';
+const PRIVACY_VERSION = '24.12.2026';
 
 $a = fn(string $href, string $text) => '<a href="' . $href . '" class="underline underline-offset-2"' . (str_starts_with($href, 'http') ? ' target="_blank" rel="noopener noreferrer"' : '') . '>' . $text . '</a>';
 $mailDs = $a('mailto:datenschutz@dohmeyer-systems.de', 'datenschutz@dohmeyer-systems.de');
@@ -110,6 +110,18 @@ $sections = [
            Leistungen, Beträge und Zahlungseingänge. Rechnungen schickt Haben über meinen eigenen Mailserver.</p>
         <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und c DSGVO. Rechnungen und Buchungsbelege bewahre ich <strong>8 Jahre</strong> auf, Handels- und Geschäftsbriefe <strong>6 Jahre</strong>
            (§ 147 AO, § 257 HGB, § 14b UStG), jeweils ab Ende des Kalenderjahres.</p>
+    HTML],
+
+    ['vertraege', 'Elektronische Unterschrift von Verträgen (DocuSeal)', <<<HTML
+        <p>Wartungsverträge und Verträge zur Auftragsverarbeitung können Sie bei mir online ausfüllen und unterschreiben.
+           Dafür nutze ich die Open-Source-Software DocuSeal, die ich selbst auf meinem Server im Rechenzentrum SkyLink betreibe. Ein weiterer Anbieter ist nicht beteiligt.
+           Die Einladung und das fertige Dokument verschicke ich über meinen eigenen Mailserver.</p>
+        <p>Verarbeitet werden Ihr Name und Ihre E-Mail-Adresse, die Angaben, die Sie im Vertrag eintragen, Ihre Unterschrift als Bild und ein Prüfprotokoll
+           mit IP-Adresse, Browserangaben und den Zeitpunkten, zu denen Sie den Vertrag geöffnet, ausgefüllt und unterschrieben haben.</p>
+        <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Abschluss des Vertrags), für die Aufbewahrung Art. 6 Abs. 1 lit. c DSGVO und für das Prüfprotokoll
+           Art. 6 Abs. 1 lit. f DSGVO: Mein berechtigtes Interesse ist, den Vertragsschluss nachweisen zu können.
+           Unterschriebene Verträge bewahre ich mit Prüfprotokoll <strong>6 Jahre</strong> ab Ende des Kalenderjahres auf, in dem der Vertrag endet (§ 257 HGB, § 147 AO).
+           Einladungen, die nicht unterschrieben werden, lösche ich nach 6 Monaten.</p>
     HTML],
 
     ['email', 'E-Mail', <<<HTML
@@ -232,6 +244,8 @@ $retention = [
     ['Kundenkonto', 'bis Sie die Löschung verlangen'],
     ['Rechnungen und Buchungsbelege', '8 Jahre ab Ende des Kalenderjahres'],
     ['Geschäftsbriefe (Angebote, Verträge, Schriftverkehr dazu)', '6 Jahre ab Ende des Kalenderjahres'],
+    ['Elektronisch unterschriebene Verträge mit Prüfprotokoll', '6 Jahre ab Ende des Jahres, in dem der Vertrag endet'],
+    ['Nicht unterschriebene Vertragseinladungen', '6 Monate'],
     ['Anfragen ohne Auftrag', '6 Monate'],
     ['Support-Tickets mit Anhängen', '3 Jahre nach Abschluss'],
     ['Kündigungserklärungen', '3 Jahre ab Ende des Jahres, in dem der Vertrag endet'],
