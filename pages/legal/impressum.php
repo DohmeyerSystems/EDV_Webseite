@@ -31,7 +31,7 @@ ob_start();
             </h1>
 
             <p class="text-lg md:text-xl text-gray-200 max-w-3xl mx-auto">
-                Angaben gemäß § 5 TMG
+                Angaben gemäß § 5 DDG
             </p>
         </div>
     </div>
@@ -157,27 +157,7 @@ ob_start();
         </div>
 
         <!-- Legal Information -->
-        <div class="grid md:grid-cols-2 gap-8">
-            <!-- EU Dispute Resolution -->
-            <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-6 hover:shadow-xl transition-shadow duration-200">
-                <div class="flex items-center gap-2 mb-4">
-                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                    <h3 class="text-lg font-bold text-gray-900">EU-Streitschlichtung</h3>
-                </div>
-                <p class="text-sm text-gray-600 mb-3">
-                    Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung (OS) bereit:
-                </p>
-                <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener noreferrer"
-                   class="inline-flex items-center text-primary-600 hover:text-primary-700 font-medium text-sm">
-                    ec.europa.eu/consumers/odr
-                    <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-                    </svg>
-                </a>
-            </div>
-
+        <div class="grid gap-8">
             <!-- Consumer Dispute Resolution -->
             <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-6 hover:shadow-xl transition-shadow duration-200">
                 <div class="flex items-center gap-2 mb-4">
@@ -187,7 +167,7 @@ ob_start();
                     <h3 class="text-lg font-bold text-gray-900">Verbraucherstreitbeilegung</h3>
                 </div>
                 <p class="text-sm text-gray-600">
-                    Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
+                    Ich bin nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
                 </p>
             </div>
         </div>
@@ -202,14 +182,15 @@ ob_start();
             </h3>
             <div class="space-y-4 text-gray-600 text-sm leading-relaxed">
                 <p>
-                    Als Diensteanbieter sind wir gemäß § 7 Abs.1 TMG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich.
-                    Nach §§ 8 bis 10 TMG sind wir als Diensteanbieter jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu
-                    überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige Tätigkeit hinweisen.
+                    Für eigene Inhalte auf diesen Seiten bin ich nach den allgemeinen Gesetzen verantwortlich.
+                    Für fremde Informationen, die ich nur übermittle oder speichere, gelten die Haftungsbeschränkungen der Artikel 4 bis 6
+                    des Digital Services Act (Verordnung (EU) 2022/2065) in Verbindung mit § 7 DDG. Danach bin ich nicht verpflichtet,
+                    diese Informationen allgemein zu überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige Tätigkeit hinweisen (Artikel 8 DSA).
                 </p>
                 <p>
-                    Verpflichtungen zur Entfernung oder Sperrung der Nutzung von Informationen nach den allgemeinen Gesetzen bleiben hiervon unberührt.
-                    Eine diesbezügliche Haftung ist jedoch erst ab dem Zeitpunkt der Kenntnis einer konkreten Rechtsverletzung möglich.
-                    Bei Bekanntwerden von entsprechenden Rechtsverletzungen werden wir diese Inhalte umgehend entfernen.
+                    Pflichten zur Entfernung oder Sperrung von Informationen nach den allgemeinen Gesetzen bleiben unberührt (§ 8 DDG).
+                    Eine Haftung ist erst ab dem Zeitpunkt möglich, zu dem ich von einer konkreten Rechtsverletzung erfahre.
+                    Sobald ich von einer Rechtsverletzung erfahre, entferne ich die betreffenden Inhalte umgehend.
                 </p>
             </div>
         </div>
