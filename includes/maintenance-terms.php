@@ -7,7 +7,7 @@
  * Bei inhaltlichen Änderungen MAINTENANCE_TERMS_VERSION anheben: Sie steht auf der Seite und in der Vertragsvorlage.
  */
 
-const MAINTENANCE_TERMS_VERSION = '24.12.2026';
+const MAINTENANCE_TERMS_VERSION = '29.12.2026';
 
 /** Slugs aus dem Service-Katalog, für die diese Bedingungen gelten */
 const MAINTENANCE_SERVICE_SLUGS = ['wartung-basis', 'wartung-plus'];
@@ -164,7 +164,7 @@ function maintenanceTermsPackages(): array
                 'Support per E-Mail, Reaktionszeit 48 Stunden.',
                 'Änderungen an Inhalten und Funktionen nach Aufwand (§ 3 Abs. 2).',
             ]],
-            ['name' => 'Plus', 'price' => '79 € im Monat', 'items' => [
+            ['name' => 'Plus', 'price' => '59 € im Monat', 'items' => [
                 'Alles aus Basis.',
                 '1 Stunde Arbeitszeit im Monat für Änderungen: Inhalte anpassen, kleine Funktionen ergänzen, Fehler beheben (§ 4).',
                 'Monatlicher Sicherheits-Check: Benutzerkonten und Rechte, bekannte Lücken der eingesetzten Erweiterungen, Suche nach Schadcode, HTTPS und Zertifikat.',

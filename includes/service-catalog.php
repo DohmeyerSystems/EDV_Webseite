@@ -64,7 +64,7 @@ function serviceCatalog(): array
             'features' => ['Updates von System & Erweiterungen', 'Überwachung, ob die Seite erreichbar ist', 'Prüfung der Backups', 'Monatlicher Kurzbericht', 'E-Mail-Support (48 h)'],
         ],
         [
-            'slug' => 'wartung-plus', 'category' => 'Web Development', 'price_model' => 'monthly', 'base_price' => 79,
+            'slug' => 'wartung-plus', 'category' => 'Web Development', 'price_model' => 'monthly', 'base_price' => 59,
             'name' => 'Website-Wartung Plus',
             'description' => 'Wartung mit fester Zeit für Änderungen: Inhalte anpassen, kleine Funktionen ergänzen, schneller Ansprechpartner.',
             'features' => ['Alles aus Wartung Basis', '1 Std. Änderungen pro Monat', 'Sicherheits-Check monatlich', 'Prioritäts-Support (24 h)', 'Nicht genutzte Zeit verfällt zum Monatsende'],

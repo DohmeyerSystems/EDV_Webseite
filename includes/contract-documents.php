@@ -219,7 +219,7 @@ function contractDocValidateInput(array $raw): array
         $v = str_replace(['€', ' '], '', $t($k, 20));
         $num = str_replace(',', '.', str_replace('.', '', $v));
         if ($v === '' || !is_numeric($num) || (float) $num < 0) {
-            $errors[$k] = 'Bitte ' . $label . ' als Betrag angeben, z. B. 79,00.';
+            $errors[$k] = 'Bitte ' . $label . ' als Betrag angeben, z. B. 59,00.';
         } else {
             $in[$k] = contractDocMoney((float) $num);
         }
