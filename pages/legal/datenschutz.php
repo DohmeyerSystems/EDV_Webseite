@@ -17,6 +17,7 @@ $sections = [
         <p class="ds-card p-5" style="margin-top:.75em">
             <strong>Dohmeyer Systems</strong> (Einzelunternehmen), Inhaber Phil Dohmeyer<br>
             Im Grützeberg 2, 31535 Neustadt am Rübenberge, Deutschland<br>
+            Telefon: {$a('tel:' . SITE_PHONE_TEL, SITE_PHONE)}<br>
             E-Mail: {$a('mailto:vertrieb@dohmeyer-systems.de', 'vertrieb@dohmeyer-systems.de')}
         </p>
         <p>Einen Datenschutzbeauftragten habe ich nicht bestellt, weil die gesetzlichen Voraussetzungen dafür nicht vorliegen.

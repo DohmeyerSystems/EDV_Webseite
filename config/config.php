@@ -50,6 +50,9 @@ define('HOSTDESK_AUTO_PROVISION',  (bool) ($pleskConfig['hostdesk_auto'] ?? filt
 define('SITE_NAME', 'Dohmeyer Systems');
 define('SITE_URL', $_ENV['SITE_URL'] ?? 'https://dohmeyer-systems.de');
 define('SITE_EMAIL', 'vertrieb@dohmeyer-systems.de');
+// Telefon: Anzeige nach DIN 5008, für tel:-Links ohne Leerzeichen
+define('SITE_PHONE', '+49 5074 3010773');
+define('SITE_PHONE_TEL', '+4950743010773');
 
 // Database configuration
 define('DB_HOST', $_ENV['MYSQL_HOST'] ?? 'localhost');
@@ -98,7 +101,7 @@ define('QUOTE_HOURLY_RATE', (float) str_replace(',', '.', $_ENV['QUOTE_HOURLY_RA
 // DOCUSEAL_PROVIDER_EMAIL: Adresse der Rolle „Dohmeyer Systems“ (leer = ADMIN_EMAIL)
 // DOCUSEAL_PROVIDER_SIGNATURE: Pfad zu einem PNG Ihrer Unterschrift. Gesetzt: Standardpakete unterschreibt die Website für Sie.
 //                              Leer: Sie bekommen jeden Vertrag von DocuSeal per Mail und unterschreiben zuerst.
-// DOCUSEAL_PROVIDER_PLACE / DOCUSEAL_PROVIDER_PHONE: Ort neben Ihrer Unterschrift, Telefon im Leistungsschein
+// DOCUSEAL_PROVIDER_PLACE / DOCUSEAL_PROVIDER_PHONE: Ort neben Ihrer Unterschrift, Telefon im Leistungsschein (leer = SITE_PHONE)
 define('DOCUSEAL_URL', rtrim($_ENV['DOCUSEAL_URL'] ?? '', '/'));
 define('DOCUSEAL_API_TOKEN', $_ENV['DOCUSEAL_API_TOKEN'] ?? '');
 define('DOCUSEAL_TEMPLATE_ID', (int) ($_ENV['DOCUSEAL_TEMPLATE_ID'] ?? 0));
@@ -106,7 +109,7 @@ define('DOCUSEAL_WEBHOOK_SECRET', $_ENV['DOCUSEAL_WEBHOOK_SECRET'] ?? '');
 define('DOCUSEAL_PROVIDER_EMAIL', $_ENV['DOCUSEAL_PROVIDER_EMAIL'] ?? '');
 define('DOCUSEAL_PROVIDER_SIGNATURE', $_ENV['DOCUSEAL_PROVIDER_SIGNATURE'] ?? '');
 define('DOCUSEAL_PROVIDER_PLACE', $_ENV['DOCUSEAL_PROVIDER_PLACE'] ?? 'Neustadt am Rübenberge');
-define('DOCUSEAL_PROVIDER_PHONE', $_ENV['DOCUSEAL_PROVIDER_PHONE'] ?? '');
+define('DOCUSEAL_PROVIDER_PHONE', ($_ENV['DOCUSEAL_PROVIDER_PHONE'] ?? '') !== '' ? $_ENV['DOCUSEAL_PROVIDER_PHONE'] : SITE_PHONE);
 
 // Discord Webhook configuration
 define('ADMIN_EMAIL', $_ENV['ADMIN_EMAIL'] ?? 'vertrieb@dohmeyer-systems.de');

@@ -228,7 +228,10 @@
                         </span>
                     </a>
                     <p class="leading-relaxed max-w-xs"><?php echo t('footer.company_desc', ['year' => date('Y')]); ?></p>
-                    <a href="mailto:<?php echo SITE_EMAIL; ?>" class="font-medium" style="color:var(--ds-gold-light)"><?php echo SITE_EMAIL; ?></a>
+                    <span class="flex flex-col gap-1.5">
+                        <a href="mailto:<?php echo SITE_EMAIL; ?>" class="font-medium self-start" style="color:var(--ds-gold-light)"><?php echo SITE_EMAIL; ?></a>
+                        <a href="tel:<?php echo SITE_PHONE_TEL; ?>" class="font-medium self-start hover:text-white transition-colors"><?php echo SITE_PHONE; ?></a>
+                    </span>
                 </div>
 
                 <div class="ds-footer-links flex flex-col gap-3">

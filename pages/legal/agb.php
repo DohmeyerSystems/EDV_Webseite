@@ -74,6 +74,7 @@ ob_start();
                 <p><strong>Dohmeyer Systems</strong> (Einzelunternehmen)</p>
                 <p>Inhaber: Phil Dohmeyer</p>
                 <p>Anschrift: Im Grützeberg 2, 31535 Neustadt am Rübenberge, Deutschland</p>
+                <p>Telefon: <?= SITE_PHONE ?></p>
                 <p>E-Mail: vertrieb@dohmeyer-systems.de</p>
                 <p>Website: https://dohmeyer-systems.de</p>
             </div>

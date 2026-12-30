@@ -267,7 +267,10 @@ ob_start();
                         </li>
                     <?php endforeach; ?>
                 </ul>
-                <a href="mailto:<?php echo SITE_EMAIL; ?>" class="ds-btn ds-btn--light self-start mt-2"><i class="fas fa-envelope text-sm" aria-hidden="true"></i> <?php echo t('home.person_contact'); ?></a>
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-3 mt-2">
+                    <a href="mailto:<?php echo SITE_EMAIL; ?>" class="ds-btn ds-btn--light"><i class="fas fa-envelope text-sm" aria-hidden="true"></i> <?php echo t('home.person_contact'); ?></a>
+                    <a href="tel:<?php echo SITE_PHONE_TEL; ?>" class="inline-flex items-center gap-2 font-semibold underline-offset-4 hover:underline" style="color:var(--ds-ink-soft)"><i class="fas fa-phone text-sm" aria-hidden="true"></i> <?php echo SITE_PHONE; ?></a>
+                </div>
             </div>
         </div>
     </div>

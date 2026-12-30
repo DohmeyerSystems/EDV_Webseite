@@ -64,6 +64,7 @@ ob_start();
                     <strong>Dohmeyer-Systems<!-- TODO: [VARIABLE: Firmenname] --> (Einzelunternehmen)</strong><br>
                     Inhaber: Phil Dohmeyer<!-- TODO: [VARIABLE: Inhabername] --><br>
                     Anschrift: Im Grützeberg 2, 31535 Neustadt am Rübenberge, Deutschland <!-- TODO: [VARIABLE: Straße, PLZ Ort, Land] --><br>
+                    Telefon: <a href="tel:<?= SITE_PHONE_TEL ?>" class="text-primary-600 hover:text-primary-700"><?= SITE_PHONE ?></a><br>
                     E-Mail: <a href="mailto:vertrieb@dohmeyer-systems.de" class="text-primary-600 hover:text-primary-700">vertrieb@dohmeyer-systems.de</a><br>
                     Website: <a href="https://dohmeyer-systems.de" class="text-primary-600 hover:text-primary-700">Dohmeyer-Systems.de</a><!-- TODO: [VARIABLE: URL] --><br>
                     USt-IdNr.: DE353006783<!-- TODO: [VARIABLE: falls vorhanden] --><br>
@@ -129,6 +130,7 @@ ob_start();
                     Im Grützeberg 2<!-- TODO: [VARIABLE: Straße, PLZ Ort, Land] --><br>
 					31535 Neustadt am Rübenberge <br>
 					Deutschland<br>
+                    Telefon: <a href="tel:<?= SITE_PHONE_TEL ?>" class="text-primary-600 hover:text-primary-700"><?= SITE_PHONE ?></a><br>
                     E-Mail: <a href="mailto:vertrieb@dohmeyer-systems.de" class="text-primary-600 hover:text-primary-700">vertrieb@dohmeyer-systems.de</a><br>
                 </p>
 
@@ -323,7 +325,7 @@ ob_start();
         <!-- Last Updated -->
         <div class="bg-gray-50 rounded-xl border border-gray-200 p-6 mb-8">
             <p class="text-sm text-gray-600">
-                <strong>Stand:</strong> 27.11.2026
+                <strong>Stand:</strong> 30.12.2026
             </p>
         </div>
 
