@@ -45,62 +45,14 @@ try {
             sendJsonResponse($health);
             break;
 
-        // Authentication routes
-        case 'auth/login':
-            if ($method !== 'POST') {
-                sendErrorResponse('Method not allowed', 405);
-            }
-            
-            $email = $input['email'] ?? '';
-            $password = $input['password'] ?? '';
-            
-            if (empty($email) || empty($password)) {
-                sendErrorResponse('Email und Passwort sind erforderlich');
-            }
-            
-            $loginResult = login($email, $password);
-            if ($loginResult === true) {
-                sendJsonResponse(['message' => 'Login erfolgreich', 'user' => getCurrentUser()]);
-            } elseif ($loginResult === 'require_2fa') {
-                sendErrorResponse('Zwei-Faktor-Code erforderlich. Bitte über /login anmelden.', 401);
-            } elseif ($loginResult === 'email_not_verified') {
-                sendErrorResponse('E-Mail-Adresse noch nicht bestätigt', 403);
-            } else {
-                sendErrorResponse('Ungültige Anmeldedaten', 401);
-            }
-            break;
-            
-        case 'auth/register':
-            if ($method !== 'POST') {
-                sendErrorResponse('Method not allowed', 405);
-            }
-            
-            $firstName = $input['firstName'] ?? '';
-            $lastName = $input['lastName'] ?? '';
-            $email = $input['email'] ?? '';
-            $password = $input['password'] ?? '';
-            
-            $errors = validateRequired(['firstName', 'lastName', 'email', 'password'], $input);
-            if (!empty($errors)) {
-                sendErrorResponse(implode(', ', $errors));
-            }
-            
-            if (!validateEmail($email)) {
-                sendErrorResponse('Ungültige E-Mail-Adresse');
-            }
-            
-            if (register($firstName, $lastName, $email, $password)) {
-                sendJsonResponse(['message' => 'Registrierung erfolgreich']);
-            } else {
-                sendErrorResponse('Registrierung fehlgeschlagen. E-Mail bereits vorhanden?');
-            }
-            break;
-            
+        // Anmeldung und Registrierung nur über /login und /register (Turnstile, Begrenzung der Fehlversuche, CSRF)
         case 'auth/user':
             if (!isLoggedIn()) {
                 sendErrorResponse('Nicht authentifiziert', 401);
             }
-            sendJsonResponse(getCurrentUser());
+            // Nur unkritische Felder, nie den Passwort-Hash
+            $me = getCurrentUser() ?: [];
+            sendJsonResponse(array_intersect_key($me, array_flip(['id', 'email', 'first_name', 'last_name', 'role', 'created_at'])));
             break;
             
         case 'auth/logout':
@@ -144,30 +96,9 @@ try {
                 requireAuth();
                 $orders = getUserOrders($_SESSION['user_id']);
                 sendJsonResponse($orders);
-            } else if ($method === 'POST') {
-                $serviceId = $input['serviceId'] ?? null;
-                $projectTitle = $input['projectTitle'] ?? '';
-                $amount = $input['amount'] ?? 0;
-                $customerInfo = $input['customerInfo'] ?? [];
-                
-                $errors = validateRequired(['serviceId', 'projectTitle', 'amount'], $input);
-                if (!empty($errors)) {
-                    sendErrorResponse(implode(', ', $errors));
-                }
-                
-                $customerErrors = validateRequired(['firstName', 'lastName', 'email', 'street', 'city', 'zip', 'country'], $customerInfo);
-                if (!empty($customerErrors)) {
-                    sendErrorResponse('Kundeninformationen unvollständig: ' . implode(', ', $customerErrors));
-                }
-                
-                $userId = isLoggedIn() ? $_SESSION['user_id'] : null;
-                $result = createOrderRecord($serviceId, $projectTitle, $amount, $customerInfo, $userId);
-                
-                // Bezahlt wird anschließend über payments/create bzw. /checkout?order=… (Stripe Checkout)
-                sendJsonResponse([
-                    'message' => 'Bestellung erstellt',
-                    'orderId' => $result['orderId']
-                ]);
+            } else {
+                // Bestellungen entstehen über /order (Anfrage) bzw. die Buchungsseiten; der Preis kommt nie vom Client
+                sendErrorResponse('Method not allowed', 405);
             }
             break;
             
@@ -177,17 +108,14 @@ try {
                 sendErrorResponse('Method not allowed', 405);
             }
             
-            $orderId = $input['orderId'] ?? '';
-            $amount = $input['amount'] ?? 0;
-            $description = $input['description'] ?? 'Dohmeyer Systems Service';
-            
-            if (empty($orderId) || $amount <= 0) {
-                sendErrorResponse('Ungültige Zahlungsdaten');
+            if (!isLoggedIn()) {
+                sendErrorResponse('Nicht angemeldet', 401);
             }
-            
-            $order = getOrder($orderId);
-            if (!$order) {
-                sendErrorResponse('Bestellung nicht gefunden');
+            $orderId = (string) ($input['orderId'] ?? '');
+            $order = $orderId !== '' ? (getOrder($orderId) ?: null) : null;
+            $orderError = orderCheckoutError($order, $_SESSION['user_id']);
+            if ($orderError !== null) {
+                sendErrorResponse($orderError, 404);
             }
             
             // Betrag und Kunde kommen aus der Bestellung, nicht aus der Anfrage
@@ -560,7 +488,7 @@ try {
                     $origName = basename($file['name'] ?? 'file');
                     $ext      = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
                     if (!in_array($ext, $allowedExt)) continue;
-                    $stored = $ticketId . '_' . uniqid() . '.' . $ext;
+                    $stored = $ticketId . '_' . bin2hex(random_bytes(16)) . '.' . $ext;
                     if (move_uploaded_file($file['tmp_name'], $uploadDir . $stored)) {
                         $stmt2 = $pdo->prepare("INSERT INTO support_ticket_attachments (ticket_id, message_id, original_name, stored_name, mime_type, file_size) VALUES (?,NULL,?,?,?,?)");
                         $stmt2->execute([$ticketId, $origName, $stored, $file['type'], $file['size']]);
@@ -596,20 +524,33 @@ try {
                 sendErrorResponse('Hash oder Ticket-Referenz fehlt', 400);
             }
 
+            require_once __DIR__ . '/../includes/auth-throttle.php';
             $db  = getDB();
             $pdo = $db->getConnection();
-
-            // Accept ticket_ref (≤8 chars) or full ticket_hash (64 chars)
-            if (strlen($hash) <= 8) {
-                $stmt = $pdo->prepare("SELECT ticket_hash, ticket_ref, name, subject, priority, status, message, created_at, updated_at FROM support_tickets WHERE ticket_ref = UPPER(?) LIMIT 1");
-            } else {
-                $stmt = $pdo->prepare("SELECT ticket_hash, ticket_ref, name, subject, priority, status, message, created_at, updated_at FROM support_tickets WHERE ticket_hash = ? LIMIT 1");
+            $ip  = authThrottleIp();
+            if (authThrottleExceeded('ticket_ip', $ip)) {
+                sendErrorResponse('Zu viele Fehlversuche. Bitte versuchen Sie es in 15 Minuten erneut oder öffnen Sie den Link aus der Bestätigungsmail.', 429);
             }
-            $stmt->execute([$hash]);
+
+            // Der volle Hash (Link in der Mail) ist der Zugang. Die kurze Referenz steht im Mail-Betreff und reicht allein
+            // nicht: dazu muss die E-Mail-Adresse des Tickets passen, sonst ließe sie sich durchprobieren.
+            $fields = "ticket_hash, ticket_ref, name, subject, priority, status, message, created_at, updated_at";
+            if (strlen($hash) <= 8) {
+                $lookupEmail = trim((string) ($_GET['email'] ?? ''));
+                if ($lookupEmail === '') {
+                    sendErrorResponse('Bitte geben Sie zur Ticket-Referenz die E-Mail-Adresse an, mit der Sie das Ticket erstellt haben.', 400);
+                }
+                $stmt = $pdo->prepare("SELECT $fields FROM support_tickets WHERE ticket_ref = UPPER(?) AND LOWER(email) = LOWER(?) LIMIT 1");
+                $stmt->execute([$hash, $lookupEmail]);
+            } else {
+                $stmt = $pdo->prepare("SELECT $fields FROM support_tickets WHERE ticket_hash = ? LIMIT 1");
+                $stmt->execute([$hash]);
+            }
             $ticket = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$ticket) {
-                sendErrorResponse('Ticket nicht gefunden. Bitte prüfen Sie die Referenz oder den vollständigen Hash.', 404);
+                authThrottleHit('ticket_ip', $ip);
+                sendErrorResponse('Ticket nicht gefunden. Bitte prüfen Sie Referenz und E-Mail-Adresse oder öffnen Sie den Link aus der Bestätigungsmail.', 404);
             }
             sendJsonResponse(['success' => true, 'ticket' => $ticket]);
             break;
@@ -763,7 +704,7 @@ try {
                     $ext      = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
                     if (!in_array($ext, $allowedExt)) continue;
 
-                    $stored = $ticketId . '_' . uniqid() . '.' . $ext;
+                    $stored = $ticketId . '_' . bin2hex(random_bytes(16)) . '.' . $ext;
                     if (move_uploaded_file($file['tmp_name'], $uploadDir . $stored)) {
                         $stmt2 = $pdo->prepare("INSERT INTO support_ticket_attachments (ticket_id, message_id, original_name, stored_name, mime_type, file_size) VALUES (?,?,?,?,?,?)");
                         $stmt2->execute([$ticketId, $messageId, $origName, $stored, $file['type'], $file['size']]);

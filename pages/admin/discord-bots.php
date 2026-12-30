@@ -560,11 +560,11 @@ ob_start();
                                 </td>
                                 <td class="px-6 py-4 text-center">
                                     <div class="flex justify-center gap-1">
-                                        <button onclick='openEditModal(<?= json_encode($server) ?>)'
+                                        <button onclick='openEditModal(<?= jsAttr($server) ?>)'
                                                 class="p-2 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-200" title="Bearbeiten">
                                             <i class="fas fa-edit"></i>
                                         </button>
-                                        <button onclick='openSubscriptionModal(<?= json_encode($server) ?>)'
+                                        <button onclick='openSubscriptionModal(<?= jsAttr($server) ?>)'
                                                 class="p-2 bg-green-100 text-green-600 rounded-lg hover:bg-green-200" title="Subscription">
                                             <i class="fas fa-credit-card"></i>
                                         </button>
@@ -580,12 +580,12 @@ ob_start();
                                             </button>
                                         <?php endif; ?>
                                         <?php if ($server['pterodactyl_server_id'] && $pterodactylConfigured): ?>
-                                            <button onclick='openResourcesModal(<?= json_encode($server) ?>)'
+                                            <button onclick='openResourcesModal(<?= jsAttr($server) ?>)'
                                                     class="p-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200" title="Ressourcen">
                                                 <i class="fas fa-sliders-h"></i>
                                             </button>
                                         <?php endif; ?>
-                                        <button onclick="deleteServer(<?= $server['id'] ?>, '<?= htmlspecialchars($server['name']) ?>', <?= $server['pterodactyl_server_id'] ? 'true' : 'false' ?>)"
+                                        <button onclick="deleteServer(<?= (int) $server['id'] ?>, <?= jsAttr((string) $server['name']) ?>, <?= $server['pterodactyl_server_id'] ? 'true' : 'false' ?>)"
                                                 class="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200" title="Löschen">
                                             <i class="fas fa-trash"></i>
                                         </button>

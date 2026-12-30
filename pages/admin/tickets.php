@@ -203,7 +203,7 @@ $statusColors   = ['open'=>'bg-blue-100 text-blue-700','in_progress'=>'bg-yellow
                             <?php echo date('H:i', strtotime($ticket['created_at'])); ?> Uhr
                         </td>
                         <td class="px-4 py-3">
-                            <button onclick='openDetail(<?php echo json_encode($ticket); ?>)'
+                            <button onclick='openDetail(<?php echo jsAttr($ticket); ?>)'
                                 class="text-primary-600 hover:text-primary-700 font-semibold text-xs bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
                                 Details & Antwort
                             </button>

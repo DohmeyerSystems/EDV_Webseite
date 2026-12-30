@@ -565,7 +565,7 @@ function contractCancellationsForUser(string $userId, string $email): array
 {
     try {
         contractCancellationsEnsureTable();
-        return getDB()->fetchAll("SELECT * FROM contract_cancellations WHERE user_id = ? OR (? <> '' AND LOWER(email) = LOWER(?)) ORDER BY received_at DESC LIMIT 50",
+        return getDB()->fetchAll("SELECT * FROM contract_cancellations WHERE user_id = ? OR (user_id IS NULL AND ? <> '' AND LOWER(email) = LOWER(?)) ORDER BY received_at DESC LIMIT 50",
             [$userId, $email, $email]);
     } catch (Throwable $e) {
         error_log('[Kündigungen] ' . $e->getMessage());

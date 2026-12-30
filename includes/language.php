@@ -8,6 +8,15 @@
 $currentLanguage = null;
 $translations = [];
 
+/** Erlaubte Sprachen. Nur diese Werte dürfen in Dateipfade (lang/{code}.php), sonst wäre das Cookie ein Include beliebiger Dateien. */
+const SUPPORTED_LANGUAGES = ['de', 'en'];
+
+/** Sprachcode aus Cookie, Sitzung oder URL: nur ein erlaubter Wert, sonst Deutsch */
+function languageCode($value): string
+{
+    return is_string($value) && in_array($value, SUPPORTED_LANGUAGES, true) ? $value : 'de';
+}
+
 /**
  * Initialize language system
  */
@@ -15,7 +24,7 @@ function initLanguage() {
     global $currentLanguage, $translations;
 
     // Get language from cookie, session, or default to German
-    if (isset($_GET['lang']) && in_array($_GET['lang'], ['de', 'en'])) {
+    if (isset($_GET['lang']) && in_array($_GET['lang'], SUPPORTED_LANGUAGES, true)) {
         $lang = $_GET['lang'];
         setcookie('language', $lang, time() + (365 * 24 * 60 * 60), '/');
         $_SESSION['language'] = $lang;
@@ -28,6 +37,7 @@ function initLanguage() {
         $lang = 'de';
     }
 
+    $lang = languageCode($lang);
     $currentLanguage = $lang;
 
     // Load base language file, then merge any supplemental files (lang/{code}_*.php)
@@ -77,7 +87,7 @@ function getCurrentLanguage() {
  */
 function setLanguage($lang) {
     global $currentLanguage;
-    if (in_array($lang, ['de', 'en'])) {
+    if (in_array($lang, SUPPORTED_LANGUAGES, true)) {
         $currentLanguage = $lang;
         $_SESSION['language'] = $lang;
         setcookie('language', $lang, time() + (365 * 24 * 60 * 60), '/');

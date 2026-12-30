@@ -9,13 +9,19 @@ $error = '';
 $success = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once __DIR__ . '/../includes/auth-throttle.php';
     $email = sanitizeInput($_POST['email'] ?? '');
 
     if (empty($email)) {
         $error = 'Bitte geben Sie Ihre E-Mail-Adresse ein.';
     } elseif (!validateEmail($email)) {
         $error = 'Bitte geben Sie eine gültige E-Mail-Adresse ein.';
+    } elseif (authThrottleExceeded('reset_email', $email) || authThrottleExceeded('reset_ip', authThrottleIp())) {
+        // Begrenzung: höchstens 3 Mails je Adresse und 10 je IP in der Stunde (kein Mail-Bombing über dieses Formular)
+        $error = 'Es wurden gerade schon mehrere Links angefordert. Bitte prüfen Sie Ihr Postfach oder versuchen Sie es in einer Stunde erneut.';
     } else {
+        authThrottleHit('reset_email', $email);
+        authThrottleHit('reset_ip', authThrottleIp());
         // Check if user exists
         $db = Database::getInstance()->getConnection();
         $stmt = $db->prepare("SELECT id, email, first_name, last_name FROM users WHERE email = ?");

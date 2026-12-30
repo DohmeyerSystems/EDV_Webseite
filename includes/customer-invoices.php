@@ -56,7 +56,7 @@ function customerInvoices(string $uid): array
                        JOIN service_subscriptions s ON s.id = p.subscription_id
                        WHERE s.user_id = ? AND p.haben_invoice_id IS NOT NULL", [$uid]),
         $safeFetchAll("SELECT haben_invoice_id AS id, status, status AS payment_status, title, NULL AS paid_at FROM manual_invoices
-                       WHERE (user_id = ? OR customer_email = ?) AND haben_invoice_id IS NOT NULL", [$uid, $currentUserEmail])
+                       WHERE (user_id = ? OR (user_id IS NULL AND customer_email = ?)) AND haben_invoice_id IS NOT NULL", [$uid, $currentUserEmail])
     );
     foreach ($paidRows as $row) {
         $localInfo[$row['id']] = [
@@ -73,7 +73,7 @@ function customerInvoices(string $uid): array
                hs.domain, hs.license_key
         FROM hostdesk_payments hp
         JOIN hostdesk_subscriptions hs ON hs.id = hp.subscription_id
-        WHERE hs.user_id = ? OR hs.email = ?
+        WHERE hs.user_id = ? OR (hs.user_id IS NULL AND hs.email = ?)
         ORDER BY hp.created_at DESC
     ", [$uid, $currentUserEmail]) : [];
     $subInvoices = $safeFetchAll("
@@ -195,7 +195,7 @@ function customerInvoices(string $uid): array
         $legacyOrders,
         $safeFetchAll("SELECT id, COALESCE(title, 'Rechnung') AS title, total_amount AS amount, status, status AS payment_status, created_at,
                               lexware_voucher_number AS number
-                       FROM manual_invoices WHERE (user_id = ? OR customer_email = ?) AND lexware_invoice_id IS NOT NULL AND haben_invoice_id IS NULL",
+                       FROM manual_invoices WHERE (user_id = ? OR (user_id IS NULL AND customer_email = ?)) AND lexware_invoice_id IS NOT NULL AND haben_invoice_id IS NULL",
                       [$uid, $currentUserEmail])
     );
     foreach ($legacyRows as $legacy) {

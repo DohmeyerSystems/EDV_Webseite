@@ -629,11 +629,28 @@ class PterodactylService
     }
 
     /**
+     * Backup-UUID aus einer Kundenanfrage: nur eine UUID. Sonst ließe sich der Pfad der Client-API (ein Schlüssel für
+     * alle Server) mit ../ auf fremde Server lenken.
+     */
+    public static function isBackupUuid(string $uuid): bool
+    {
+        return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $uuid) === 1;
+    }
+
+    private function backupPath(string $serverIdentifier, string $backupUuid): string
+    {
+        if (!self::isBackupUuid($backupUuid)) {
+            throw new InvalidArgumentException('Ungültige Backup-ID');
+        }
+        return '/servers/' . rawurlencode($serverIdentifier) . '/backups/' . $backupUuid;
+    }
+
+    /**
      * Get backup download URL
      */
     public function getBackupDownloadUrl(string $serverIdentifier, string $backupUuid): string
     {
-        $response = $this->clientRequest('GET', '/servers/' . $serverIdentifier . '/backups/' . $backupUuid . '/download');
+        $response = $this->clientRequest('GET', $this->backupPath($serverIdentifier, $backupUuid) . '/download');
         return $response['data']['attributes']['url'] ?? '';
     }
 
@@ -642,7 +659,7 @@ class PterodactylService
      */
     public function restoreBackup(string $serverIdentifier, string $backupUuid, bool $truncate = false): bool
     {
-        $response = $this->clientRequest('POST', '/servers/' . $serverIdentifier . '/backups/' . $backupUuid . '/restore', [
+        $response = $this->clientRequest('POST', $this->backupPath($serverIdentifier, $backupUuid) . '/restore', [
             'truncate' => $truncate
         ]);
         return $response['success'];
@@ -653,7 +670,7 @@ class PterodactylService
      */
     public function deleteBackup(string $serverIdentifier, string $backupUuid): bool
     {
-        $response = $this->clientRequest('DELETE', '/servers/' . $serverIdentifier . '/backups/' . $backupUuid);
+        $response = $this->clientRequest('DELETE', $this->backupPath($serverIdentifier, $backupUuid));
         return $response['success'];
     }
 

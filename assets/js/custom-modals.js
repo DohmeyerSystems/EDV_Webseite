@@ -3,6 +3,16 @@
  * Ersetzt alert(), confirm() und prompt() durch schöne Modals
  */
 
+/** Text für innerHTML: Meldungen, Titel und Vorgaben kommen oft aus Nutzer- oder Serverdaten und dürfen kein HTML werden */
+function customModalEscape(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+
+/** Meldung als Absatz; Zeilenumbrüche bleiben sichtbar */
+function customModalMessage(message) {
+    return `<p class="custom-modal-message">${customModalEscape(message).replace(/\n/g, '<br>')}</p>`;
+}
+
 class CustomModal {
     constructor() {
         this.modalContainer = null;
@@ -23,7 +33,7 @@ class CustomModal {
      */
     alert(message, title = 'Hinweis') {
         return new Promise((resolve) => {
-            const modal = this.createModal(title, message, [
+            const modal = this.createModal(title, customModalMessage(message), [
                 {
                     text: 'OK',
                     style: 'primary',
@@ -45,7 +55,7 @@ class CustomModal {
         const cancelText = options.cancelText || 'Abbrechen';
 
         return new Promise((resolve) => {
-            const modal = this.createModal(title, message, [
+            const modal = this.createModal(title, customModalMessage(message), [
                 {
                     text: cancelText,
                     style: 'secondary',
@@ -81,11 +91,11 @@ class CustomModal {
             let inputValue = defaultValue;
 
             const inputHtml = type === 'textarea'
-                ? `<textarea id="custom-modal-input" class="custom-modal-input" placeholder="${placeholder}" rows="4">${defaultValue}</textarea>`
-                : `<input type="${type}" id="custom-modal-input" class="custom-modal-input" placeholder="${placeholder}" value="${defaultValue}">`;
+                ? `<textarea id="custom-modal-input" class="custom-modal-input" placeholder="${customModalEscape(placeholder)}" rows="4">${customModalEscape(defaultValue)}</textarea>`
+                : `<input type="${customModalEscape(type)}" id="custom-modal-input" class="custom-modal-input" placeholder="${customModalEscape(placeholder)}" value="${customModalEscape(defaultValue)}">`;
 
             const content = `
-                <p class="custom-modal-message">${message}</p>
+                ${customModalMessage(message)}
                 ${inputHtml}
             `;
 
@@ -139,7 +149,7 @@ class CustomModal {
                 <div class="custom-modal-icon success">
                     <i class="fas fa-check-circle"></i>
                 </div>
-                <p class="custom-modal-message">${message}</p>
+                ${customModalMessage(message)}
             `;
 
             const modal = this.createModal(title, content, [
@@ -165,7 +175,7 @@ class CustomModal {
                 <div class="custom-modal-icon error">
                     <i class="fas fa-exclamation-circle"></i>
                 </div>
-                <p class="custom-modal-message">${message}</p>
+                ${customModalMessage(message)}
             `;
 
             const modal = this.createModal(title, content, [
@@ -193,8 +203,8 @@ class CustomModal {
         const buttonsHtml = buttons.map(btn => {
             const style = buttonStyles[btn.style] || buttonStyles.secondary;
             return `
-                <button class="custom-modal-btn" data-action="${btn.text}" style="${style}">
-                    ${btn.text}
+                <button class="custom-modal-btn" data-action="${customModalEscape(btn.text)}" style="${style}">
+                    ${customModalEscape(btn.text)}
                 </button>
             `;
         }).join('');
@@ -203,7 +213,7 @@ class CustomModal {
             <div class="custom-modal-overlay" onclick="event.target === this && customModal.closeModal()">
                 <div class="custom-modal-box">
                     <div class="custom-modal-header">
-                        <h3 class="custom-modal-title">${title}</h3>
+                        <h3 class="custom-modal-title">${customModalEscape(title)}</h3>
                         <button class="custom-modal-close" onclick="customModal.closeModal()">
                             <i class="fas fa-times"></i>
                         </button>
@@ -224,7 +234,7 @@ class CustomModal {
 
         // Attach button click handlers
         buttons.forEach(btn => {
-            const buttonElement = modalElement.querySelector(`[data-action="${btn.text}"]`);
+            const buttonElement = modalElement.querySelector(`[data-action="${CSS.escape(btn.text)}"]`);
             if (buttonElement) {
                 buttonElement.onclick = btn.onClick;
             }

@@ -91,7 +91,8 @@ try {
 
     // Set headers for download
     header('Content-Type: ' . $file['mime_type']);
-    header('Content-Disposition: attachment; filename="' . $file['original_filename'] . '"');
+    require_once __DIR__ . '/../includes/upload-guard.php';
+    header(uploadContentDisposition((string) $file['original_filename']));
     header('Content-Length: ' . $file['file_size']);
     header('Cache-Control: no-cache, must-revalidate');
     header('Pragma: no-cache');

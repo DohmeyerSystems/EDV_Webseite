@@ -1,0 +1,2 @@
+# Hochgeladene Dateien nie direkt ausliefern oder ausführen; Downloads gehen über api/download-*.php mit Rechteprüfung
+Require all denied

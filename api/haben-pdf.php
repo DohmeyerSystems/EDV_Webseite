@@ -61,14 +61,14 @@ function habenPdfAllowed($db, string $type, string $id, $uid): bool
 
     $local = [
         ["SELECT id FROM orders WHERE haben_invoice_id = ? AND user_id = ?", [$id, $uid]],
-        ["SELECT id FROM manual_invoices WHERE haben_invoice_id = ? AND (user_id = ? OR customer_email = ?)", [$id, $uid, $user['email']]],
+        ["SELECT id FROM manual_invoices WHERE haben_invoice_id = ? AND (user_id = ? OR (user_id IS NULL AND customer_email = ?))", [$id, $uid, $user['email']]],
         ["SELECT i.id FROM invoices i JOIN licenses l ON l.id = i.license_id WHERE i.haben_invoice_id = ? AND l.user_id = ?", [$id, $uid]],
         ["SELECT p.id FROM discord_bot_payments p JOIN discord_bot_subscriptions s ON s.id = p.subscription_id
           WHERE p.haben_invoice_id = ? AND s.user_id = ?", [$id, $uid]],
         ["SELECT p.id FROM webspace_payments p JOIN webspace_subscriptions s ON s.id = p.subscription_id
           WHERE p.haben_invoice_id = ? AND s.user_id = ?", [$id, $uid]],
         ["SELECT p.id FROM hostdesk_payments p JOIN hostdesk_subscriptions s ON s.id = p.subscription_id
-          WHERE p.haben_invoice_id = ? AND (s.user_id = ? OR s.email = ?)", [$id, $uid, $user['email']]],
+          WHERE p.haben_invoice_id = ? AND (s.user_id = ? OR (s.user_id IS NULL AND s.email = ?))", [$id, $uid, $user['email']]],
         ["SELECT p.id FROM service_subscription_payments p JOIN service_subscriptions s ON s.id = p.subscription_id
           WHERE p.haben_invoice_id = ? AND s.user_id = ?", [$id, $uid]],
     ];

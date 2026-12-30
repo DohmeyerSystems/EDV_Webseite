@@ -85,7 +85,7 @@ $pageTitle = 'Lizenz-Produkte – Admin';
                             </span>
                         </td>
                         <td class="px-4 py-3">
-                            <button onclick='openEditProduct(<?= htmlspecialchars(json_encode($p)) ?>)'
+                            <button onclick='openEditProduct(<?= jsAttr($p) ?>)'
                                     class="text-xs px-2 py-1 rounded border border-blue-300 text-blue-600 hover:bg-blue-50">Bearbeiten</button>
                         </td>
                     </tr>

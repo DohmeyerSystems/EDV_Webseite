@@ -48,6 +48,10 @@ switch($route) {
     case 'verify-email':
         require_once 'pages/verify-email.php';
         break;
+
+    case 'email-bestaetigen':
+        require_once 'pages/email-bestaetigen.php';
+        break;
         
     case 'forgot-password':
         require_once 'pages/forgot-password.php';

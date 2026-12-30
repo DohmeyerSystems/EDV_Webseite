@@ -59,9 +59,14 @@ try {
             'method' => 'Stripe',
         ];
     }
+    // Details nur für den Besitzer; sonst ließe sich jede Bestellnummer samt Betrag und Status abfragen
+    if (!isLoggedIn() || empty($order['user_id']) || (string) $order['user_id'] !== (string) $_SESSION['user_id']) {
+        $order = null;
+        $payment = null;
+    }
 } catch (Exception $e) {
     error_log('Payment success page error: ' . $e->getMessage());
-    $message = 'Fehler beim Abrufen der Bestellinformationen: ' . $e->getMessage();
+    $message = 'Fehler beim Abrufen der Bestellinformationen.';
     $messageType = 'error';
 }
 

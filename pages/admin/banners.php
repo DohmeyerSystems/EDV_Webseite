@@ -126,7 +126,7 @@ $showOnLabels = [
                     </td>
                     <td class="px-4 py-3">
                         <div class="flex gap-2">
-                            <button onclick='openEditModal(<?= json_encode($b) ?>)'
+                            <button onclick='openEditModal(<?= jsAttr($b) ?>)'
                                     class="text-xs px-2 py-1 rounded border border-blue-300 text-blue-600 hover:bg-blue-50">
                                 Bearbeiten
                             </button>

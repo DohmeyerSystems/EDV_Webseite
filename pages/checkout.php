@@ -42,16 +42,24 @@ if ($isInvoiceCheckout) {
         $error = 'Fehler beim Laden der Rechnung.';
     }
 } else {
-    // Standard order checkout mode
+    // Bestellung bezahlen: nur die eigene, nur in einem zahlbaren Status, zum Angebotspreis
     if (empty($orderId)) {
         header('Location: /order');
         exit;
     }
-
-    $order = getOrder($orderId);
-    if (!$order) {
-        header('Location: /order');
+    if (!isLoggedIn()) {
+        header('Location: /login?redirect=' . urlencode('/checkout?order=' . $orderId));
         exit;
+    }
+
+    require_once __DIR__ . '/../includes/payment-handlers.php';
+    $order = getOrder($orderId) ?: null;
+    $orderError = orderCheckoutError($order, $_SESSION['user_id']);
+    if ($orderError !== null) {
+        $error = $orderError;
+        $order = null;
+    } else {
+        $order['total_amount'] = orderPayAmount($order);
     }
 }
 
@@ -142,8 +150,8 @@ ob_start();
             </div>
         </div>
         <div class="text-center">
-            <a href="<?php echo $isInvoiceCheckout ? '/dashboard/invoices' : '/order'; ?>" class="text-primary-600 hover:text-primary-500 text-sm font-medium">
-                <?php echo $isInvoiceCheckout ? '← Zurück zu Rechnungen' : '← Zurück zur Bestellung'; ?>
+            <a href="<?php echo $isInvoiceCheckout ? '/dashboard/invoices' : '/dashboard/orders'; ?>" class="text-primary-600 hover:text-primary-500 text-sm font-medium">
+                <?php echo $isInvoiceCheckout ? '← Zurück zu Rechnungen' : '← Zurück zu meinen Anfragen'; ?>
             </a>
         </div>
     <?php elseif ($isInvoiceCheckout && $invoice): ?>

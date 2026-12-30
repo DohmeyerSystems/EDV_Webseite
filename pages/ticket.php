@@ -40,16 +40,19 @@ ob_start();
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="bg-gray-50 rounded-2xl p-5 shadow-sm border border-gray-200">
             <p class="text-sm font-semibold text-gray-600 mb-3">Bestehendes Ticket aufrufen</p>
-            <div class="flex gap-3">
-                <input type="text" id="lookupHash" placeholder="Ticket-Referenz (z. B. AB12CD34) oder vollständigen Hash eingeben…"
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input type="text" id="lookupHash" aria-label="Ticket-Referenz oder Hash" placeholder="Ticket-Referenz (z. B. AB12CD34) oder vollständigen Hash eingeben…"
                     value="<?php echo $prefilledHash; ?>"
                     class="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none font-mono text-sm"
                     maxlength="64" />
+                <input type="email" id="lookupEmail" aria-label="E-Mail-Adresse des Tickets" placeholder="E-Mail-Adresse des Tickets" autocomplete="email"
+                    class="sm:w-64 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm" />
                 <button onclick="lookupTicket()"
                     class="bg-primary-600 hover:bg-primary-700 text-white px-5 py-3 rounded-xl font-semibold transition duration-200 hover:scale-105 whitespace-nowrap text-sm">
                     Suchen
                 </button>
             </div>
+            <p class="mt-2 text-xs text-gray-500">Mit dem Link aus der Bestätigungsmail geht es direkt. Zur kurzen Referenz brauche ich die E-Mail-Adresse, mit der Sie das Ticket erstellt haben.</p>
             <div id="lookupError" class="hidden mt-2 text-sm text-red-600"></div>
         </div>
     </div>
@@ -455,7 +458,8 @@ async function lookupTicket() {
     }
 
     try {
-        const res  = await fetch('/api/tickets/lookup?hash=' + encodeURIComponent(hash));
+        const email = (document.getElementById('lookupEmail')?.value || '').trim();
+        const res  = await fetch('/api/tickets/lookup?hash=' + encodeURIComponent(hash) + (hash.length <= 8 ? '&email=' + encodeURIComponent(email) : ''));
         const data = await res.json();
         if (data.success) {
             currentHash   = data.ticket.ticket_hash; // always use full hash for subsequent requests

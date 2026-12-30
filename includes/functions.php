@@ -7,6 +7,17 @@ function isLoggedIn() {
     return isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
 }
 
+/**
+ * Wert als JS-Literal in einem HTML-Attribut, z. B. onclick='f(<?= jsAttr($row) ?>)' oder onclick="f(<?= jsAttr($x) ?>)".
+ * Die JSON_HEX-Flags kodieren ' " < > &, danach bleibt für htmlspecialchars nichts zu tun: kein Wert kann Attribut oder
+ * String verlassen. Nutzerdaten (Ticket-Betreff, Botname, Namen) nie mit bloßem json_encode in ein Attribut setzen.
+ */
+function jsAttr($value): string
+{
+    $json = json_encode($value, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    return htmlspecialchars($json === false ? 'null' : $json, ENT_QUOTES, 'UTF-8');
+}
+
 function requireAuth() {
     if (!isLoggedIn()) {
         header('Location: /login');
@@ -58,78 +69,60 @@ function getCurrentUser() {
     );
 }
 
-function login($email, $password, $twoFactorCode = null) {
+/**
+ * Erster Anmeldeschritt: E-Mail und Passwort. Mit aktiver 2FA folgt completeTwoFactorLogin.
+ * Fehlversuche zählen je Adresse und je IP in der Datenbank (includes/auth-throttle.php).
+ *
+ * @return true|false|'require_2fa'|'email_not_verified'|'too_many_attempts'
+ */
+function login($email, $password) {
+    require_once __DIR__ . '/auth-throttle.php';
     $db = getDB();
-    
-    // User mit Passwort direkt aus users-Tabelle holen
-    $user = $db->fetch("SELECT * FROM users WHERE email = ?", [$email]);
-    
-    if ($user && !password_verify($password, $user['hashed_password'])) {
-        securityLog('logLogin', $user['id'], false);
-        return false;
+    $email = trim((string) $email);
+    $ip = authThrottleIp();
+
+    if (authThrottleExceeded('login_email', $email) || authThrottleExceeded('login_ip', $ip)) {
+        return 'too_many_attempts';
     }
 
-    if ($user) {
-        // Check if email is verified
-        if (!$user['email_verified']) {
-            return 'email_not_verified';
+    $user = $db->fetch("SELECT * FROM users WHERE email = ?", [$email]);
+    // Unbekannte Adresse: trotzdem einmal password_verify, damit die Antwortzeit kein Konto verrät
+    $ok = password_verify((string) $password, $user['hashed_password'] ?? '$2y$10$LHW4/T60fhp.H3r0G4vFy.NPiGRF0MWAkxwK9lR1UlE4QXqftaJD2');
+    if (!$user || !$ok) {
+        authThrottleHit('login_email', $email);
+        authThrottleHit('login_ip', $ip);
+        if ($user) {
+            securityLog('logLogin', $user['id'], false);
         }
-        
-        // Check if 2FA is enabled for this user
-        $twoFactor = $db->fetch("SELECT * FROM two_factor_auth WHERE user_id = ? AND is_enabled = 1", [$user['id']]);
-        
-        if ($twoFactor) {
-            // 2FA is enabled, require verification
-            if ($twoFactorCode === null) {
-                // First step passed, store temporary login data
-                $_SESSION['temp_user_id'] = $user['id'];
-                $_SESSION['temp_user_email'] = $user['email'];
-                $_SESSION['temp_user_role'] = $user['role'] ?? 'user';
-                $_SESSION['temp_user_name'] = trim($user['first_name'] . ' ' . $user['last_name']);
-                // Zeitstempel und Fehlversuche für den 2FA-Schritt (siehe completeTwoFactorLogin)
-                $_SESSION['temp_2fa_started'] = time();
-                $_SESSION['temp_2fa_attempts'] = 0;
-                return 'require_2fa';
-            } else {
-                // Verify 2FA code
-                require_once 'TwoFactorAuth.php';
-                $twoFactorAuth = new TwoFactorAuth($db->getConnection());
-                
-                if ($twoFactorAuth->verifyCode($twoFactor['secret'], $twoFactorCode) || 
-                    $twoFactorAuth->verifyBackupCode($user['id'], $twoFactorCode)) {
-                    // 2FA verified, complete login
-                    session_regenerate_id(true);
-                    unset($_SESSION['csrf_token']); // neues CSRF-Token für die angemeldete Sitzung
-                    $_SESSION['user_id'] = $user['id'];
-                    $_SESSION['user_email'] = $user['email'];
-                    $_SESSION['user_role'] = $user['role'] ?? 'user';
-                    $_SESSION['user_name'] = trim($user['first_name'] . ' ' . $user['last_name']);
-                    
-                    // Clear temporary session data
-                    unset($_SESSION['temp_user_id'], $_SESSION['temp_user_email'], $_SESSION['temp_user_role'], $_SESSION['temp_user_name'], $_SESSION['temp_2fa_started'], $_SESSION['temp_2fa_attempts']);
-                    claimGuestOrders($user['id'], $user['email']);
-                    securityLog('logLogin', $user['id'], true);
-                    return true;
-                } else {
-                    securityLog('logLogin', $user['id'], false);
-                    return 'invalid_2fa';
-                }
-            }
-        } else {
-            // No 2FA, complete login normally
-            session_regenerate_id(true);
-            unset($_SESSION['csrf_token']); // neues CSRF-Token für die angemeldete Sitzung
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['user_email'] = $user['email'];
-            $_SESSION['user_role'] = $user['role'] ?? 'user';
-            $_SESSION['user_name'] = trim($user['first_name'] . ' ' . $user['last_name']);
-            claimGuestOrders($user['id'], $user['email']);
-            securityLog('logLogin', $user['id'], true);
-            return true;
-        }
+        return false;
     }
-    
-    return false;
+    authThrottleClear('login_email', $email);
+
+    if (!$user['email_verified']) {
+        return 'email_not_verified';
+    }
+
+    $twoFactor = $db->fetch("SELECT * FROM two_factor_auth WHERE user_id = ? AND is_enabled = 1", [$user['id']]);
+    if ($twoFactor) {
+        // Zweiter Schritt über completeTwoFactorLogin; das Passwort wird nicht zwischengespeichert
+        $_SESSION['temp_user_id'] = $user['id'];
+        $_SESSION['temp_user_email'] = $user['email'];
+        $_SESSION['temp_user_role'] = $user['role'] ?? 'user';
+        $_SESSION['temp_user_name'] = trim($user['first_name'] . ' ' . $user['last_name']);
+        $_SESSION['temp_2fa_started'] = time();
+        $_SESSION['temp_2fa_attempts'] = 0;
+        return 'require_2fa';
+    }
+
+    session_regenerate_id(true);
+    unset($_SESSION['csrf_token']); // neues CSRF-Token für die angemeldete Sitzung
+    $_SESSION['user_id'] = $user['id'];
+    $_SESSION['user_email'] = $user['email'];
+    $_SESSION['user_role'] = $user['role'] ?? 'user';
+    $_SESSION['user_name'] = trim($user['first_name'] . ' ' . $user['last_name']);
+    claimGuestOrders($user['id'], $user['email']);
+    securityLog('logLogin', $user['id'], true);
+    return true;
 }
 
 /**
@@ -167,9 +160,11 @@ function completeTwoFactorLogin($twoFactorCode) {
         return 'expired';
     }
 
-    // Brute-Force-Schutz: höchstens 5 Versuche pro Anmeldung
+    // Brute-Force-Schutz: höchstens 5 Versuche pro Anmeldung und 10 je Konto in 15 Minuten über alle Sitzungen
+    // (sonst setzte ein neuer erster Schritt den Zähler zurück)
+    require_once __DIR__ . '/auth-throttle.php';
     $_SESSION['temp_2fa_attempts'] = (int) ($_SESSION['temp_2fa_attempts'] ?? 0) + 1;
-    if ($_SESSION['temp_2fa_attempts'] > 5) {
+    if ($_SESSION['temp_2fa_attempts'] > 5 || authThrottleExceeded('2fa_user', (string) $userId)) {
         $clear();
         return 'too_many_attempts';
     }
@@ -189,6 +184,7 @@ function completeTwoFactorLogin($twoFactorCode) {
     if ($twoFactorAuth->verifyCode($twoFactor['secret'], $code) ||
         $twoFactorAuth->verifyBackupCode($user['id'], $code)) {
         $clear();
+        authThrottleClear('2fa_user', (string) $userId);
         session_regenerate_id(true);
         unset($_SESSION['csrf_token']); // neues CSRF-Token für die angemeldete Sitzung
         $_SESSION['user_id']    = $user['id'];
@@ -200,6 +196,7 @@ function completeTwoFactorLogin($twoFactorCode) {
         return true;
     }
 
+    authThrottleHit('2fa_user', (string) $userId);
     securityLog('logLogin', $user['id'], false);
     return 'invalid_2fa';
 }
@@ -289,72 +286,6 @@ function register($firstName, $lastName, $email, $password, $addressData = [], ?
         $db->rollback();
         error_log("Registration error for " . $email . ": " . $e->getMessage());
         return false;
-    }
-}
-
-/**
- * Bestellung lokal anlegen (ohne Zahlung); bezahlt wird danach über Stripe Checkout (paymentCheckoutForOrder).
- */
-function createOrderRecord($serviceId, $projectTitle, $amount, $customerInfo, $userId = null) {
-    $db = getDB();
-    
-    try {
-        $db->beginTransaction();
-        
-        // Create local order
-        $orderId = uniqid('ORDER_');
-        
-        $db->execute(
-            "INSERT INTO orders (id, user_id, service_id, project_title, amount, status, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, 'pending', NOW(), NOW())",
-            [$orderId, $userId, $serviceId, $projectTitle, $amount]
-        );
-        
-        // Store customer info
-        $db->execute(
-            "INSERT INTO customer_info (order_id, first_name, last_name, email, street, city, zip, country, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())",
-            [
-                $orderId,
-                $customerInfo['firstName'],
-                $customerInfo['lastName'], 
-                $customerInfo['email'],
-                $customerInfo['street'],
-                $customerInfo['city'],
-                $customerInfo['zip'],
-                $customerInfo['country']
-            ]
-        );
-        
-        // Service name for the confirmation email
-        $service = $db->fetch("SELECT name FROM services WHERE id = ?", [$serviceId]);
-        $serviceName = $service ? $service['name'] : 'Dohmeyer Systems Service';
-        
-        // Send order confirmation email
-        try {
-            require_once 'includes/EmailService.php';
-            $emailService = new EmailService($db->getPDO());
-            $userName = trim($customerInfo['firstName'] . ' ' . $customerInfo['lastName']);
-            
-            $orderDetails = [
-                'order_id' => $orderId,
-                'service_name' => $serviceName,
-                'amount' => $amount,
-                'status' => 'Pending'
-            ];
-            
-            $emailService->sendOrderConfirmationEmail($userId ?: $orderId, $customerInfo['email'], $userName, $orderDetails);
-        } catch (Exception $e) {
-            error_log("Order confirmation email failed for order " . $orderId . ": " . $e->getMessage());
-        }
-        
-        $db->commit();
-
-        return ['orderId' => $orderId];
-
-    } catch (Exception $e) {
-        $db->rollback();
-        throw $e;
     }
 }
 

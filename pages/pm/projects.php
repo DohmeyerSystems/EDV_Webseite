@@ -542,7 +542,7 @@ ob_start();
                                                                 <option value="completed" <?= $milestone['status'] === 'completed' ? 'selected' : '' ?>>Abgeschlossen</option>
                                                                 <option value="blocked" <?= $milestone['status'] === 'blocked' ? 'selected' : '' ?>>Blockiert</option>
                                                             </select>
-                                                            <button type="button" onclick='openEditMilestoneModal(<?= json_encode($milestone["id"]) ?>, <?= json_encode($milestone["title"]) ?>, <?= json_encode($milestone["description"]) ?>, <?= json_encode($milestone["estimated_completion"]) ?>)'
+                                                            <button type="button" onclick='openEditMilestoneModal(<?= jsAttr($milestone["id"]) ?>, <?= jsAttr($milestone["title"]) ?>, <?= jsAttr($milestone["description"]) ?>, <?= jsAttr($milestone["estimated_completion"]) ?>)'
                                                                     class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-blue-300"
                                                                     title="Meilenstein bearbeiten">
                                                                 <i class="fas fa-edit"></i>

@@ -161,14 +161,12 @@ CREATE TABLE IF NOT EXISTS `email_notifications` (
 COMMENT='Queue for email notifications';
 
 -- ===================================================
--- 10. Insert default project manager (for testing)
+-- 10. Kein Standard-Projektmanager mehr
 -- ===================================================
+-- Früher stand hier ein Testkonto pm@dohmeyer-systems.de mit dem Passwort "password". Konten mit der Rolle
+-- project_manager legt der Admin unter /admin/users an. Ein altes Testkonto entfernen:
+--   DELETE FROM users WHERE id = 'pm-001';
 
-INSERT INTO `users` (`id`, `email`, `hashed_password`, `first_name`, `last_name`, `role`, `created_at`)
-VALUES
-    ('pm-001', 'pm@dohmeyer-systems.de', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Project', 'Manager', 'project_manager', NOW())
-ON DUPLICATE KEY UPDATE
-    `role` = 'project_manager';
 
 -- ===================================================
 -- 11. Indexes for Performance

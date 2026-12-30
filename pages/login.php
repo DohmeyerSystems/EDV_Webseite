@@ -61,6 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $success = t('login.success_2fa_required');
             } elseif ($loginResult === 'email_not_verified') {
                 $error = t('login.error_email_not_verified');
+            } elseif ($loginResult === 'too_many_attempts') {
+                $error = t('login.error_too_many');
             } else {
                 $error = t('login.error_invalid');
             }

@@ -91,12 +91,9 @@ try {
     $attachments = [];
 
     if (isset($_FILES['attachments']) && !empty($_FILES['attachments']['name'][0])) {
+        require_once __DIR__ . '/../includes/upload-guard.php';
         $uploadDir = __DIR__ . '/../uploads/message-attachments/';
-
-        // Create directory if it doesn't exist
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
-        }
+        uploadProtectDir($uploadDir);
 
         $fileCount = count($_FILES['attachments']['name']);
 
@@ -105,28 +102,18 @@ try {
                 $originalFilename = basename($_FILES['attachments']['name'][$i]);
                 $tmpName = $_FILES['attachments']['tmp_name'][$i];
                 $fileSize = $_FILES['attachments']['size'][$i];
-                $mimeType = $_FILES['attachments']['type'][$i];
+                $mimeType = uploadDetectedMime($tmpName);
 
-                // Generate unique filename
-                $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
-                $filename = uniqid('attachment_') . '_' . time() . '.' . $extension;
-                $filePath = $uploadDir . $filename;
-
-                // Security check - validate file type
-                $allowedMimeTypes = [
-                    'image/jpeg', 'image/png', 'image/gif', 'image/webp',
-                    'application/pdf',
-                    'application/zip', 'application/x-zip-compressed',
-                    'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                    'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    'text/plain', 'text/csv'
-                ];
-
-                if (!in_array($mimeType, $allowedMimeTypes)) {
+                // Erlaubt ist, was die Endung sagt (Allowlist); gespeichert wird unter Zufallsnamen mit genau dieser Endung.
+                // Der MIME-Typ der Anfrage kommt vom Browser und entscheidet nichts.
+                $extension = uploadExtension($originalFilename, UPLOAD_MESSAGE_EXTENSIONS);
+                if ($extension === null) {
                     http_response_code(400);
-                    echo json_encode(['success' => false, 'error' => 'Dateityp nicht erlaubt: ' . $mimeType]);
+                    echo json_encode(['success' => false, 'error' => 'Dateityp nicht erlaubt: ' . $originalFilename]);
                     exit;
                 }
+                $filename = uploadStoredName('attachment', $extension);
+                $filePath = $uploadDir . $filename;
 
                 // Check file size (max 10MB per file)
                 if ($fileSize > 10 * 1024 * 1024) {

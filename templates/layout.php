@@ -85,7 +85,7 @@
                         <button type="button" onclick="toggleLanguageMenu()" aria-haspopup="true" aria-expanded="false" aria-controls="languageMenu" aria-label="Sprache wählen"
                                 class="flex items-center gap-1.5 px-2.5 py-2 rounded-md text-sm font-medium transition-colors" style="color:var(--ds-line-light);min-height:40px;">
                             <i class="fas fa-globe text-xs" aria-hidden="true"></i>
-                            <span><?php echo strtoupper(getCurrentLanguage()); ?></span>
+                            <span><?php echo htmlspecialchars(strtoupper(getCurrentLanguage())); ?></span>
                         </button>
                         <div id="languageMenu" class="ds-menu hidden absolute right-0 mt-2 w-40 py-1 z-50">
                             <?php foreach (getAvailableLanguages() as $lang): ?>

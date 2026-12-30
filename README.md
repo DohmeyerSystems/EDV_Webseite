@@ -79,6 +79,12 @@ Test: `php tests/csrf/run.php`.
 
 - **Zwei-Faktor-Anmeldung** (`/dashboard/security`): Der QR-Code entsteht im Browser (`assets/js/vendor/qrcode-generator-1.4.4.js`, MIT); der geheime Schlüssel geht an keinen fremden Dienst. Ersatzcodes zeigt die Seite einmal, direkt nach dem Einschalten oder Neuerzeugen.
 - **Sicherheitsprotokoll** (`/dashboard/security-log`): Geschrieben wird mit `securityLog('logLogin', $userId, true)` aus `includes/functions.php`; ein Fehler dort bricht die Aktion nicht ab. Protokolliert werden Anmeldungen (erfolgreich nach dem letzten Schritt, fehlgeschlagen bei falschem Passwort oder 2FA-Code), Passwortwechsel, geänderte Kontaktdaten und das Ein- und Ausschalten der 2FA. Anzeigen über `includes/security-log.php`. Einträge bleiben 90 Tage: die Seite zeigt nichts Älteres, `cron/security-log-cleanup.php` löscht es.
+- **Begrenzte Fehlversuche** (`includes/auth-throttle.php`, Tabelle `auth_throttle` legt sich selbst an, speichert nur SHA-256 der Adresse bzw. IP): Anmeldung 10 Fehlversuche je Adresse und 50 je IP in 15 Minuten, 2FA-Code 10 je Konto in 15 Minuten (über Sitzungen hinweg), Passwort-Reset 3 je Adresse und 10 je IP pro Stunde, Ticket-Suche per Referenz 20 Fehlversuche je IP in 15 Minuten. Die IP kommt nur aus `REMOTE_ADDR`.
+- **E-Mail-Adresse ändern** (`includes/email-change.php`, Seite `/email-bestaetigen`): verlangt das aktuelle Passwort; die neue Adresse gilt erst, wenn der Link aus der Mail an sie geöffnet wird (24 Stunden gültig, in der Tabelle `email_changes` liegt nur der Hash). Die alte Adresse bekommt einen Hinweis. Rechnungen, Kündigungen und HostDesk-Abos werden nur dann über die E-Mail-Adresse zugeordnet, wenn sie keinem Konto gehören.
+- **Uploads** (`includes/upload-guard.php`): nur Endungen aus einer festen Liste, gespeichert unter einem zufälligen Namen, MIME-Typ aus dem Inhalt; `uploads/.htaccess` sperrt den direkten Abruf (Auslieferung über `api/download*.php`).
+- **Bezahlen einer Bestellung**: nur der Besitzer, nur im Status „Zahlung offen“, immer zum Angebotspreis (`quoted_amount`, sonst `total_amount`). Meldet Stripe weniger als verlangt, bleibt die Bestellung offen und es entsteht ein Eintrag im Fehlerprotokoll.
+
+Test: `php tests/security/run.php` (ohne Datenbank); mit `SECURITY_TEST_DB=1` und den `MYSQL_*`-Variablen einer leeren Datenbank, deren Name auf `_test` endet, auch Begrenzung, 2FA, E-Mail-Wechsel und Unterzahlung.
 
 ---
 
@@ -99,7 +105,7 @@ Test: `php tests/csrf/run.php`.
 ├── pages/               # Seiten: öffentlich, dashboard/, admin/, pm/, payment/, legal/
 ├── scripts/             # Einmalige Migrations-/Backfill-Skripte
 ├── templates/           # Layouts (öffentlich, Dashboard, Admin, PM)
-├── tests/               # Tests: tests/haben, tests/quotes, tests/stripe, tests/csrf (je run.php)
+├── tests/               # Tests: tests/haben, tests/quotes, tests/stripe, tests/csrf, tests/security (je run.php)
 ├── tools/               # Tailwind-Build, .htaccess-Prüfung, Wartungsvertrag für DocuSeal (tools/docuseal)
 ├── uploads/             # Laufzeit-Uploads (nicht im Git)
 └── cache/               # Laufzeit-Cache (nicht im Git)
@@ -383,16 +389,17 @@ Per `.gitignore` ausgeschlossen (liegen weiterhin in `Dohmeyer-Systems.zip` bzw.
    `templates/`, `lang/`, `pages/`, `client/`, die Cron-Jobs ohne Secret-Prüfung, Debug-/Testskripte im Webroot sowie
    `.sql`, `.log`, `.pem`, `.zip` u. a. Prüfen mit `bash tools/check-htaccess.sh https://<domain>`.
    Die Sperre greift nur unter Apache mit `AllowOverride` für mod_rewrite; unter nginx braucht es eigene Regeln.
-4. **Debug-/Testskripte**: `debug-query.php`, `debug-discord-bots.php`, `test-token.php` und `test_existing_sevdesk_order.php` sind aus dem Repository entfernt; auf dem Produktivserver ebenfalls löschen.
+4. **Altes Testkonto für Projektmanager**: Frühere Fassungen von `database/project-management-system.sql` legten `pm@dohmeyer-systems.de` mit dem Passwort `password` an. Auf dem Server prüfen und löschen: `DELETE FROM users WHERE id = 'pm-001';`
+5. **Debug-/Testskripte**: `debug-query.php`, `debug-discord-bots.php`, `test-token.php` und `test_existing_sevdesk_order.php` sind aus dem Repository entfernt; auf dem Produktivserver ebenfalls löschen.
 
 **Funktional**
 
-5. **Defekte Dateinamen**: `includes/BannerService.php#U200e` und `lang/de_webspace.php#U200e` – im Original-ZIP mit unsichtbarem Zeichen U+200E am Ende. Folge: die deutschen Webspace-Übersetzungen werden nicht geladen (`language.php` sucht `de_*.php`). `BannerService` ist zusätzlich in `includes/functions.php` definiert, dort also folgenlos.
-6. **Unvollständiges DB-Schema**: Basistabellen (`users`, `orders`, `services`, `invoices` …) fehlen als SQL. Ein Dump vom Produktivserver (`mysqldump --no-data`) sollte nach `database/` übernommen werden.
-7. **Altlasten**: sevDesk-Testskripte, `pages/legal/legals.zip`, `uploads/nova.zip`, leeres `attached_assets/`.
-8. **IP im Sicherheitsprotokoll fälschbar**: `SecurityLogger` liest die IP zuerst aus `X-Forwarded-For`; die kann der Browser selbst setzen. Nur übernehmen, wenn ein eigener Proxy davorsteht.
-9. **Ersatzcodes im Klartext**: `two_factor_auth.backup_codes` speichert die Codes unverschlüsselt; besser gehasht wie Passwörter.
-10. **Panel-Passwörter im Klartext**: Die Zugangsdaten für Pterodactyl (`pterodactyl_users`) und Plesk (`webspace_subscriptions`) liegen unverschlüsselt in der Datenbank, damit der Kundenbereich sie anzeigen kann. Besser verschlüsselt mit einem Schlüssel aus `.env`, oder nur einmal nach dem Einrichten zeigen.
-11. **Zustimmungen bei Bestellungen nicht gespeichert**: Webspace und Discord-Bot verlangen AGB und den früheren Beginn vor Ende der Widerrufsfrist (beides auf dem Server geprüft), gespeichert wird beides nicht. Als Nachweis bräuchte es Spalten mit Zeitpunkt und Text-Version.
-12. **`db_only` beim Plesk-Passwort**: `includes/subscriptions.php` (Zeile 538) und `pages/admin/webspace.php` (Zeilen 134, 187) werten ein Ergebnis mit `db_only` noch als Erfolg; das Passwort ist dann nur lokal geändert. Der Kundenbereich behandelt es bereits als Fehler.
-13. **Offene Bot-Bestellungen**: Bricht jemand den Stripe Checkout ab, bleiben die Zeilen mit Status `pending` liegen (in der Liste unsichtbar); jedes neue Absenden legt neue an. Webspaces nehmen eine offene Bestellung derselben Adresse wieder auf.
+6. **Defekte Dateinamen**: `includes/BannerService.php#U200e` und `lang/de_webspace.php#U200e` – im Original-ZIP mit unsichtbarem Zeichen U+200E am Ende. Folge: die deutschen Webspace-Übersetzungen werden nicht geladen (`language.php` sucht `de_*.php`). `BannerService` ist zusätzlich in `includes/functions.php` definiert, dort also folgenlos.
+7. **Unvollständiges DB-Schema**: Basistabellen (`users`, `orders`, `services`, `invoices` …) fehlen als SQL. Ein Dump vom Produktivserver (`mysqldump --no-data`) sollte nach `database/` übernommen werden.
+8. **Altlasten**: sevDesk-Testskripte, `pages/legal/legals.zip`, `uploads/nova.zip`, leeres `attached_assets/`.
+9. **IP im Sicherheitsprotokoll fälschbar**: `SecurityLogger` liest die IP zuerst aus `X-Forwarded-For`; die kann der Browser selbst setzen. Nur übernehmen, wenn ein eigener Proxy davorsteht.
+10. **Ersatzcodes im Klartext**: `two_factor_auth.backup_codes` speichert die Codes unverschlüsselt; besser gehasht wie Passwörter.
+11. **Panel-Passwörter im Klartext**: Die Zugangsdaten für Pterodactyl (`pterodactyl_users`) und Plesk (`webspace_subscriptions`) liegen unverschlüsselt in der Datenbank, damit der Kundenbereich sie anzeigen kann. Besser verschlüsselt mit einem Schlüssel aus `.env`, oder nur einmal nach dem Einrichten zeigen.
+12. **Zustimmungen bei Bestellungen nicht gespeichert**: Webspace und Discord-Bot verlangen AGB und den früheren Beginn vor Ende der Widerrufsfrist (beides auf dem Server geprüft), gespeichert wird beides nicht. Als Nachweis bräuchte es Spalten mit Zeitpunkt und Text-Version.
+13. **`db_only` beim Plesk-Passwort**: `includes/subscriptions.php` (Zeile 538) und `pages/admin/webspace.php` (Zeilen 134, 187) werten ein Ergebnis mit `db_only` noch als Erfolg; das Passwort ist dann nur lokal geändert. Der Kundenbereich behandelt es bereits als Fehler.
+14. **Offene Bot-Bestellungen**: Bricht jemand den Stripe Checkout ab, bleiben die Zeilen mit Status `pending` liegen (in der Liste unsichtbar); jedes neue Absenden legt neue an. Webspaces nehmen eine offene Bestellung derselben Adresse wieder auf.

@@ -415,6 +415,11 @@ function viewOrderDetails(orderId) {
     }
 }
 
+/** Kundendaten kommen roh aus der Datenbank (auch aus Gast-Formularen) und dürfen im innerHTML kein HTML werden */
+function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+
 function displayOrderDetails(order) {
     const content = `
         <div class="space-y-6">
@@ -422,10 +427,10 @@ function displayOrderDetails(order) {
                 <div>
                     <h4 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Bestellinformationen</h4>
                     <div class="space-y-2 text-sm">
-                        <div class="flex justify-between"><span class="text-gray-500">Bestell-ID</span><span class="font-mono font-medium">${order.order_id || 'N/A'}</span></div>
-                        <div class="flex justify-between"><span class="text-gray-500">Projekt</span><span class="font-medium text-right max-w-[60%]">${order.project_title || 'N/A'}</span></div>
-                        <div class="flex justify-between"><span class="text-gray-500">Service</span><span>${order.service_name || 'Unbekannt'}</span></div>
-                        <div class="flex justify-between"><span class="text-gray-500">Kategorie</span><span>${order.service_category || 'Unbekannt'}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">Bestell-ID</span><span class="font-mono font-medium">${esc(order.order_id || 'N/A')}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">Projekt</span><span class="font-medium text-right max-w-[60%]">${esc(order.project_title || 'N/A')}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">Service</span><span>${esc(order.service_name || 'Unbekannt')}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">Kategorie</span><span>${esc(order.service_category || 'Unbekannt')}</span></div>
                         <div class="flex justify-between items-center"><span class="text-gray-500">Status</span><span class="px-2 py-0.5 text-xs rounded-full font-medium ${getStatusColor(order.status)}">${getStatusText(order.status)}</span></div>
                         <div class="flex justify-between"><span class="text-gray-500">Betrag</span><span class="font-semibold">${parseFloat(order.total_amount || 0).toFixed(2)} €</span></div>
                         <div class="flex justify-between"><span class="text-gray-500">Erstellt</span><span>${formatDate(order.created_at)}</span></div>
@@ -434,9 +439,9 @@ function displayOrderDetails(order) {
                 <div>
                     <h4 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Kundeninformationen</h4>
                     <div class="space-y-2 text-sm">
-                        ${order.company ? `<div class="flex justify-between"><span class="text-gray-500">Firma</span><span>${order.company}</span></div>` : ''}
-                        <div class="flex justify-between"><span class="text-gray-500">Name</span><span>${order.customer_name || 'Unbekannt'}</span></div>
-                        <div class="flex justify-between"><span class="text-gray-500">E-Mail</span><span>${order.customer_email || 'N/A'}</span></div>
+                        ${order.company ? `<div class="flex justify-between"><span class="text-gray-500">Firma</span><span>${esc(order.company)}</span></div>` : ''}
+                        <div class="flex justify-between"><span class="text-gray-500">Name</span><span>${esc(order.customer_name || 'Unbekannt')}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">E-Mail</span><span>${esc(order.customer_email || 'N/A')}</span></div>
                     </div>
                 </div>
             </div>
@@ -449,7 +454,7 @@ function displayOrderDetails(order) {
                         <label class="block text-sm font-medium text-gray-700 mb-1.5">Download-Link</label>
                         <div class="flex gap-2">
                             <input type="url" id="downloadLink_${order.id}"
-                                   value="${order.download_link || ''}"
+                                   value="${esc(order.download_link || '')}"
                                    placeholder="https://example.com/plugin.jar"
                                    class="flex-1 rounded-lg border-gray-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500">
                             <button onclick="updateDownloadLink(${order.id})"
@@ -466,11 +471,11 @@ function displayOrderDetails(order) {
                             Download-Link verfügbar
                         </span>
                         <div class="flex gap-2">
-                            <a href="${order.download_link}" target="_blank"
+                            <a href="${esc(order.download_link)}" target="_blank"
                                class="text-xs bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition-colors">
                                 Testen
                             </a>
-                            <button onclick="copyDownloadLink('${order.download_link}')"
+                            <button data-link="${esc(order.download_link)}" onclick="copyDownloadLink(this.dataset.link)"
                                     class="text-xs bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors">
                                 Kopieren
                             </button>

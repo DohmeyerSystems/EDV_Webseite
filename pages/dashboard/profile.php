@@ -16,6 +16,7 @@ $error = '';
 $returnTo = profileReturnPath($_POST['return'] ?? $_GET['return'] ?? null);
 $toBooking = $returnTo && strpos($returnTo, '/service-abo') === 0;
 $hasCompany = billingEnsureCompanyColumn();
+require_once __DIR__ . '/../../includes/email-change.php';
 
 /** Kontakt in Haben nachziehen; ein Fehler dort darf das Speichern hier nicht verhindern */
 $syncHaben = function () use ($uid): void {
@@ -34,18 +35,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $lastName = trim($_POST['last_name'] ?? '');
         $email = trim($_POST['email'] ?? '');
 
+        $emailChange = $email !== '' && strcasecmp($email, trim((string) $user['email'])) !== 0;
+        $changeError = null;
         if ($firstName === '' || $lastName === '' || $email === '') {
             $error = t('profile.fields_required');
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $error = t('profile.invalid_email');
+        } elseif ($emailChange && ($changeError = emailChangeCheck($db, $user, $email, (string) ($_POST['email_password'] ?? ''))) !== null) {
+            $error = t($changeError === 'taken' ? 'profile.email_taken' : 'profile.email_password_wrong');
         } else {
             try {
-                $db->execute("UPDATE users SET first_name = ?, last_name = ?, email = ? WHERE id = ?", [$firstName, $lastName, $email, $uid]);
-                $_SESSION['user_email'] = $email;
+                // Die E-Mail-Adresse gilt erst nach dem Link an die neue Adresse (includes/email-change.php)
+                $db->execute("UPDATE users SET first_name = ?, last_name = ? WHERE id = ?", [$firstName, $lastName, $uid]);
                 $_SESSION['user_name'] = trim($firstName . ' ' . $lastName);
                 $syncHaben();
                 securityLog('logProfileUpdate', $uid);
                 $success = t('profile.profile_updated');
+                if ($emailChange) {
+                    $token = emailChangeCreate($db, $uid, $email);
+                    $success = emailChangeSendMails($db, $user, $email, $token)
+                        ? t('profile.email_change_sent', ['email' => $email])
+                        : t('profile.email_change_mail_failed');
+                }
                 $user = getCurrentUser();
             } catch (Exception $e) {
                 error_log('Profil speichern: ' . $e->getMessage());
@@ -170,6 +181,14 @@ ob_start();
             <div>
                 <label for="email" class="ds-label"><?= t('profile.email') ?></label>
                 <input type="email" id="email" name="email" autocomplete="email" inputmode="email" required value="<?= $field('email', $user, 'update_profile') ?>">
+                <?php if ($pendingEmail = emailChangePending($db, $uid)): ?>
+                <p class="text-sm mt-1.5" style="color:var(--ds-muted)"><?= htmlspecialchars(t('profile.email_change_pending', ['email' => $pendingEmail['new_email']])) ?></p>
+                <?php endif; ?>
+            </div>
+            <div>
+                <label for="email_password" class="ds-label"><?= t('profile.email_password') ?></label>
+                <input type="password" id="email_password" name="email_password" autocomplete="current-password" aria-describedby="email_password_hint">
+                <p id="email_password_hint" class="text-sm mt-1.5" style="color:var(--ds-muted)"><?= t('profile.email_password_hint') ?></p>
             </div>
             <div><button type="submit" class="ds-btn ds-btn--navy">Kontaktdaten speichern</button></div>
         </form>

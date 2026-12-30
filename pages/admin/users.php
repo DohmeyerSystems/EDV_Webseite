@@ -284,7 +284,7 @@ ob_start();
                                         Bestellungen
                                     </a>
                                     <?php if ($user['role'] !== 'admin'): ?>
-                                    <button onclick="impersonateUser('<?= htmlspecialchars($user['id']) ?>', <?= htmlspecialchars(json_encode(trim($user['first_name'].' '.$user['last_name']))) ?>)"
+                                    <button onclick="impersonateUser(<?= jsAttr((string) $user['id']) ?>, <?= jsAttr(trim($user['first_name'].' '.$user['last_name'])) ?>)"
                                             class="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded hover:bg-orange-200"
                                             title="Als dieser Benutzer anmelden">
                                         <i class="fas fa-user-secret mr-1"></i>Anmelden

@@ -15,6 +15,11 @@
  * The job is idempotent: running it multiple times for the same month is safe.
  */
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Nur über die Kommandozeile.');
+}
+
 define('APP_ROOT', dirname(__DIR__));
 
 require_once APP_ROOT . '/config/config.php';

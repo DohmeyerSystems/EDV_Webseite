@@ -123,7 +123,7 @@ try {
 
         case 'backup_restore':
             $backupUuid = $input['backup_uuid'] ?? null;
-            if (!$backupUuid) {
+            if (!is_string($backupUuid) || !PterodactylService::isBackupUuid($backupUuid)) {
                 echo json_encode(['success' => false, 'error' => 'Backup UUID erforderlich']);
                 exit;
             }
@@ -133,7 +133,7 @@ try {
 
         case 'backup_delete':
             $backupUuid = $input['backup_uuid'] ?? null;
-            if (!$backupUuid) {
+            if (!is_string($backupUuid) || !PterodactylService::isBackupUuid($backupUuid)) {
                 echo json_encode(['success' => false, 'error' => 'Backup UUID erforderlich']);
                 exit;
             }
@@ -143,7 +143,7 @@ try {
 
         case 'backup_download':
             $backupUuid = $input['backup_uuid'] ?? null;
-            if (!$backupUuid) {
+            if (!is_string($backupUuid) || !PterodactylService::isBackupUuid($backupUuid)) {
                 echo json_encode(['success' => false, 'error' => 'Backup UUID erforderlich']);
                 exit;
             }

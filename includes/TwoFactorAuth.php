@@ -111,7 +111,9 @@ class TwoFactorAuth {
         if (!$twoFactor) return false;
         
         $backupCodes = json_decode($twoFactor['backup_codes'], true);
-        if (in_array(strtoupper($code), $backupCodes)) {
+        // Strikter Vergleich: sonst träfe "0" oder "123456" Codes wie "0E123456" oder "00123456" (Zahlvergleich)
+        $code = strtoupper(trim((string) $code));
+        if (is_array($backupCodes) && in_array($code, $backupCodes, true)) {
             // Remove used backup code
             $backupCodes = array_diff($backupCodes, [strtoupper($code)]);
             

@@ -140,12 +140,9 @@ try {
         exit;
     }
 
+    require_once __DIR__ . '/../includes/upload-guard.php';
     $uploadDir = __DIR__ . '/../uploads/project-files/';
-
-    // Create directory if it doesn't exist
-    if (!is_dir($uploadDir)) {
-        mkdir($uploadDir, 0755, true);
-    }
+    uploadProtectDir($uploadDir);
 
     $uploadedFiles = [];
     $fileCount = count($_FILES['files']['name']);
@@ -211,14 +208,12 @@ try {
         $processedHashes[$fileKey] = true;
         debugLog("[UPLOAD DEBUG $debugRequestId] File is unique, proceeding with upload");
 
-        // Additional check for common executable extensions to block
-        $extension = strtolower(pathinfo($originalFilename, PATHINFO_EXTENSION));
-        $blockedExtensions = ['exe', 'bat', 'cmd', 'sh', 'php', 'phtml', 'asp', 'aspx', 'jsp'];
-
-        if (in_array($extension, $blockedExtensions)) {
-            debugLog("[UPLOAD DEBUG $debugRequestId] Blocked extension: $extension");
+        // Allowlist statt Sperrliste (.phar, .php5, .pht … kamen sonst durch)
+        $extension = uploadExtension($originalFilename, UPLOAD_PROJECT_EXTENSIONS);
+        if ($extension === null) {
+            debugLog("[UPLOAD DEBUG $debugRequestId] Extension not allowed: $originalFilename");
             http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'Dateityp nicht erlaubt: .' . $extension]);
+            echo json_encode(['success' => false, 'error' => 'Dateityp nicht erlaubt: ' . $originalFilename]);
             exit;
         }
 
@@ -230,7 +225,7 @@ try {
         }
 
         // Generate unique filename
-        $filename = uniqid('project_') . '_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalFilename);
+        $filename = uploadStoredName('project', $extension);
         $filePath = $uploadDir . $filename;
 
         // Move uploaded file

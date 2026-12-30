@@ -97,6 +97,13 @@ function paymentOrderUpdate(string $orderId, string $state, string $ref, float $
     if ($order['status'] === 'paid' || $order['payment_status'] === 'paid') {
         return "Bestellung $orderId: schon bezahlt";
     }
+    // Weniger bezahlt als verlangt (z. B. Sitzung vor einer Preisänderung): nicht als bezahlt buchen, von Hand klären
+    $expected = orderPayAmount($order);
+    if ($amount + 0.005 < $expected) {
+        error_log(sprintf('[Zahlung] Bestellung %s: %.2f € bezahlt, %.2f € verlangt (%s) – nicht als bezahlt gebucht', $orderId, $amount, $expected, $ref));
+        return sprintf('Bestellung %s: bezahlter Betrag %.2f € kleiner als %.2f €, nicht als bezahlt gebucht', $orderId, $amount, $expected);
+    }
+
     // Nur eine Ausführung, auch wenn Webhook und Rücksprungseite gleichzeitig kommen
     $claimed = $db->execute("UPDATE orders SET status = 'paid', payment_status = 'paid', stripe_payment_intent_id = ?, updated_at = NOW()
                              WHERE order_id = ? AND (payment_status IS NULL OR payment_status <> 'paid')", [$ref, $orderId]);
@@ -269,11 +276,48 @@ function paymentCheckoutForHabenInvoice(array $payable, $userId, string $success
 }
 
 /**
+ * Status, in denen eine Bestellung über /checkout?order=… bezahlt werden kann. pending_payment setzt
+ * paymentCheckoutForOrder selbst (Zahlung begonnen, abgebrochen oder offen).
+ */
+const ORDER_PAYABLE_STATUSES = ['pending', 'payment_pending', 'pending_payment'];
+
+/**
+ * Zu zahlender Betrag: der Angebotspreis, sonst der Bestellbetrag. Bei Anfragen steht in total_amount nur das
+ * selbst gewählte Budget; den Preis setzt erst das Angebot (quoted_amount).
+ */
+function orderPayAmount(array $order): float
+{
+    $quoted = (float) ($order['quoted_amount'] ?? 0);
+    return round($quoted > 0 ? $quoted : (float) ($order['total_amount'] ?? 0), 2);
+}
+
+/**
+ * Darf $userId die Bestellung jetzt bezahlen? null = ja, sonst der Grund für die Anzeige. Fremde und unbekannte
+ * Bestellungen bekommen dieselbe Meldung, damit sich Bestellnummern nicht abfragen lassen.
+ */
+function orderCheckoutError(?array $order, $userId): ?string
+{
+    if (!$order || !$userId || empty($order['user_id']) || (string) $order['user_id'] !== (string) $userId) {
+        return 'Bestellung nicht gefunden.';
+    }
+    if (!in_array($order['status'] ?? '', ORDER_PAYABLE_STATUSES, true)) {
+        return 'Diese Bestellung kann nicht (mehr) bezahlt werden.';
+    }
+    if (orderPayAmount($order) <= 0) {
+        return 'Für diese Bestellung steht noch kein Betrag fest.';
+    }
+    return null;
+}
+
+/**
  * Checkout für eine Bestellung ($order aus getOrder). Eine noch offene Sitzung derselben Bestellung wird
  * weiterverwendet, statt eine zweite anzulegen.
  */
 function paymentCheckoutForOrder(array $order): array
 {
+    if (!in_array($order['status'] ?? '', ORDER_PAYABLE_STATUSES, true) || orderPayAmount($order) <= 0) {
+        return ['success' => false, 'url' => null, 'id' => null, 'error' => 'Diese Bestellung kann nicht bezahlt werden'];
+    }
     $db = getDB();
     $orderId = (string) $order['order_id'];
     $existing = $db->fetch("SELECT stripe_session_id FROM orders WHERE order_id = ?", [$orderId]);
@@ -285,7 +329,7 @@ function paymentCheckoutForOrder(array $order): array
     }
     $userId = !empty($order['user_id']) ? $order['user_id'] : null;
     $result = stripeCheckoutPayment([
-        'amount'              => (float) $order['total_amount'],
+        'amount'              => orderPayAmount($order),
         'name'                => $order['project_title'] ?? 'Custom Development Service',
         'payment_description' => 'Bestellung ' . $orderId,
         'metadata'            => ['type' => 'order', 'order_id' => $orderId, 'user_id' => $userId ?? ''],
