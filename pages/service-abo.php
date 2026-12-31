@@ -68,9 +68,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$running) {
         if ($askCustomerType) {
             $db->execute("UPDATE service_subscriptions SET customer_type = ?, website_url = ? WHERE id = ?",
                 [$business['type'], $isBusiness ? $business['website'] : null, $localId]);
-            if ($isBusiness) {
-                $db->execute("UPDATE user_billing_addresses SET company = ?, vat_id = ? WHERE user_id = ?",
-                    [$business['company'], $business['vat_id'] !== '' ? $business['vat_id'] : null, $userId]);
+            // Die Angabe gilt auch fürs Konto (Kundenart, Firma, USt-IdNr.) und für den Kontakt in Haben
+            customerTypeSave((string) $userId, $business['type'], $business['company'], $business['vat_id']);
+            try {
+                syncUserToHaben($userId);
+            } catch (\Throwable $e) {
+                error_log('[Service-Abo] Abgleich mit Haben fehlgeschlagen: ' . $e->getMessage());
             }
         }
         $checkout = subscriptionStartCheckout('service', $localId);
@@ -84,7 +87,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$running) {
 }
 
 $features = json_decode((string) $service['features'], true) ?: [];
-$postedType = $_POST['customer_type'] ?? '';
+// Vorauswahl aus dem Konto (Registrierung, Profil); was gerade abgeschickt wurde, geht vor
+$postedType = $_POST['customer_type'] ?? ($loggedIn ? (customerTypeOf((string) $userId) ?? '') : '');
 $price    = servicePriceParts($service);
 $pageTitle = $service['name'] . ' buchen – Dohmeyer Systems';
 $pageDescription = $service['description'];

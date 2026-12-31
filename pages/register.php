@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = sanitizeInput($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
     $confirmPassword = $_POST['confirmPassword'] ?? '';
-    $company = sanitizeInput($_POST['company'] ?? '');
+    $customer = customerTypeInput($_POST);
     $street = sanitizeInput($_POST['street'] ?? '');
     $zip = sanitizeInput($_POST['zip'] ?? '');
     $city = sanitizeInput($_POST['city'] ?? '');
@@ -40,9 +40,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = t('register.error_password_short', ['min' => PASSWORD_MIN_LENGTH]);
     } elseif ($password !== $confirmPassword) {
         $error = t('register.error_passwords_mismatch');
+    } elseif ($customer['errors']) {
+        $error = t('register.error_' . array_key_first($customer['errors']));
     } else {
         $addressData = [
-            'company' => $company,
+            'customer_type' => $customer['type'],
+            'company' => $customer['company'],
+            'vat_id' => $customer['vat_id'],
             'street' => $street,
             'zip' => $zip,
             'city' => $city,
@@ -127,14 +131,49 @@ ob_start();
                 <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="<?php echo PASSWORD_MIN_LENGTH; ?>" required>
             </div>
 
+            <?php $postedType = (string) ($_POST['customer_type'] ?? ''); ?>
+            <fieldset>
+                <legend class="ds-label"><?php echo t('register.customer_type_label'); ?></legend>
+                <div class="flex flex-col sm:flex-row gap-2 sm:gap-6">
+                    <?php foreach (['private' => t('register.customer_type_private'), 'business' => t('register.customer_type_business')] as $val => $lbl): ?>
+                        <label class="flex gap-2.5 items-center text-[15px] min-h-[44px]">
+                            <input type="radio" name="customer_type" value="<?php echo $val; ?>" required data-customer-type <?php echo $postedType === $val ? 'checked' : ''; ?>>
+                            <span><?php echo $lbl; ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <div class="flex flex-col gap-4" data-business-fields <?php echo $postedType === 'business' ? '' : 'hidden'; ?>>
+                <div>
+                    <label for="company" class="ds-label"><?php echo t('register.company_label'); ?></label>
+                    <input id="company" name="company" type="text" maxlength="255" autocomplete="organization" placeholder="Muster GmbH" data-company
+                           value="<?php echo htmlspecialchars($_POST['company'] ?? ''); ?>" <?php echo $postedType === 'business' ? 'required' : ''; ?>>
+                </div>
+                <div>
+                    <label for="vat_id" class="ds-label"><?php echo t('register.vat_id_label'); ?> <span class="font-normal" style="color:var(--ds-muted)">(<?php echo t('register.vat_id_optional'); ?>)</span></label>
+                    <input id="vat_id" name="vat_id" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="DE123456789"
+                           value="<?php echo htmlspecialchars($_POST['vat_id'] ?? ''); ?>">
+                </div>
+            </div>
+            <script>
+            (function () {
+                var radios = document.querySelectorAll('[data-customer-type]');
+                var box = document.querySelector('[data-business-fields]');
+                var company = document.querySelector('[data-company]');
+                function sync() {
+                    var checked = document.querySelector('[data-customer-type]:checked');
+                    var business = !!checked && checked.value === 'business';
+                    box.hidden = !business;
+                    company.required = business;
+                }
+                radios.forEach(function (r) { r.addEventListener('change', sync); });
+            })();
+            </script>
+
             <details class="ds-disclosure" <?php echo !empty($_POST['street']) ? 'open' : ''; ?>>
                 <summary><?php echo t('register.address_section'); ?> <i class="fas fa-chevron-down text-xs" aria-hidden="true"></i></summary>
                 <p class="ds-hint mt-2"><?php echo t('register.address_hint'); ?></p>
                 <div class="flex flex-col gap-4 mt-3">
-                    <div>
-                        <label for="company" class="ds-label"><?php echo t('register.company_label'); ?> <span class="font-normal" style="color:var(--ds-muted)">(optional)</span></label>
-                        <input id="company" name="company" type="text" autocomplete="organization" value="<?php echo htmlspecialchars($_POST['company'] ?? ''); ?>">
-                    </div>
                     <div>
                         <label for="street" class="ds-label"><?php echo t('register.street_label'); ?></label>
                         <input id="street" name="street" type="text" autocomplete="street-address" value="<?php echo htmlspecialchars($_POST['street'] ?? ''); ?>">

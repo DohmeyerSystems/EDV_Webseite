@@ -6,9 +6,13 @@
  */
 require_once __DIR__ . '/HabenService.php';
 
-function haben(): HabenService
+/** Der API-Client; $use ersetzt ihn (Tests mit einer Attrappe statt einer echten Haben-Instanz) */
+function haben(?HabenService $use = null): HabenService
 {
     static $service = null;
+    if ($use !== null) {
+        $service = $use;
+    }
     if ($service === null) {
         $service = new HabenService();
     }
@@ -18,6 +22,28 @@ function haben(): HabenService
 function habenConfigured(): bool
 {
     return haben()->isConfigured();
+}
+
+/**
+ * Kontaktdaten eines Nutzers für Haben aus users und user_billing_addresses. Bei Privatpersonen (customer_type
+ * private) gehen keine Firma und keine USt-IdNr. mit, auch wenn noch alte Werte gespeichert sind. vat_id steht
+ * immer im Ergebnis, damit updateContact eine entfernte USt-IdNr. auch in Haben leert.
+ */
+function habenUserContactData(array $user): array
+{
+    $address = getDB()->fetch("SELECT * FROM user_billing_addresses WHERE user_id = ?", [$user['id']]) ?: [];
+    $private = ($user['customer_type'] ?? null) === 'private';
+    return [
+        'first_name' => $user['first_name'] ?? '',
+        'last_name'  => $user['last_name'] ?? '',
+        'company'    => $private ? '' : ($address['company'] ?? ''),
+        'vat_id'     => $private ? '' : ($address['vat_id'] ?? ''),
+        'email'      => $user['email'] ?? '',
+        'street'     => $address['street'] ?? '',
+        'zip'        => $address['zip'] ?? '',
+        'city'       => $address['city'] ?? '',
+        'country'    => $address['country'] ?? 'DE',
+    ];
 }
 
 /**
@@ -31,21 +57,11 @@ function habenEnsureUserContact($userId, array $override = []): ?string
         return null;
     }
     $db   = getDB();
-    $user = $db->fetch("SELECT id, email, first_name, last_name, haben_contact_id FROM users WHERE id = ?", [$userId]);
+    $user = $db->fetch("SELECT * FROM users WHERE id = ?", [$userId]);
     if (!$user) {
         return null;
     }
-    $address = $db->fetch("SELECT * FROM user_billing_addresses WHERE user_id = ?", [$userId]) ?: [];
-    $data = array_merge([
-        'first_name' => $user['first_name'] ?? '',
-        'last_name'  => $user['last_name'] ?? '',
-        'company'    => $address['company'] ?? '',
-        'email'      => $user['email'] ?? '',
-        'street'     => $address['street'] ?? '',
-        'zip'        => $address['zip'] ?? '',
-        'city'       => $address['city'] ?? '',
-        'country'    => $address['country'] ?? 'DE',
-    ], array_filter($override, fn($v) => $v !== null && $v !== ''));
+    $data = array_merge(habenUserContactData($user), array_filter($override, fn($v) => $v !== null && $v !== ''));
 
     $contactId = haben()->ensureContact($data, $user['haben_contact_id'] ?? null);
     if ($contactId && $contactId !== ($user['haben_contact_id'] ?? null)) {
@@ -56,7 +72,8 @@ function habenEnsureUserContact($userId, array $override = []): ?string
 
 /**
  * Kontaktdaten eines Nutzers nach Haben übertragen (nach Profiländerung). Nur wenn es schon einen Kontakt gibt:
- * Angelegt wird er erst mit dem ersten Beleg, weil Kontakte in Haben versioniert sind und sich nicht löschen lassen.
+ * Angelegt wird er erst mit dem ersten Beleg, weil Kontakte in Haben versioniert sind und sich nicht löschen lassen,
+ * oder auf Wunsch gleich beim Anlegen des Kontos im Admin (adminCreateUser).
  */
 function syncUserToHaben($userId): bool
 {
@@ -68,25 +85,12 @@ function syncUserToHaben($userId): bool
     if (!$user || empty($user['haben_contact_id'])) {
         return false;
     }
-    $address = $db->fetch("SELECT * FROM user_billing_addresses WHERE user_id = ?", [$userId]) ?: [];
-    $data = [
-        'first_name' => $user['first_name'] ?? '',
-        'last_name'  => $user['last_name'] ?? '',
-        'company'    => $address['company'] ?? '',
-        'email'      => $user['email'] ?? '',
-        'street'     => $address['street'] ?? '',
-        'zip'        => $address['zip'] ?? '',
-        'city'       => $address['city'] ?? '',
-        'country'    => $address['country'] ?? 'DE',
-    ];
-    if (!empty($user['haben_contact_id'])) {
-        $result = haben()->updateContact($user['haben_contact_id'], $data);
-        if ($result['success']) {
-            return true;
-        }
-        if (($result['status'] ?? 0) !== 404) {
-            return false;
-        }
+    $result = haben()->updateContact($user['haben_contact_id'], habenUserContactData($user));
+    if ($result['success']) {
+        return true;
+    }
+    if (($result['status'] ?? 0) !== 404) {
+        return false;
     }
     return habenEnsureUserContact($userId) !== null;
 }

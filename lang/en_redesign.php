@@ -77,7 +77,15 @@ return [
     // Fehlende Schlüssel der Registrierung (vorher als Rohschlüssel sichtbar)
     'register' => [
         'address_section' => 'Billing address',
-        'company_label' => 'Company',
+        'company_label' => 'Company name incl. legal form',
+        'customer_type_label' => 'You are',
+        'customer_type_private' => 'a private individual',
+        'customer_type_business' => 'a business, association or authority',
+        'vat_id_label' => 'VAT ID',
+        'vat_id_optional' => 'if available',
+        'error_customer_type' => 'Please choose private individual or business.',
+        'error_company' => 'Please enter the company name including its legal form, e.g. Example Ltd.',
+        'error_vat_id' => 'The VAT ID starts with the country code, e.g. DE123456789.',
         'street_label' => 'Street and number',
         'zip_label' => 'Postcode',
         'city_label' => 'City',

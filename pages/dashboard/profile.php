@@ -15,7 +15,7 @@ $error = '';
 // Vom Angebot oder einer Buchung hierher geschickt: nach dem Speichern der Anschrift dorthin zurück
 $returnTo = profileReturnPath($_POST['return'] ?? $_GET['return'] ?? null);
 $toBooking = $returnTo && strpos($returnTo, '/service-abo') === 0;
-$hasCompany = billingEnsureCompanyColumn();
+customerTypeEnsureColumns(); // Kundenart, Firma, USt-IdNr.: Spalten anlegen, bevor gelesen wird
 require_once __DIR__ . '/../../includes/email-change.php';
 
 /** Kontakt in Haben nachziehen; ein Fehler dort darf das Speichern hier nicht verhindern */
@@ -66,20 +66,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($action === 'update_address') {
-        $company = trim($_POST['company'] ?? '');
+        $customer = customerTypeInput($_POST);
         $street = trim($_POST['street'] ?? '');
         $city = trim($_POST['city'] ?? '');
         $zip = trim($_POST['zip'] ?? '');
         $country = trim($_POST['country'] ?? 'DE');
 
-        if ($returnTo && ($street === '' || $zip === '' || $city === '')) {
+        if ($customer['errors']) {
+            $error = reset($customer['errors']);
+        } elseif ($returnTo && ($street === '' || $zip === '' || $city === '')) {
             $error = 'Bitte geben Sie Straße, PLZ und Ort vollständig an.';
         } else {
             try {
                 $cols = ['street' => $street, 'city' => $city, 'zip' => $zip, 'country' => $country];
-                if ($hasCompany) {
-                    $cols = ['company' => $company !== '' ? $company : null] + $cols;
-                }
                 $names = array_keys($cols);
                 $db->execute(
                     "INSERT INTO user_billing_addresses (user_id, " . implode(', ', $names) . ", created_at, updated_at)
@@ -87,6 +86,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      ON DUPLICATE KEY UPDATE " . implode(', ', array_map(fn($n) => "$n = VALUES($n)", $names)) . ", updated_at = NOW()",
                     array_merge([$uid], array_values($cols))
                 );
+                // Kundenart, Firma und USt-IdNr.; bei Privatpersonen werden Firma und USt-IdNr. geleert
+                customerTypeSave($uid, $customer['type'], $customer['company'], $customer['vat_id']);
                 $syncHaben();
                 if ($returnTo) {
                     header('Location: ' . $returnTo);
@@ -205,12 +206,44 @@ ob_start();
         <form method="POST" class="flex flex-col gap-4">
             <input type="hidden" name="action" value="update_address">
             <?php if ($returnTo): ?><input type="hidden" name="return" value="<?= htmlspecialchars($returnTo) ?>"><?php endif; ?>
-            <?php if ($hasCompany): ?>
-            <div>
-                <label for="company" class="ds-label">Firma <span class="font-normal" style="color:var(--ds-muted)">(optional)</span></label>
-                <input type="text" id="company" name="company" autocomplete="organization" value="<?= $field('company', $billingAddress, 'update_address') ?>">
+            <?php $currentType = $posted('update_address') ? (string) ($_POST['customer_type'] ?? '') : (string) ($user['customer_type'] ?? ''); ?>
+            <fieldset>
+                <legend class="ds-label">Sie sind</legend>
+                <div class="flex flex-col sm:flex-row gap-2 sm:gap-6">
+                    <?php foreach (['private' => 'Privatperson', 'business' => 'Unternehmen, Verein oder Behörde'] as $val => $lbl): ?>
+                    <label class="flex gap-2.5 items-center text-[15px] min-h-[44px]">
+                        <input type="radio" name="customer_type" value="<?= $val ?>" required data-customer-type<?= $currentType === $val ? ' checked' : '' ?>>
+                        <span><?= $lbl ?></span>
+                    </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <div class="flex flex-col gap-4" data-business-fields<?= $currentType === 'business' ? '' : ' hidden' ?>>
+                <div>
+                    <label for="company" class="ds-label">Firma mit Rechtsform</label>
+                    <input type="text" id="company" name="company" maxlength="255" autocomplete="organization" placeholder="Muster GmbH" data-company
+                           value="<?= $field('company', $billingAddress, 'update_address') ?>"<?= $currentType === 'business' ? ' required' : '' ?>>
+                </div>
+                <div>
+                    <label for="vat_id" class="ds-label">USt-IdNr. <span class="font-normal" style="color:var(--ds-muted)">(falls vorhanden)</span></label>
+                    <input type="text" id="vat_id" name="vat_id" maxlength="20" autocomplete="off" spellcheck="false" placeholder="DE123456789"
+                           value="<?= $field('vat_id', $billingAddress, 'update_address') ?>">
+                </div>
             </div>
-            <?php endif; ?>
+            <script>
+            (function () {
+                var radios = document.querySelectorAll('[data-customer-type]');
+                var box = document.querySelector('[data-business-fields]');
+                var company = document.querySelector('[data-company]');
+                function sync() {
+                    var checked = document.querySelector('[data-customer-type]:checked');
+                    var business = !!checked && checked.value === 'business';
+                    box.hidden = !business;
+                    company.required = business;
+                }
+                radios.forEach(function (r) { r.addEventListener('change', sync); });
+            })();
+            </script>
             <div>
                 <label for="street" class="ds-label"><?= t('profile.street') ?></label>
                 <input type="text" id="street" name="street" autocomplete="street-address" value="<?= $field('street', $billingAddress, 'update_address') ?>"<?= $returnTo ? ' required' : '' ?>>

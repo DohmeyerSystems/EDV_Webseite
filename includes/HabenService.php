@@ -201,7 +201,7 @@ class HabenService
 
     // ── Kontakte ──────────────────────────────────────────────────────────────
 
-    /** Kontaktfelder von Haben aus first_name, last_name, company, email, street, zip, city, country, phone */
+    /** Kontaktfelder von Haben aus first_name, last_name, company, email, street, zip, city, country, phone, vat_id */
     public static function contactPayload(array $data): array
     {
         $person = trim(($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''));
@@ -221,7 +221,25 @@ class HabenService
         if (!empty($data['phone'])) {
             $payload['telefon'] = (string) $data['phone'];
         }
+        if (!empty($data['vat_id'])) {
+            $payload['ustId'] = strtoupper(preg_replace('/[\s.\-]/', '', (string) $data['vat_id']));
+        }
         return $payload;
+    }
+
+    /**
+     * Felder, die Haben bei validation_failed weglassen darf, ohne dass der Kontakt falsch wird: Telefon und USt-IdNr.
+     * (z. B. eine ältere USt-IdNr. in einer Form, die Haben nicht annimmt). Liefert $data ohne das erste davon oder null.
+     */
+    private static function withoutOptionalField(array $data): ?array
+    {
+        foreach (['phone', 'vat_id'] as $field) {
+            if (!empty($data[$field])) {
+                unset($data[$field]);
+                return $data;
+            }
+        }
+        return null;
     }
 
     public function createContact(array $data): array
@@ -230,10 +248,9 @@ class HabenService
         if ($result['success'] && isset($result['data']['id'])) {
             return ['success' => true, 'contact_id' => $result['data']['id'], 'data' => $result['data']];
         }
-        // Eine ungültige Telefonnummer soll den Kontakt nicht verhindern
-        if (!$result['success'] && ($result['code'] ?? '') === 'validation_failed' && !empty($data['phone'])) {
-            unset($data['phone']);
-            return $this->createContact($data);
+        // Eine ungültige Telefonnummer oder USt-IdNr. soll den Kontakt nicht verhindern
+        if (!$result['success'] && ($result['code'] ?? '') === 'validation_failed' && ($fewer = self::withoutOptionalField($data)) !== null) {
+            return $this->createContact($fewer);
         }
         return $result;
     }
@@ -241,14 +258,17 @@ class HabenService
     /**
      * Kontakt ändern. Nur Felder mit Inhalt gehen mit: Ein leeres Feld der Website (z. B. noch keine Rechnungsadresse)
      * soll die in Haben gepflegte Anschrift nicht löschen. Name und Land setzt contactPayload immer.
+     * Ausnahme USt-IdNr.: Steht vat_id in $data (auch leer, z. B. nach dem Wechsel zu Privatperson), gilt sie.
      */
     public function updateContact(string $contactId, array $data): array
     {
         $payload = array_filter(self::contactPayload($data), fn($value) => $value !== '');
+        if (array_key_exists('vat_id', $data)) {
+            $payload['ustId'] = self::contactPayload(['vat_id' => $data['vat_id']])['ustId'] ?? '';
+        }
         $result  = $this->request('PATCH', '/kontakte/' . rawurlencode($contactId), $payload);
-        if (!$result['success'] && ($result['code'] ?? '') === 'validation_failed' && isset($payload['telefon'])) {
-            unset($data['phone']);
-            return $this->updateContact($contactId, $data);
+        if (!$result['success'] && ($result['code'] ?? '') === 'validation_failed' && ($fewer = self::withoutOptionalField($data)) !== null) {
+            return $this->updateContact($contactId, $fewer);
         }
         return $result;
     }

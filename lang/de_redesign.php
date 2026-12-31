@@ -77,7 +77,15 @@ return [
     // Fehlende Schlüssel der Registrierung (vorher als Rohschlüssel sichtbar)
     'register' => [
         'address_section' => 'Rechnungsadresse',
-        'company_label' => 'Firma',
+        'company_label' => 'Firma mit Rechtsform',
+        'customer_type_label' => 'Sie sind',
+        'customer_type_private' => 'Privatperson',
+        'customer_type_business' => 'Unternehmen, Verein oder Behörde',
+        'vat_id_label' => 'USt-IdNr.',
+        'vat_id_optional' => 'falls vorhanden',
+        'error_customer_type' => 'Bitte wählen Sie Privatperson oder Unternehmen.',
+        'error_company' => 'Bitte geben Sie die Firma mit Rechtsform an, z. B. Muster GmbH.',
+        'error_vat_id' => 'Die USt-IdNr. beginnt mit dem Länderkürzel, z. B. DE123456789.',
         'street_label' => 'Straße und Hausnummer',
         'zip_label' => 'PLZ',
         'city_label' => 'Ort',

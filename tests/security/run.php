@@ -206,13 +206,28 @@ check('Header: frame-ancestors, nosniff, HSTS', strpos($cfg, "frame-ancestors 's
 check('Gast-Tickets: Limit je IP und Turnstile', isset(AUTH_THROTTLE_LIMITS['ticket_create_ip']) && strpos($router, "verifyTurnstile((string) (\$src['cf-turnstile-response']") !== false);
 check('höchstens 5 Anhänge je Ticket', TICKET_MAX_ATTACHMENTS === 5 && substr_count($router, 'array_slice($normalized, 0, TICKET_MAX_ATTACHMENTS)') === 2);
 
+echo "Kundenart (customer-type.php)\n";
+check('Privatperson braucht nichts weiter', customerTypeInput(['customer_type' => 'private', 'company' => 'X GmbH'])['errors'] === []
+    && customerTypeInput(['customer_type' => 'private', 'company' => 'X GmbH'])['company'] === '');
+check('ohne Auswahl: Pflicht ein Fehler, optional keiner', isset(customerTypeInput([])['errors']['customer_type']) && customerTypeInput([], false)['errors'] === []);
+check('unbekannte Art abgelehnt', isset(customerTypeInput(['customer_type' => 'reseller'])['errors']['customer_type']));
+$ct = customerTypeInput(['customer_type' => 'business', 'company' => "  A  \n B GmbH ", 'vat_id' => 'at-u12.345.678']);
+check('Unternehmen: Firma bereinigt, USt-IdNr. normalisiert', $ct['errors'] === [] && $ct['company'] === 'A B GmbH' && $ct['vat_id'] === 'ATU12345678', json_encode($ct));
+check('USt-IdNr. in Haben-Form (höchstens 14 Zeichen)', isset(customerTypeInput(['customer_type' => 'business', 'company' => 'A', 'vat_id' => 'DE1234567890123'])['errors']['vat_id']));
+check('Registrierung, Profil und Buchung fragen die Kundenart', strpos(file_get_contents('pages/register.php'), 'customerTypeInput($_POST)') !== false
+    && strpos(file_get_contents('pages/dashboard/profile.php'), 'customerTypeSave($uid') !== false
+    && strpos(file_get_contents('pages/service-abo.php'), 'customerTypeSave((string) $userId') !== false);
+
 if ($withDb) {
     $db = getDB();
-    foreach (['users', 'two_factor_auth', 'security_logs', 'orders', 'customer_info', 'services', 'email_changes', 'auth_throttle', 'email_notifications'] as $t) {
+    foreach (['users', 'two_factor_auth', 'security_logs', 'orders', 'customer_info', 'services', 'email_changes', 'auth_throttle', 'email_notifications', 'user_billing_addresses'] as $t) {
         $db->execute("DROP TABLE IF EXISTS `$t`");
     }
     $db->execute("CREATE TABLE users (id VARCHAR(64) PRIMARY KEY, email VARCHAR(255), hashed_password VARCHAR(255), first_name VARCHAR(100), last_name VARCHAR(100),
-                  role VARCHAR(32) DEFAULT 'user', email_verified TINYINT(1) DEFAULT 1, created_at DATETIME, updated_at DATETIME) COLLATE utf8mb4_general_ci");
+                  role VARCHAR(32) DEFAULT 'user', email_verified TINYINT(1) DEFAULT 1, haben_contact_id VARCHAR(64) NULL, created_at DATETIME, updated_at DATETIME) COLLATE utf8mb4_general_ci");
+    // Wie auf dem Server ohne company/vat_id: die legt customerTypeEnsureColumns selbst an
+    $db->execute("CREATE TABLE user_billing_addresses (user_id VARCHAR(64) PRIMARY KEY, street VARCHAR(255), zip VARCHAR(20), city VARCHAR(100), country VARCHAR(2),
+                  created_at DATETIME, updated_at DATETIME)");
     $db->execute("CREATE TABLE two_factor_auth (user_id VARCHAR(64) PRIMARY KEY, secret VARCHAR(64), backup_codes TEXT, is_enabled TINYINT(1), updated_at DATETIME)");
     $db->execute("CREATE TABLE security_logs (id INT AUTO_INCREMENT PRIMARY KEY, user_id VARCHAR(64), action VARCHAR(64), ip_address VARCHAR(64), user_agent TEXT, details TEXT, created_at DATETIME)");
     $db->execute("CREATE TABLE services (id INT PRIMARY KEY, name VARCHAR(100))");
@@ -364,7 +379,7 @@ if ($withDb) {
     echo "Konto von Hand anlegen (ohne Mail)\n";
     require_once 'includes/admin-users.php';
     $db->execute("DELETE FROM auth_throttle");
-    $r = adminCreateUser(['first_name' => 'Carla', 'last_name' => 'Neu', 'email' => 'carla@example.test', 'role' => 'user', 'password' => ''], 'ADMIN_1');
+    $r = adminCreateUser(['first_name' => 'Carla', 'last_name' => 'Neu', 'email' => 'carla@example.test', 'role' => 'user', 'password' => '', 'customer_type' => 'private'], 'ADMIN_1');
     check('Konto angelegt, Passwort erzeugt (16 Zeichen)', $r['ok'] && strlen((string) $r['password']) === 16, json_encode($r));
     $row = $db->fetch("SELECT email_verified, role, hashed_password FROM users WHERE id = ?", [$r['id'] ?? '']);
     check('sofort bestätigt, Rolle user, Passwort nur als Hash', $row && (int) $row['email_verified'] === 1 && $row['role'] === 'user' && $row['hashed_password'] !== $r['password']);
@@ -384,7 +399,50 @@ if ($withDb) {
     check('unbekannte Rolle abgelehnt', !adminCreateUser(['first_name' => 'E', 'last_name' => 'F', 'email' => 'e@example.test', 'role' => 'superadmin'], 'ADMIN_1')['ok']);
     check('ungültige Adresse abgelehnt', !adminCreateUser(['first_name' => 'E', 'last_name' => 'F', 'email' => 'keine-adresse'], 'ADMIN_1')['ok']);
 
-    foreach (['users', 'two_factor_auth', 'security_logs', 'orders', 'customer_info', 'services', 'email_changes', 'auth_throttle', 'email_notifications', 'project_manager_assignments', 'pterodactyl_users'] as $t) {
+    echo "Kundenart und Kontakt in Haben beim Anlegen\n";
+    $habenCalls = [];
+    $habenUp = true;
+    haben(new HabenService('http://haben.test/api/v1', 'hb_x', function ($method, $url, $headers, $body) use (&$habenCalls, &$habenUp) {
+        $habenCalls[] = ['method' => $method, 'url' => $url, 'body' => json_decode((string) $body, true)];
+        if (!$habenUp) return ['status' => 503, 'body' => '', 'headers' => []];
+        if ($method === 'GET') return ['status' => 200, 'body' => json_encode(['data' => []]), 'headers' => []];
+        return ['status' => 201, 'body' => json_encode(['id' => 'kontakt-' . count($habenCalls)]), 'headers' => []];
+    }));
+    $base = ['first_name' => 'Max', 'last_name' => 'Muster', 'role' => 'user'];
+    check('Kunde ohne Kundenart abgelehnt', !adminCreateUser($base + ['email' => 'max0@example.test'], 'ADMIN_1')['ok']);
+    check('Unternehmen ohne Firma abgelehnt', !adminCreateUser($base + ['email' => 'max0@example.test', 'customer_type' => 'business'], 'ADMIN_1')['ok']);
+    check('ungültige USt-IdNr. abgelehnt', !adminCreateUser($base + ['email' => 'max0@example.test', 'customer_type' => 'business', 'company' => 'M GmbH', 'vat_id' => '123'], 'ADMIN_1')['ok']);
+    check('halbe Anschrift abgelehnt', !adminCreateUser($base + ['email' => 'max0@example.test', 'customer_type' => 'private', 'street' => 'Weg 1'], 'ADMIN_1')['ok']);
+    check('abgelehnte Versuche legen nichts an', !$db->fetch("SELECT id FROM users WHERE email = 'max0@example.test'") && $habenCalls === []);
+
+    $biz = adminCreateUser($base + ['email' => 'max@example.test', 'customer_type' => 'business', 'company' => ' Muster  GmbH ', 'vat_id' => 'de 123 456 789',
+        'street' => 'Hauptstr. 1', 'zip' => '33602', 'city' => 'Bielefeld', 'country' => 'DE', 'haben' => '1'], 'ADMIN_1');
+    $bizUser = $db->fetch("SELECT u.customer_type, u.haben_contact_id, b.company, b.vat_id, b.street, b.zip, b.city FROM users u JOIN user_billing_addresses b ON b.user_id = u.id WHERE u.id = ?", [$biz['id'] ?? '']);
+    check('Unternehmen gespeichert: Kundenart, Firma bereinigt, USt-IdNr. normalisiert, Anschrift',
+        $biz['ok'] && $bizUser && $bizUser['customer_type'] === 'business' && $bizUser['company'] === 'Muster GmbH' && $bizUser['vat_id'] === 'DE123456789'
+        && $bizUser['street'] === 'Hauptstr. 1' && $bizUser['city'] === 'Bielefeld', json_encode([$biz, $bizUser]));
+    $post = array_values(array_filter($habenCalls, fn($c) => $c['method'] === 'POST'))[0] ?? null;
+    check('Kontakt in Haben sofort angelegt: Firma als Name, USt-IdNr., Anschrift', $biz['haben'] === 'created' && $post
+        && $post['body']['name'] === 'Muster GmbH' && $post['body']['ustId'] === 'DE123456789' && $post['body']['strasse'] === 'Hauptstr. 1'
+        && $post['body']['email'] === 'max@example.test', json_encode($habenCalls));
+    check('Haben-Kontakt-ID am Konto gespeichert', $bizUser && $bizUser['haben_contact_id'] === 'kontakt-2');
+
+    $habenCalls = [];
+    $priv = adminCreateUser($base + ['email' => 'eva@example.test', 'first_name' => 'Eva', 'customer_type' => 'private', 'company' => 'Soll weg GmbH'], 'ADMIN_1');
+    $privUser = $db->fetch("SELECT u.customer_type, u.haben_contact_id, b.company FROM users u LEFT JOIN user_billing_addresses b ON b.user_id = u.id WHERE u.id = ?", [$priv['id'] ?? '']);
+    check('Privatperson: keine Firma gespeichert; ohne Häkchen kein Aufruf an Haben', $priv['ok'] && $privUser['customer_type'] === 'private'
+        && $privUser['company'] === null && $privUser['haben_contact_id'] === null && $priv['haben'] === null && $habenCalls === [], json_encode([$priv, $privUser, $habenCalls]));
+
+    $habenUp = false;
+    $down = adminCreateUser($base + ['email' => 'down@example.test', 'customer_type' => 'private', 'haben' => '1'], 'ADMIN_1');
+    check('Haben nicht erreichbar: Konto entsteht trotzdem, Hinweis failed', $down['ok'] && $down['haben'] === 'failed'
+        && $db->fetch("SELECT id FROM users WHERE email = 'down@example.test'"));
+    check('Projektmanager ohne Kundenart erlaubt', $db->fetch("SELECT customer_type FROM users WHERE email = 'dora@example.test'")['customer_type'] === null);
+    check('Haben-Kontakt: Privatperson ohne alte Firma und USt-IdNr.', ($d = habenUserContactData(['id' => $priv['id'], 'customer_type' => 'private', 'first_name' => 'Eva', 'last_name' => 'Muster', 'email' => 'eva@example.test']))
+        && $d['company'] === '' && $d['vat_id'] === '');
+    haben(new HabenService('', ''));
+
+    foreach (['users', 'two_factor_auth', 'security_logs', 'orders', 'customer_info', 'services', 'email_changes', 'auth_throttle', 'email_notifications', 'project_manager_assignments', 'pterodactyl_users', 'user_billing_addresses'] as $t) {
         $db->execute("DROP TABLE IF EXISTS `$t`");
     }
 } else {

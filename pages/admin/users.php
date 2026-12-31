@@ -22,17 +22,19 @@ $error = '';
 
 // Konto von Hand anlegen (normales Formular, keine Mail): Ergebnis einmal über die Sitzung anzeigen, damit
 // Neuladen das Formular nicht erneut abschickt und das erzeugte Passwort nicht in der Adresse steht
-$createForm = ['first_name' => '', 'last_name' => '', 'email' => '', 'role' => 'user'];
+$createForm = ['first_name' => '', 'last_name' => '', 'email' => '', 'role' => 'user', 'customer_type' => '', 'company' => '', 'vat_id' => '',
+               'street' => '', 'zip' => '', 'city' => '', 'country' => 'DE', 'haben' => '1'];
 $createError = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'create_user') {
     $result = adminCreateUser($_POST, (string) $_SESSION['user_id']);
     if ($result['ok']) {
-        $_SESSION['admin_user_created'] = ['email' => $result['email'], 'password' => $result['password']];
+        $_SESSION['admin_user_created'] = ['email' => $result['email'], 'password' => $result['password'], 'haben' => $result['haben']];
         header('Location: /admin/users');
         exit;
     }
     $createError = $result['error'];
-    $createForm = array_intersect_key($_POST, $createForm) + $createForm;
+    $createForm = array_map('strval', array_intersect_key($_POST, $createForm)) + $createForm;
+    $createForm['haben'] = empty($_POST['haben']) ? '' : '1';
 }
 $created = $_SESSION['admin_user_created'] ?? null;
 unset($_SESSION['admin_user_created']);
@@ -154,13 +156,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'creat
     }
 }
 
+// Kundenart: Filter über ?art=private|business|none
+$hasCustomerType = customerTypeEnsureColumns();
+$typeFilter = in_array($_GET['art'] ?? '', ['private', 'business', 'none'], true) ? $_GET['art'] : '';
+$typeWhere = '';
+if ($hasCustomerType && $typeFilter !== '') {
+    $typeWhere = $typeFilter === 'none' ? "WHERE u.role = 'user' AND u.customer_type IS NULL" : "WHERE u.customer_type = " . $db->getConnection()->quote($typeFilter);
+}
+$hasHabenColumn = (bool) $db->fetch("SELECT 1 AS x FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'haben_contact_id'");
+
 // Get all users with their 2FA status
 $users = $db->fetchAll("
     SELECT u.id, u.email, u.first_name, u.last_name, u.role, u.created_at,
+           " . ($hasCustomerType ? "u.customer_type, b.company, b.vat_id," : "NULL AS customer_type, NULL AS company, NULL AS vat_id,") . "
+           " . ($hasHabenColumn ? "u.haben_contact_id," : "NULL AS haben_contact_id,") . "
            tfa.is_enabled as tfa_enabled, tfa.created_at as tfa_created_at,
            (SELECT COUNT(*) FROM orders WHERE user_id = u.id) as order_count
     FROM users u
     LEFT JOIN two_factor_auth tfa ON u.id = tfa.user_id
+    " . ($hasCustomerType ? "LEFT JOIN user_billing_addresses b ON b.user_id = u.id" : "") . "
+    $typeWhere
     ORDER BY u.created_at DESC
 ");
 
@@ -206,6 +221,11 @@ ob_start();
             <p class="text-sm font-medium text-green-800">
                 Konto für <?= htmlspecialchars($created['email']) ?> angelegt. Es ging keine Mail hinaus.
             </p>
+            <?php if (($created['haben'] ?? null) === 'created'): ?>
+                <p class="mt-1 text-sm text-green-800">Der Kontakt in Haben ist angelegt.</p>
+            <?php elseif (($created['haben'] ?? null) !== null): ?>
+                <p class="mt-1 text-sm text-amber-800">Den Kontakt in Haben konnte ich nicht anlegen<?= $created['haben'] === 'off' ? ' (Haben ist nicht eingerichtet)' : ' (Haben nicht erreichbar, Einzelheiten im Fehlerprotokoll)' ?>. Er entsteht mit dem ersten Angebot oder der ersten Rechnung.</p>
+            <?php endif; ?>
             <?php if (!empty($created['password'])): ?>
                 <p class="mt-2 text-sm text-green-800">Erzeugtes Passwort, wird nur jetzt angezeigt:</p>
                 <div class="mt-1 flex items-center gap-2">
@@ -224,7 +244,7 @@ ob_start();
         <summary class="p-4 cursor-pointer text-lg font-medium text-gray-900 select-none">
             <i class="fas fa-user-plus mr-2 text-gray-500" aria-hidden="true"></i>Benutzer anlegen
         </summary>
-        <form method="POST" action="/admin/users" class="p-4 pt-0 grid gap-4 sm:grid-cols-2" autocomplete="off">
+        <form method="POST" action="/admin/users" class="p-4 pt-0 grid gap-4 sm:grid-cols-2" autocomplete="off" id="createUserForm">
             <input type="hidden" name="action" value="create_user">
             <p class="sm:col-span-2 text-sm text-gray-600">
                 Das Konto ist sofort aktiv und bestätigt. Es wird <strong>keine E-Mail</strong> verschickt; geben Sie die Zugangsdaten selbst weiter.
@@ -245,26 +265,109 @@ ob_start();
                        class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
             </label>
             <label class="block text-sm font-medium text-gray-700">Rolle
-                <select name="role" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
-                    <?php foreach (['user' => 'Benutzer', 'project_manager' => 'Projektmanager', 'admin' => 'Administrator'] as $value => $label): ?>
+                <select name="role" data-create-role class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+                    <?php foreach (['user' => 'Benutzer (Kunde)', 'project_manager' => 'Projektmanager', 'admin' => 'Administrator'] as $value => $label): ?>
                         <option value="<?= $value ?>"<?= $createForm['role'] === $value ? ' selected' : '' ?>><?= $label ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
+
+            <fieldset class="sm:col-span-2">
+                <legend class="text-sm font-medium text-gray-700">Kundenart <span class="font-normal text-gray-500" data-type-optional<?= $createForm['role'] === 'user' ? ' hidden' : '' ?>>(optional bei dieser Rolle)</span></legend>
+                <div class="mt-1 flex flex-wrap gap-6">
+                    <?php foreach (CUSTOMER_TYPES as $value => $label): ?>
+                        <label class="inline-flex items-center gap-2 text-sm text-gray-800 min-h-[36px]">
+                            <input type="radio" name="customer_type" value="<?= $value ?>" data-create-type<?= $createForm['customer_type'] === $value ? ' checked' : '' ?><?= $createForm['role'] === 'user' ? ' required' : '' ?>>
+                            <?= $label ?>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+            <div class="sm:col-span-2" data-create-business<?= $createForm['customer_type'] === 'business' ? '' : ' hidden' ?>><div class="grid gap-4 sm:grid-cols-2 rounded-md bg-gray-50 p-4">
+                <label class="block text-sm font-medium text-gray-700">Firma mit Rechtsform
+                    <input name="company" maxlength="255" autocomplete="off" placeholder="Muster GmbH" value="<?= htmlspecialchars($createForm['company']) ?>"
+                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md"<?= $createForm['customer_type'] === 'business' ? ' required' : '' ?> data-create-company>
+                </label>
+                <label class="block text-sm font-medium text-gray-700">USt-IdNr. <span class="font-normal text-gray-500">(falls vorhanden)</span>
+                    <input name="vat_id" maxlength="20" autocomplete="off" placeholder="DE123456789" spellcheck="false" value="<?= htmlspecialchars($createForm['vat_id']) ?>"
+                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md font-mono">
+                </label>
+            </div></div>
+
+            <fieldset class="sm:col-span-2 grid gap-4 sm:grid-cols-6">
+                <legend class="text-sm font-medium text-gray-700 mb-1">Rechnungsanschrift <span class="font-normal text-gray-500">(optional; ohne sie kann Haben keine Rechnung festschreiben)</span></legend>
+                <label class="block text-sm font-medium text-gray-700 sm:col-span-6">Straße und Hausnummer
+                    <input name="street" maxlength="255" autocomplete="off" value="<?= htmlspecialchars($createForm['street']) ?>"
+                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+                </label>
+                <label class="block text-sm font-medium text-gray-700 sm:col-span-2">PLZ
+                    <input name="zip" maxlength="10" inputmode="numeric" autocomplete="off" value="<?= htmlspecialchars($createForm['zip']) ?>"
+                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+                </label>
+                <label class="block text-sm font-medium text-gray-700 sm:col-span-2">Ort
+                    <input name="city" maxlength="100" autocomplete="off" value="<?= htmlspecialchars($createForm['city']) ?>"
+                           class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+                </label>
+                <label class="block text-sm font-medium text-gray-700 sm:col-span-2">Land
+                    <select name="country" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+                        <?php foreach (ADMIN_CREATE_COUNTRIES as $code => $label): ?>
+                            <option value="<?= $code ?>"<?= $createForm['country'] === $code ? ' selected' : '' ?>><?= $label ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            </fieldset>
+
             <label class="block text-sm font-medium text-gray-700 sm:col-span-2">Passwort <span class="font-normal text-gray-500">(leer lassen = zufällig erzeugen, mindestens <?= PASSWORD_MIN_LENGTH ?> Zeichen)</span>
                 <input name="password" type="text" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" spellcheck="false"
                        class="mt-1 block w-full sm:w-1/2 px-3 py-2 border border-gray-300 rounded-md font-mono">
+            </label>
+            <label class="sm:col-span-2 inline-flex items-start gap-2 text-sm text-gray-800">
+                <input type="checkbox" name="haben" value="1" class="mt-0.5"<?= $createForm['haben'] === '1' ? ' checked' : '' ?><?= habenConfigured() ? '' : ' disabled' ?>>
+                <span>Kontakt in Haben gleich anlegen
+                    <span class="block text-gray-500"><?= habenConfigured()
+                        ? 'Sonst entsteht er mit dem ersten Angebot oder der ersten Rechnung. Kontakte lassen sich in Haben nur archivieren, nicht löschen.'
+                        : 'Haben ist nicht eingerichtet (HABEN_API_URL, HABEN_API_TOKEN).' ?></span>
+                </span>
             </label>
             <div class="sm:col-span-2">
                 <button type="submit" class="px-4 py-2 bg-orange-600 text-white text-sm font-medium rounded-md hover:bg-orange-700">Konto anlegen</button>
             </div>
         </form>
+        <script>
+        (function () {
+            var form = document.getElementById('createUserForm');
+            var role = form.querySelector('[data-create-role]');
+            var types = form.querySelectorAll('[data-create-type]');
+            var business = form.querySelector('[data-create-business]');
+            var company = form.querySelector('[data-create-company]');
+            var optional = form.querySelector('[data-type-optional]');
+            function sync() {
+                var isCustomer = role.value === 'user';
+                types.forEach(function (r) { r.required = isCustomer; });
+                optional.hidden = isCustomer;
+                var checked = form.querySelector('[data-create-type]:checked');
+                var isBusiness = !!checked && checked.value === 'business';
+                business.hidden = !isBusiness;
+                company.required = isBusiness;
+            }
+            role.addEventListener('change', sync);
+            types.forEach(function (r) { r.addEventListener('change', sync); });
+        })();
+        </script>
     </details>
 
     <!-- Users Table -->
     <div class="bg-white shadow rounded-lg overflow-hidden">
-        <div class="p-4 border-b border-gray-200">
+        <div class="p-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-lg font-medium text-gray-900">Benutzerkonten</h2>
+            <?php if ($hasCustomerType): ?>
+            <nav class="flex flex-wrap gap-1 text-sm" aria-label="Nach Kundenart filtern">
+                <?php foreach (['' => 'Alle', 'private' => 'Privat', 'business' => 'Unternehmen', 'none' => 'Kunden ohne Angabe'] as $value => $label): ?>
+                    <a href="/admin/users<?= $value !== '' ? '?art=' . $value : '' ?>"<?= $typeFilter === $value ? ' aria-current="page"' : '' ?>
+                       class="px-3 py-1.5 rounded-md border <?= $typeFilter === $value ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-300 text-gray-700 hover:bg-gray-50' ?>"><?= $label ?></a>
+                <?php endforeach; ?>
+            </nav>
+            <?php endif; ?>
         </div>
         
         <div class="overflow-x-auto">
@@ -276,6 +379,9 @@ ob_start();
                         </th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Rolle
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Kundenart
                         </th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                             2FA Status
@@ -331,6 +437,20 @@ ob_start();
                                     <option value="project_manager" <?= $user['role'] === 'project_manager' ? 'selected' : '' ?>>Projekt-Manager</option>
                                     <option value="admin" <?= $user['role'] === 'admin' ? 'selected' : '' ?>>Administrator</option>
                                 </select>
+                            </td>
+                            <td class="px-6 py-4 text-sm">
+                                <?php if ($user['customer_type'] === 'business'): ?>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Unternehmen</span>
+                                    <?php if (!empty($user['company'])): ?><div class="mt-1 text-gray-700"><?= htmlspecialchars($user['company']) ?></div><?php endif; ?>
+                                    <?php if (!empty($user['vat_id'])): ?><div class="text-xs text-gray-500 font-mono"><?= htmlspecialchars($user['vat_id']) ?></div><?php endif; ?>
+                                <?php elseif ($user['customer_type'] === 'private'): ?>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">Privat</span>
+                                <?php else: ?>
+                                    <span class="text-gray-400"><?= $user['role'] === 'user' ? 'keine Angabe' : '–' ?></span>
+                                <?php endif; ?>
+                                <?php if (!empty($user['haben_contact_id'])): ?>
+                                    <div class="mt-1 text-xs text-gray-500"><i class="fas fa-book mr-1" aria-hidden="true"></i>in Haben</div>
+                                <?php endif; ?>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center space-x-2">

@@ -46,6 +46,29 @@ check('Einzelposition aus service_name und amount', $single[0]['unitPrice'] === 
 $contact = HabenService::contactPayload(['first_name' => 'Max', 'last_name' => 'Muster', 'company' => 'Muster GmbH', 'country' => 'de', 'email' => 'a@b.de']);
 check('Kontakt: Firma als Name, Ländercode groß', $contact['name'] === 'Muster GmbH' && $contact['land'] === 'DE');
 check('Kontakt: ungültiger Ländercode wird DE', HabenService::contactPayload(['country' => 'Deutschland'])['land'] === 'DE');
+check('Kontakt: USt-IdNr. als ustId, ohne Leerzeichen und Punkte', HabenService::contactPayload(['company' => 'A GmbH', 'vat_id' => 'de 123.456.789'])['ustId'] === 'DE123456789');
+check('Kontakt: ohne USt-IdNr. kein Feld ustId', !array_key_exists('ustId', HabenService::contactPayload(['first_name' => 'A', 'last_name' => 'B'])));
+
+echo "Kontakt anlegen und ändern (Attrappe)\n";
+$sent = [];
+$validation = function ($method, $url, $headers, $body) use (&$sent) {
+    $sent[] = json_decode((string) $body, true);
+    // Haben lehnt eine USt-IdNr. ab, die nicht seiner Form entspricht
+    if (isset($sent[count($sent) - 1]['ustId']) && strlen($sent[count($sent) - 1]['ustId']) > 14) {
+        return ['status' => 422, 'body' => json_encode(['error' => ['code' => 'validation_failed', 'message' => 'USt-IdNr.']]), 'headers' => []];
+    }
+    return ['status' => $method === 'POST' ? 201 : 200, 'body' => json_encode(['id' => 'k1'] + ($sent[count($sent) - 1] ?? [])), 'headers' => []];
+};
+$fake = new HabenService('http://haben.test/api/v1', 'hb_x', $validation);
+$made = $fake->createContact(['company' => 'Alt GmbH', 'vat_id' => 'DE1234567890123', 'email' => 'alt@example.com']);
+check('ältere, zu lange USt-IdNr.: Kontakt entsteht ohne sie', $made['success'] && count($sent) === 2 && isset($sent[0]['ustId']) && !isset($sent[1]['ustId']), json_encode($sent));
+$sent = [];
+$fake->updateContact('k1', ['first_name' => 'Eva', 'last_name' => 'Privat', 'company' => '', 'vat_id' => '', 'street' => '']);
+check('Wechsel zu Privatperson: Name aus der Person, ustId leer, leere Anschrift bleibt weg',
+    $sent[0]['name'] === 'Eva Privat' && $sent[0]['ustId'] === '' && !isset($sent[0]['strasse']), json_encode($sent));
+$sent = [];
+$fake->updateContact('k1', ['first_name' => 'Eva', 'last_name' => 'Privat']);
+check('ohne vat_id in den Daten bleibt die USt-IdNr. in Haben unberührt', !array_key_exists('ustId', $sent[0]), json_encode($sent));
 
 echo "Status für die Website\n";
 $base = ['status' => 'final', 'list_status' => 'offen', 'payment_method' => 'ueberweisung'];

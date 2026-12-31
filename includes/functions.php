@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/haben.php';
+require_once __DIR__ . '/customer-type.php';
 require_once __DIR__ . '/csrf.php';
 
 // Authentication functions
@@ -276,6 +277,13 @@ function billingEnsureCompanyColumn(): bool
 
 function register($firstName, $lastName, $email, $password, $addressData = [], ?string $redirect = null) {
     $db = getDB();
+    // Kundenart, Firma und USt-IdNr. (customerTypeInput); die Spalten vor der Transaktion anlegen
+    $type = $addressData['customer_type'] ?? null;
+    $withType = isset(CUSTOMER_TYPES[(string) $type]) && customerTypeEnsureColumns();
+    if (($type ?? '') === 'private') {
+        $addressData['company'] = '';
+        $addressData['vat_id'] = '';
+    }
     $withCompany = billingEnsureCompanyColumn() && !empty($addressData['company']);
 
     $db->beginTransaction();
@@ -297,13 +305,17 @@ function register($firstName, $lastName, $email, $password, $addressData = [], ?
              VALUES (?, ?, ?, ?, ?, FALSE, NOW(), NOW())",
             [$userId, $email, $passwordHash, $firstName, $lastName]
         );
+        if ($withType) {
+            $db->execute("UPDATE users SET customer_type = ? WHERE id = ?", [$type, $userId]);
+        }
 
         // Save billing address if provided
         if (!empty($addressData)) {
+            $withVat = $withType && !empty($addressData['vat_id']);
             $db->execute(
-                "INSERT INTO user_billing_addresses (user_id, " . ($withCompany ? 'company, ' : '') . "street, zip, city, country, created_at, updated_at)
-                 VALUES (?, " . ($withCompany ? '?, ' : '') . "?, ?, ?, ?, NOW(), NOW())",
-                array_merge([$userId], $withCompany ? [$addressData['company']] : [],
+                "INSERT INTO user_billing_addresses (user_id, " . ($withCompany ? 'company, ' : '') . ($withVat ? 'vat_id, ' : '') . "street, zip, city, country, created_at, updated_at)
+                 VALUES (?, " . ($withCompany ? '?, ' : '') . ($withVat ? '?, ' : '') . "?, ?, ?, ?, NOW(), NOW())",
+                array_merge([$userId], $withCompany ? [$addressData['company']] : [], $withVat ? [$addressData['vat_id']] : [],
                             [$addressData['street'] ?? '', $addressData['zip'] ?? '', $addressData['city'] ?? '', $addressData['country'] ?? 'DE'])
             );
         }

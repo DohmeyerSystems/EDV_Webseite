@@ -125,8 +125,9 @@ function serviceAboBusinessInput(bool $ask, array $post): array
     } else {
         $out['website'] = $url;
     }
-    $vat = strtoupper(preg_replace('/[\s.\-]/', '', (string) ($post['vat_id'] ?? '')));
-    if ($vat !== '' && !preg_match('/^[A-Z]{2}[A-Z0-9]{2,13}$/', $vat)) {
+    require_once __DIR__ . '/customer-type.php';
+    $vat = customerNormalizeVatId((string) ($post['vat_id'] ?? ''));
+    if ($vat !== '' && !preg_match(CUSTOMER_VAT_ID_PATTERN, $vat)) {
         $out['errors']['vat_id'] = 'Die USt-IdNr. beginnt mit dem Länderkürzel, z. B. DE123456789.';
     } else {
         $out['vat_id'] = $vat;
