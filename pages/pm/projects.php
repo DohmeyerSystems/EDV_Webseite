@@ -24,6 +24,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $action = $_POST['action'] ?? '';
 
+    // Nur zugewiesene Aufträge (Admins alle): Auftrag direkt oder über den Meilenstein bestimmen
+    $targetOrderId = isset($_POST['milestone_id'])
+        ? $projectManager->milestoneOrderId($_POST['milestone_id'])
+        : (int) ($_POST['order_id'] ?? 0);
+    if (!$projectManager->canAccessOrder($targetOrderId, (string) $currentUserId, (string) $_SESSION['user_role'])) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'Kein Zugriff auf dieses Projekt.']);
+        exit;
+    }
+
     switch ($action) {
         case 'update_milestone':
             $milestoneId = $_POST['milestone_id'] ?? 0;

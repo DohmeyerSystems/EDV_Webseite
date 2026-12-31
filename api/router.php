@@ -417,6 +417,19 @@ try {
                 break;
             }
 
+            // Ohne Anmeldung: Turnstile und höchstens 5 neue Tickets je IP und Stunde
+            require_once __DIR__ . '/../includes/auth-throttle.php';
+            $ticketIp = authThrottleIp();
+            if (!isLoggedIn()) {
+                if (defined('TURNSTILE_SITE_KEY') && TURNSTILE_SITE_KEY !== ''
+                    && !verifyTurnstile((string) ($src['cf-turnstile-response'] ?? ''), $ticketIp)) {
+                    sendJsonResponse(['success' => false, 'errors' => ['Die Sicherheitsprüfung ist fehlgeschlagen. Bitte versuchen Sie es noch einmal.']]);
+                }
+                if (authThrottleExceeded('ticket_create_ip', $ticketIp)) {
+                    sendJsonResponse(['success' => false, 'errors' => ['Zu viele neue Tickets in kurzer Zeit. Bitte versuchen Sie es später noch einmal oder schreiben Sie mir eine E-Mail.']], 429);
+                }
+            }
+
             $db  = getDB();
             $pdo = $db->getConnection();
 
@@ -466,6 +479,7 @@ try {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->execute([$ticketHash, $ticketRef, $name, $email, $emailHash, $phone ?: null, $company ?: null, $subject, $priority, $message]);
             $ticketId = (int)$pdo->lastInsertId();
+            if (!isLoggedIn()) authThrottleHit('ticket_create_ip', $ticketIp);
 
             // Handle initial attachments (message_id = NULL = ticket-level)
             $uploadDir  = __DIR__ . '/../uploads/tickets/';
@@ -482,16 +496,19 @@ try {
                         $normalized[] = ['name'=>$raw['name'][$i],'type'=>$raw['type'][$i],'tmp_name'=>$raw['tmp_name'][$i],'error'=>$raw['error'][$i],'size'=>$raw['size'][$i]];
                     }
                 }
-                foreach ($normalized as $file) {
+                require_once __DIR__ . '/../includes/upload-guard.php';
+                uploadProtectDir($uploadDir);
+                foreach (array_slice($normalized, 0, TICKET_MAX_ATTACHMENTS) as $file) {
                     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) continue;
                     if (($file['size'] ?? 0) > $maxBytes) continue;
                     $origName = basename($file['name'] ?? 'file');
                     $ext      = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
                     if (!in_array($ext, $allowedExt)) continue;
                     $stored = $ticketId . '_' . bin2hex(random_bytes(16)) . '.' . $ext;
+                    $mime = uploadDetectedMime($file['tmp_name']);
                     if (move_uploaded_file($file['tmp_name'], $uploadDir . $stored)) {
                         $stmt2 = $pdo->prepare("INSERT INTO support_ticket_attachments (ticket_id, message_id, original_name, stored_name, mime_type, file_size) VALUES (?,NULL,?,?,?,?)");
-                        $stmt2->execute([$ticketId, $origName, $stored, $file['type'], $file['size']]);
+                        $stmt2->execute([$ticketId, $origName, $stored, $mime, $file['size']]);
                     }
                 }
             }
@@ -696,7 +713,9 @@ try {
                     }
                 }
 
-                foreach ($normalized as $file) {
+                require_once __DIR__ . '/../includes/upload-guard.php';
+                uploadProtectDir($uploadDir);
+                foreach (array_slice($normalized, 0, TICKET_MAX_ATTACHMENTS) as $file) {
                     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) continue;
                     if (($file['size'] ?? 0) > $maxBytes) continue;
 
@@ -705,9 +724,10 @@ try {
                     if (!in_array($ext, $allowedExt)) continue;
 
                     $stored = $ticketId . '_' . bin2hex(random_bytes(16)) . '.' . $ext;
+                    $mime = uploadDetectedMime($file['tmp_name']);
                     if (move_uploaded_file($file['tmp_name'], $uploadDir . $stored)) {
                         $stmt2 = $pdo->prepare("INSERT INTO support_ticket_attachments (ticket_id, message_id, original_name, stored_name, mime_type, file_size) VALUES (?,?,?,?,?,?)");
-                        $stmt2->execute([$ticketId, $messageId, $origName, $stored, $file['type'], $file['size']]);
+                        $stmt2->execute([$ticketId, $messageId, $origName, $stored, $mime, $file['size']]);
                         $uploaded[] = ['id' => $pdo->lastInsertId(), 'name' => $origName, 'size' => $file['size']];
                     }
                 }
@@ -823,8 +843,9 @@ try {
             $filePath = __DIR__ . '/../uploads/tickets/' . $att['stored_name'];
             if (!file_exists($filePath)) sendErrorResponse('Datei nicht mehr verfügbar', 404);
 
-            header('Content-Type: ' . $att['mime_type']);
-            header('Content-Disposition: attachment; filename="' . rawurlencode($att['original_name']) . '"');
+            require_once __DIR__ . '/../includes/upload-guard.php';
+            header('Content-Type: ' . (preg_match('#^[\w.+-]+/[\w.+-]+$#', (string) $att['mime_type']) ? $att['mime_type'] : 'application/octet-stream'));
+            header(uploadContentDisposition((string) $att['original_name']));
             header('Content-Length: ' . filesize($filePath));
             header('X-Content-Type-Options: nosniff');
             readfile($filePath);

@@ -3,6 +3,8 @@ $pageTitle       = 'Support-Tickets – Dohmeyer Systems';
 $pageDescription = 'Erstellen Sie ein Support-Ticket oder verfolgen Sie ein bestehendes Ticket.';
 
 $prefilledHash = htmlspecialchars(trim($_GET['hash'] ?? ''), ENT_QUOTES);
+// Neue Tickets ohne Anmeldung: Cloudflare Turnstile (wie Registrierung und /kuendigen), Prüfung in api/router.php
+$turnstileOn = !isLoggedIn() && defined('TURNSTILE_SITE_KEY') && TURNSTILE_SITE_KEY !== '';
 
 ob_start();
 ?>
@@ -232,12 +234,21 @@ ob_start();
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
                         <span class="text-xs">Dateien auswählen oder hierher ziehen</span>
                     </div>
-                    <p class="text-xs text-gray-400 mt-1">JPG, PNG, PDF, DOCX, ZIP · max. 10 MB pro Datei</p>
+                    <p class="text-xs text-gray-400 mt-1">JPG, PNG, PDF, DOCX, ZIP · bis zu 5 Dateien, je max. 10 MB</p>
                     <input type="file" id="ct_attachments" class="hidden" multiple
                         accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip,.7z" />
                 </label>
                 <ul id="ct_fileList" class="mt-2 space-y-1"></ul>
             </div>
+            <?php if ($turnstileOn): ?>
+            <div>
+                <div id="ct_turnstile"></div>
+                <p id="ct_turnstileError" class="hidden text-xs text-gray-500 mt-2">
+                    Die Sicherheitsprüfung lädt nicht, oft wegen eines Werbeblockers. Laden Sie die Seite neu oder schreiben Sie mir an
+                    <a href="mailto:<?= SITE_EMAIL ?>" class="underline underline-offset-2"><?= SITE_EMAIL ?></a>.
+                </p>
+            </div>
+            <?php endif; ?>
             <div id="ct_errors" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm"></div>
         </div>
         <div class="sticky bottom-0 bg-white border-t border-gray-100 px-6 py-4 rounded-b-2xl flex gap-3 justify-end">
@@ -321,9 +332,22 @@ function fileIcon(mime) {
 }
 
 /* ── Create modal ─────────────────────────────────────────── */
+const turnstileOn = <?= $turnstileOn ? 'true' : 'false' ?>;
+let turnstileWidget = null;
+function renderTurnstile() {
+    if (!turnstileOn || turnstileWidget !== null) return;
+    const hint = document.getElementById('ct_turnstileError');
+    if (typeof turnstile === 'undefined') { hint.classList.remove('hidden'); return; }
+    turnstileWidget = turnstile.render('#ct_turnstile', {
+        sitekey: <?= json_encode(defined('TURNSTILE_SITE_KEY') ? TURNSTILE_SITE_KEY : '') ?>, language: 'de', theme: 'light',
+        callback: () => hint.classList.add('hidden'),
+        'error-callback': () => hint.classList.remove('hidden'),
+    });
+}
 function openCreateModal() {
     document.getElementById('createTicketModal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    renderTurnstile();
     setTimeout(() => document.getElementById('ct_name').focus(), 50);
 }
 function closeCreateModal() {
@@ -406,6 +430,7 @@ async function submitTicket() {
         fd.append('priority', priority);
         fd.append('message', message);
         Array.from(document.getElementById('ct_attachments').files).forEach(f => fd.append('attachments[]', f));
+        if (turnstileOn && turnstileWidget !== null) fd.append('cf-turnstile-response', turnstile.getResponse(turnstileWidget) || '');
 
         const res  = await fetch('/api/tickets', {method:'POST', body: fd});
         const data = await res.json();
@@ -417,6 +442,7 @@ async function submitTicket() {
             document.body.style.overflow = 'hidden';
             currentHash = data.ticket_hash;
         } else {
+            if (turnstileOn && turnstileWidget !== null) turnstile.reset(turnstileWidget);
             const msgs = data.errors ?? [data.error ?? 'Unbekannter Fehler.'];
             errBox.innerHTML = msgs.map(e => `<p>• ${e}</p>`).join('');
             errBox.classList.remove('hidden');
@@ -646,5 +672,8 @@ document.addEventListener('keydown', e => {
 
 <?php
 $content = ob_get_clean();
+if ($turnstileOn) {
+    $extraHead = '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>';
+}
 require_once __DIR__ . '/../templates/layout.php';
 ?>

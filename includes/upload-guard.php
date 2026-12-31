@@ -31,6 +31,9 @@ function uploadStoredName(string $prefix, string $extension): string
 }
 
 /** MIME-Typ aus dem Inhalt, nicht aus der Anfrage */
+/** Höchstens so viele Anhänge je Ticket bzw. Antwort (weitere werden ignoriert) */
+const TICKET_MAX_ATTACHMENTS = 5;
+
 function uploadDetectedMime(string $path): string
 {
     $mime = function_exists('mime_content_type') ? @mime_content_type($path) : false;

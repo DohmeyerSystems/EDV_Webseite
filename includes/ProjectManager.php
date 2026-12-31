@@ -6,6 +6,22 @@ class ProjectManager {
     public function __construct($pdo) {
         $this->pdo = $pdo;
     }
+
+    /** Admin: jeder Auftrag. Projektmanager: nur zugewiesene (project_manager_assignments). */
+    public function canAccessOrder($orderId, string $userId, string $role): bool {
+        if ($role === 'admin') return true;
+        if ($role !== 'project_manager' || (int) $orderId <= 0) return false;
+        $stmt = $this->pdo->prepare("SELECT 1 FROM project_manager_assignments WHERE order_id = ? AND project_manager_id = ? LIMIT 1");
+        $stmt->execute([(int) $orderId, $userId]);
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /** Auftrag eines Meilensteins (0, wenn es ihn nicht gibt) */
+    public function milestoneOrderId($milestoneId): int {
+        $stmt = $this->pdo->prepare("SELECT order_id FROM project_milestones WHERE id = ?");
+        $stmt->execute([(int) $milestoneId]);
+        return (int) $stmt->fetchColumn();
+    }
     
     /**
      * Create project milestones for an order

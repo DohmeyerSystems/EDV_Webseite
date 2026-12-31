@@ -5,6 +5,7 @@
  * Handles all communication with Pterodactyl Panel for Discord Bot Hosting
  * Supports both Application API (admin) and Client API (user)
  */
+require_once __DIR__ . '/secret-box.php';
 
 /**
  * Custom exception for server suspended errors
@@ -197,7 +198,7 @@ class PterodactylService
                     $existingUser['id'],
                     $existingUser['uuid'],
                     $existingUser['username'],
-                    $newPassword
+                    secretSealFor($this->db, 'pterodactyl_users', 'pterodactyl_password', $newPassword)
                 ]);
 
                 $existingUser['password'] = $newPassword;
@@ -221,7 +222,7 @@ class PterodactylService
 
                 // Add password from local database to returned data
                 if ($localUser && !empty($localUser['pterodactyl_password'])) {
-                    $existingUser['password'] = $localUser['pterodactyl_password'];
+                    $existingUser['password'] = secretOpen($localUser['pterodactyl_password']);
                 }
             }
 
@@ -290,7 +291,8 @@ class PterodactylService
                     $pterodactylUser['id'],
                     $pterodactylUser['uuid'],
                     $pterodactylUser['username'],
-                    $password // Store plain password for customer access
+                    // Kunde sieht es im Kundenbereich, daher verschlüsselt statt gehasht (includes/secret-box.php)
+                    secretSealFor($this->db, 'pterodactyl_users', 'pterodactyl_password', $password)
                 ]);
             }
 

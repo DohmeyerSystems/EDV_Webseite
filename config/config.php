@@ -182,4 +182,18 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     ini_set('session.use_only_cookies', 1);
     unset($isHttps);
 }
+
+// Sicherheits-Header für jede PHP-Antwort (statische Dateien: .htaccess, ohne HSTS).
+// Kein script-src in der CSP: viele Seiten haben Inline-Skripte und onclick-Handler. frame-ancestors/X-Frame-Options
+// verhindern das Einbetten in fremde Seiten (Clickjacking); HSTS nur über HTTPS, ohne Subdomains.
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header("Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
+    if ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
+        header('Strict-Transport-Security: max-age=31536000');
+    }
+}
 ?>

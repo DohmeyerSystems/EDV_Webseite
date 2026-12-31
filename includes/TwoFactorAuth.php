@@ -1,5 +1,10 @@
 <?php
+require_once __DIR__ . '/secret-box.php';
 
+/**
+ * TOTP-Schlüssel liegen verschlüsselt in two_factor_auth.secret (secretSeal, sobald DATA_ENCRYPTION_KEY gesetzt ist),
+ * Ersatzcodes als bcrypt-Hashes. Alte Klartextwerte gelten weiter.
+ */
 class TwoFactorAuth {
     protected $pdo;
     
@@ -25,7 +30,29 @@ class TwoFactorAuth {
     public function getUserTwoFactor($userId) {
         $stmt = $this->pdo->prepare("SELECT * FROM two_factor_auth WHERE user_id = ?");
         $stmt->execute([$userId]);
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row) {
+            $row['secret'] = secretOpen($row['secret'] ?? '');
+        }
+        return $row;
+    }
+
+    /** Platz für verschlüsselte Schlüssel und gehashte Ersatzcodes (ältere Tabellen hatten kurze Spalten) */
+    protected function ensureColumns(): bool {
+        static $ok = null;
+        if ($ok !== null) return $ok;
+        try {
+            $this->pdo->exec("ALTER TABLE two_factor_auth MODIFY secret VARCHAR(255) NOT NULL, MODIFY backup_codes TEXT NULL");
+            return $ok = true;
+        } catch (\Throwable $e) {
+            error_log('2FA-Spalten: ' . $e->getMessage());
+            return $ok = false;
+        }
+    }
+
+    /** Ersatzcodes zum Speichern (JSON mit Hashes) */
+    protected function storedBackupCodes(array $codes): string {
+        return json_encode(array_map('backupCodeHash', $codes));
     }
     
     /**
@@ -34,6 +61,7 @@ class TwoFactorAuth {
     public function setupTwoFactor($userId) {
         $secret = $this->generateSecret();
         $backupCodes = $this->generateBackupCodes();
+        $stored = $this->ensureColumns() ? secretSeal($secret) : $secret;
         
         $stmt = $this->pdo->prepare("
             INSERT INTO two_factor_auth (user_id, secret, backup_codes, is_enabled) 
@@ -44,7 +72,7 @@ class TwoFactorAuth {
                 updated_at = CURRENT_TIMESTAMP
         ");
         
-        $stmt->execute([$userId, $secret, json_encode($backupCodes)]);
+        $stmt->execute([$userId, $stored, $this->ensureColumns() ? $this->storedBackupCodes($backupCodes) : json_encode($backupCodes)]);
         
         return [
             'secret' => $secret,
@@ -110,12 +138,16 @@ class TwoFactorAuth {
         $twoFactor = $this->getUserTwoFactor($userId);
         if (!$twoFactor) return false;
         
-        $backupCodes = json_decode($twoFactor['backup_codes'], true);
-        // Strikter Vergleich: sonst träfe "0" oder "123456" Codes wie "0E123456" oder "00123456" (Zahlvergleich)
+        $backupCodes = json_decode($twoFactor['backup_codes'] ?? '', true);
+        // Hash oder strikter Vergleich (sonst träfe "123456" einen Code wie "00123456" als Zahl)
         $code = strtoupper(trim((string) $code));
-        if (is_array($backupCodes) && in_array($code, $backupCodes, true)) {
-            // Remove used backup code
-            $backupCodes = array_diff($backupCodes, [strtoupper($code)]);
+        $hit = null;
+        foreach (is_array($backupCodes) ? $backupCodes : [] as $i => $stored) {
+            if (is_string($stored) && backupCodeMatches($code, $stored)) { $hit = $i; break; }
+        }
+        if ($hit !== null) {
+            // Benutzten Code entfernen
+            unset($backupCodes[$hit]);
             
             $stmt = $this->pdo->prepare("
                 UPDATE two_factor_auth 

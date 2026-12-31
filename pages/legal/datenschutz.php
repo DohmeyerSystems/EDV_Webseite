@@ -6,7 +6,7 @@
 $pageTitle = 'Datenschutzerklärung – Dohmeyer Systems';
 $pageDescription = 'Welche Daten Dohmeyer Systems verarbeitet, wo sie liegen, wie lange sie bleiben und welche Rechte Sie haben.';
 
-const PRIVACY_VERSION = '24.12.2026';
+const PRIVACY_VERSION = '31.12.2026';
 
 $a = fn(string $href, string $text) => '<a href="' . $href . '" class="underline underline-offset-2"' . (str_starts_with($href, 'http') ? ' target="_blank" rel="noopener noreferrer"' : '') . '>' . $text . '</a>';
 $mailDs = $a('mailto:datenschutz@dohmeyer-systems.de', 'datenschutz@dohmeyer-systems.de');
@@ -150,7 +150,7 @@ $sections = [
     HTML],
 
     ['turnstile', 'Schutz vor Missbrauch: Cloudflare Turnstile', <<<HTML
-        <p>Bei Registrierung, Anmeldung, Projekt- und HostDesk-Anfragen und bei der Kündigung ohne Anmeldung nutze ich Cloudflare Turnstile der Cloudflare, Inc.,
+        <p>Bei Registrierung, Anmeldung, Projekt- und HostDesk-Anfragen, bei neuen Support-Tickets ohne Anmeldung und bei der Kündigung ohne Anmeldung nutze ich Cloudflare Turnstile der Cloudflare, Inc.,
            101 Townsend St., San Francisco, CA 94107, USA. Turnstile prüft, ob ein Mensch das Formular absendet. Dafür lädt Ihr Browser ein Skript von Cloudflare und übermittelt
            technische Daten wie IP-Adresse, Browser- und Geräteangaben und Merkmale der Bedienung. Ich erhalte nur das Ergebnis der Prüfung.</p>
         <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; mein berechtigtes Interesse ist der Schutz der Formulare vor automatisiertem Missbrauch und Spam.

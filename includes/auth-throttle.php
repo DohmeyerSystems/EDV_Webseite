@@ -14,6 +14,7 @@ const AUTH_THROTTLE_LIMITS = [
     'reset_email' => [3, 3600],   // Mails „Passwort vergessen“ an eine Adresse
     'reset_ip'    => [10, 3600],
     'ticket_ip'   => [20, 900],   // fehlgeschlagene Ticket-Suchen einer IP (Referenz + E-Mail)
+    'ticket_create_ip' => [5, 3600], // neue Tickets ohne Anmeldung je IP
 ];
 
 function authThrottleEnsureTable($db): void

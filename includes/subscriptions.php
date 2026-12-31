@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/secret-box.php'; // Plesk-Passwörter verschlüsselt speichern
 /**
  * Abos über Stripe Billing: Discord-Bot-Hosting, Webspace, HostDesk, Monats-Pakete aus dem Service-Katalog
  * (Wartung, Managed Minecraft, Plugin-Flat, Technik-Sparring; includes/service-catalog.php) und Software-Lizenzen im
@@ -676,7 +677,7 @@ function webspacePeriodPaid(array $sub, bool $isFirst): string
             UPDATE webspace_subscriptions
             SET status = 'active', plesk_client_id = ?, plesk_sub_id = ?, plesk_username = ?, plesk_password = ?,
                 plesk_ftp_login = ?, plesk_ftp_password = ?, updated_at = NOW()
-            WHERE id = ?", [$client['client_id'], $created['subscription_id'], $client['username'], $password, $ftpLogin, $ftpPassword, $sub['id']]);
+            WHERE id = ?", [$client['client_id'], $created['subscription_id'], $client['username'], secretSeal($password), $ftpLogin, secretSeal($ftpPassword), $sub['id']]);
         return 'Webspace in Plesk angelegt';
     } catch (Exception $e) {
         error_log('[Webspace] Plesk: ' . $e->getMessage());

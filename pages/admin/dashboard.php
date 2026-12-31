@@ -360,7 +360,7 @@ ob_start();
 </div>
 
 <!-- Chart.js for revenue chart -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="/assets/js/vendor/chart-4.6.4.umd.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const ctx = document.getElementById('revenueChart').getContext('2d');

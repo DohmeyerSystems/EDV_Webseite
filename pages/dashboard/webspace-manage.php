@@ -12,6 +12,11 @@ $userId = $_SESSION['user_id'];
 $subId  = (int) ($_GET['id'] ?? 0);
 
 $sub = $subId ? $db->fetch("SELECT * FROM webspace_subscriptions WHERE id = ? AND user_id = ?", [$subId, $userId]) : null;
+if ($sub) {
+    require_once __DIR__ . '/../../includes/secret-box.php';
+    $sub['plesk_password']     = secretOpen($sub['plesk_password'] ?? '');
+    $sub['plesk_ftp_password'] = secretOpen($sub['plesk_ftp_password'] ?? '');
+}
 if (!$sub) {
     header('Location: /dashboard/webspaces');
     exit;
@@ -51,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = $plesk->resetPassword($sub['plesk_client_id']);
         // db_only: Plesk hat das Passwort nicht übernommen; gespeichert würde es den Kunden aussperren
         if (!empty($result['success']) && empty($result['db_only'])) {
-            $db->execute("UPDATE webspace_subscriptions SET plesk_password = ?, updated_at = NOW() WHERE id = ?", [$result['password'], $subId]);
+            $db->execute("UPDATE webspace_subscriptions SET plesk_password = ?, updated_at = NOW() WHERE id = ?", [secretSeal($result['password']), $subId]);
             header('Location: ' . $selfUrl . '&reset=1');   // Neu laden schickt das Formular nicht ein zweites Mal
             exit;
         }

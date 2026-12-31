@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../includes/secret-box.php'; // Plesk-Passwörter verschlüsselt speichern
 requireAuth();
 requireRole('admin');
 
@@ -146,7 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'manua
                         if ($subResult['success']) {
                             $db->execute(
                                 "UPDATE webspace_subscriptions SET plesk_client_id=?, plesk_sub_id=?, plesk_username=?, plesk_password=?, plesk_ftp_login=?, plesk_ftp_password=?, updated_at=NOW() WHERE id=?",
-                                [$pleskClientId, $subResult['subscription_id'], $pleskUsername, $pleskPassword, $ftpLogin, $ftpPassword, $newSubId]
+                                [$pleskClientId, $subResult['subscription_id'], $pleskUsername, secretSeal($pleskPassword), $ftpLogin, secretSeal($ftpPassword), $newSubId]
                             );
                             $flash .= ' Plesk-Account provisioniert.';
                         } else {
@@ -202,7 +203,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'provi
 
             $db->execute(
                 "UPDATE webspace_subscriptions SET status='active', plesk_client_id=?, plesk_sub_id=?, plesk_username=?, plesk_password=?, plesk_ftp_login=?, plesk_ftp_password=?, updated_at=NOW() WHERE id=?",
-                [$pleskClientId, $subResult['subscription_id'], $pleskUsername, $pleskPassword, $ftpLogin, $ftpPassword, $subId]
+                [$pleskClientId, $subResult['subscription_id'], $pleskUsername, secretSeal($pleskPassword), $ftpLogin, secretSeal($ftpPassword), $subId]
             );
             $flash = 'Webspace erfolgreich provisioniert.'; $flashOk = true;
         } catch (\Exception $e) {

@@ -62,7 +62,7 @@ class TwoFactorAuthExtended extends TwoFactorAuth {
             WHERE user_id = ?
         ");
         
-        $stmt->execute([json_encode($backupCodes), $userId]);
+        $stmt->execute([$this->ensureColumns() ? $this->storedBackupCodes($backupCodes) : json_encode($backupCodes), $userId]);
         return $backupCodes;
     }
     

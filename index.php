@@ -14,6 +14,11 @@ ob_start('csrf_output_filter');
 // Initialize language system
 initLanguage();
 
+// Angemeldete Sitzung einmal prüfen (Passwort seit der Anmeldung geändert?) und die Rolle frisch laden
+if (!empty($_SESSION['user_id'])) {
+    isLoggedIn();
+}
+
 // Router
 $request = $_SERVER['REQUEST_URI'];
 $path = parse_url($request, PHP_URL_PATH);

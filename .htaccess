@@ -1,5 +1,12 @@
 RewriteEngine On
 
+# Sicherheits-Header auch für statische Dateien (PHP setzt sie in config/config.php selbst, dort zusätzlich HSTS)
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
 # ── Nicht für das Web ─────────────────────────────────────────────────────────
 # Apache liefert vorhandene Dateien sonst direkt aus (siehe "Handle all other routes" unten),
 # also auch Zugangsdaten, Datenbank-Dumps, Uploads ohne Berechtigungsprüfung und Skripte.

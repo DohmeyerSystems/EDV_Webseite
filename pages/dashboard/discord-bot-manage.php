@@ -40,6 +40,10 @@ $plans = $db->query("SELECT * FROM discord_bot_plans WHERE is_active = 1 ORDER B
 $credentials = $server['pterodactyl_user_id']
     ? $db->query("SELECT pterodactyl_username, pterodactyl_password, password_visible FROM pterodactyl_users WHERE pterodactyl_user_id = ?", [$server['pterodactyl_user_id']])->fetch(PDO::FETCH_ASSOC)
     : null;
+if ($credentials) {
+    require_once __DIR__ . '/../../includes/secret-box.php';
+    $credentials['pterodactyl_password'] = secretOpen($credentials['pterodactyl_password']);
+}
 
 $overdue = botDaysOverdue($server['next_billing_date']);
 $status = $server['subscription_status'] ?? 'pending';

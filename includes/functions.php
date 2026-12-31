@@ -4,7 +4,69 @@ require_once __DIR__ . '/csrf.php';
 
 // Authentication functions
 function isLoggedIn() {
-    return isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
+    if (empty($_SESSION['user_id'])) return false;
+    return authSessionValid();
+}
+
+/** Kennung des Passwort-Hashes in der Sitzung: ändert sich das Passwort, passt sie nicht mehr */
+function authFingerprint(string $hashedPassword): string
+{
+    return substr(hash('sha256', 'session|' . $hashedPassword), 0, 32);
+}
+
+/**
+ * Prüft einmal pro Anfrage, ob die Sitzung noch gilt: Konto vorhanden und Passwort seit der Anmeldung nicht geändert
+ * (sonst abmelden). Die Rolle kommt bei jeder Anfrage frisch aus der Datenbank, eine Herabstufung wirkt sofort.
+ * Sitzungen von vor dieser Prüfung (ohne auth_fp) übernehmen die Kennung einmal, statt alle abzumelden.
+ * $refresh: erneut prüfen statt des Ergebnisses dieser Anfrage (Tests).
+ */
+function authSessionValid(bool $refresh = false): bool
+{
+    static $checked = [];
+    $uid = (string) $_SESSION['user_id'];
+    if (!$refresh && isset($checked[$uid])) return $checked[$uid];
+    try {
+        $row = getDB()->fetch("SELECT hashed_password, role FROM users WHERE id = ?", [$uid]);
+    } catch (\Throwable $e) {
+        error_log('Sitzungsprüfung: ' . $e->getMessage());
+        return $checked[$uid] = true; // Datenbank weg: nicht alle abmelden, die Seite scheitert ohnehin
+    }
+    $fp = $row ? authFingerprint((string) $row['hashed_password']) : '';
+    if (!$row || (isset($_SESSION['auth_fp']) && !hash_equals((string) $_SESSION['auth_fp'], $fp))) {
+        $_SESSION = [];
+        if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
+        return $checked[$uid] = false;
+    }
+    $_SESSION['auth_fp'] = $fp;
+    $_SESSION['user_role'] = $row['role'] ?? 'user';
+    return $checked[$uid] = true;
+}
+
+/** Angemeldete Sitzung für ein Konto einrichten (nach Passwort bzw. 2FA) */
+function authSessionStart(array $user): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
+    unset($_SESSION['csrf_token']); // neues CSRF-Token für die angemeldete Sitzung
+    $_SESSION['user_id']    = $user['id'];
+    $_SESSION['user_email'] = $user['email'];
+    $_SESSION['user_role']  = $user['role'] ?? 'user';
+    $_SESSION['user_name']  = trim($user['first_name'] . ' ' . $user['last_name']);
+    $_SESSION['auth_fp']    = authFingerprint((string) $user['hashed_password']);
+    claimGuestOrders($user['id'], $user['email']);
+    securityLog('logLogin', $user['id'], true);
+}
+
+/**
+ * Nach einem Passwortwechsel im Profil: diese Sitzung bleibt angemeldet, alle anderen gelten beim nächsten
+ * Aufruf nicht mehr (auth_fp passt nicht).
+ */
+function authSessionAfterPasswordChange(string $userId, string $newHash): void
+{
+    if ((string) ($_SESSION['user_id'] ?? '') === $userId) {
+        $_SESSION['auth_fp'] = authFingerprint($newHash);
+        if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
+    }
+    securityLog('log', $userId, 'sessions_revoked', []);
 }
 
 /**
@@ -114,14 +176,7 @@ function login($email, $password) {
         return 'require_2fa';
     }
 
-    session_regenerate_id(true);
-    unset($_SESSION['csrf_token']); // neues CSRF-Token für die angemeldete Sitzung
-    $_SESSION['user_id'] = $user['id'];
-    $_SESSION['user_email'] = $user['email'];
-    $_SESSION['user_role'] = $user['role'] ?? 'user';
-    $_SESSION['user_name'] = trim($user['first_name'] . ' ' . $user['last_name']);
-    claimGuestOrders($user['id'], $user['email']);
-    securityLog('logLogin', $user['id'], true);
+    authSessionStart($user);
     return true;
 }
 
@@ -181,18 +236,11 @@ function completeTwoFactorLogin($twoFactorCode) {
     $twoFactorAuth = new TwoFactorAuth($db->getConnection());
     $code = trim((string) $twoFactorCode);
 
-    if ($twoFactorAuth->verifyCode($twoFactor['secret'], $code) ||
+    if ($twoFactorAuth->verifyCode(secretOpen($twoFactor['secret'] ?? ''), $code) ||
         $twoFactorAuth->verifyBackupCode($user['id'], $code)) {
         $clear();
         authThrottleClear('2fa_user', (string) $userId);
-        session_regenerate_id(true);
-        unset($_SESSION['csrf_token']); // neues CSRF-Token für die angemeldete Sitzung
-        $_SESSION['user_id']    = $user['id'];
-        $_SESSION['user_email'] = $user['email'];
-        $_SESSION['user_role']  = $user['role'] ?? 'user';
-        $_SESSION['user_name']  = trim($user['first_name'] . ' ' . $user['last_name']);
-        claimGuestOrders($user['id'], $user['email']);
-        securityLog('logLogin', $user['id'], true);
+        authSessionStart($user);
         return true;
     }
 
@@ -438,20 +486,6 @@ function verifyTurnstile(string $token, string $remoteIp = ''): bool {
     return true;
 }
 
-function changeUserPassword($userId, $currentPassword, $newPassword) {
-    $db = getDB();
-    
-    $user = $db->fetch("SELECT hashed_password FROM users WHERE id = ?", [$userId]);
-    
-    if (!$user || !password_verify($currentPassword, $user['hashed_password'])) {
-        return false;
-    }
-    
-    $newHashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
-    $db->execute("UPDATE users SET hashed_password = ?, updated_at = NOW() WHERE id = ?", [$newHashedPassword, $userId]);
-    
-    return true;
-}
 
 function logout() {
     session_destroy();

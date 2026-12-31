@@ -38,25 +38,14 @@ class SecurityLogger {
         }
     }
     
+    /**
+     * Nur REMOTE_ADDR: X-Forwarded-For, X-Real-IP und Client-IP setzt der Browser selbst. Steht ein Proxy davor
+     * (Plesk: nginx vor Apache), schreibt mod_remoteip die echte Adresse bereits in REMOTE_ADDR.
+     */
     private function getClientIP() {
-        $ipKeys = ['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CLIENT_IP', 'REMOTE_ADDR'];
-        
-        foreach ($ipKeys as $key) {
-            if (array_key_exists($key, $_SERVER) === true) {
-                $ip = $_SERVER[$key];
-                if (strpos($ip, ',') !== false) {
-                    $ip = explode(',', $ip)[0];
-                }
-                $ip = trim($ip);
-                if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                    return $ip;
-                }
-            }
-        }
-        
         return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
     }
-    
+
     private function getBrowserInfo($userAgent) {
         if (strpos($userAgent, 'Chrome') !== false) {
             return 'Google Chrome';

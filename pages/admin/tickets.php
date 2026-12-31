@@ -67,7 +67,7 @@ $statusColors   = ['open'=>'bg-blue-100 text-blue-700','in_progress'=>'bg-yellow
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo $pageTitle; ?></title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/assets/js/vendor/tailwindcss-play-3.4.17.js"></script>
     <script>tailwind.config={theme:{extend:{colors:{primary:{50:'#f0f9ff',100:'#dbeafe',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8'}}}}}</script>
     <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
     <style>

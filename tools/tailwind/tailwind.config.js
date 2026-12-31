@@ -1,6 +1,6 @@
 // Tailwind für die öffentlichen Seiten und den Kundenbereich (templates/layout.php, templates/dashboard-layout.php).
 // Ersetzt das Play-CDN: gebaut wird nach assets/css/tailwind.css (siehe package.json, "build:css").
-// Admin, Projektverwaltung und Statusseite haben eigene Farbschemata und laden weiter das CDN.
+// Admin und Projektverwaltung haben eigene Farbschemata und laden das Play-Skript in fester Version aus assets/js/vendor/.
 //
 // Design "Navy & Gold": Blau-/Lila-Töne -> Navy, Gelb/Amber -> Gold, damit ältere Seiten das Farbschema übernehmen.
 const navy = { 50: '#F2F5FA', 100: '#E3E9F2', 200: '#C9D2E0', 300: '#A8B3C5', 400: '#7D8DA8', 500: '#3E5A8C', 600: '#1F3A66', 700: '#16284A', 800: '#0F1D33', 900: '#0A1424', 950: '#060D18' };

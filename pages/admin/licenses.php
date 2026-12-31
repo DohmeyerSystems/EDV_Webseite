@@ -442,7 +442,7 @@ $pageTitle = 'Lizenzen – Admin';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle) ?></title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/assets/js/vendor/tailwindcss-play-3.4.17.js"></script>
 </head>
 <body class="bg-gray-50 min-h-screen">
 

@@ -103,7 +103,8 @@ try {
     }
 
     // Admin can upload to everything
-    if (in_array($_SESSION['user_role'], ['admin', 'project_manager'])) {
+    // Admin alles; Projektmanager nur zugewiesene Aufträge (Prüfung oben über project_manager_id)
+    if (($_SESSION['user_role'] ?? '') === 'admin') {
         $hasAccess = true;
     }
 

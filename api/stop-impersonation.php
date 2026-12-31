@@ -26,12 +26,15 @@ if (empty($_SESSION['admin_impersonating'])) {
 }
 
 $admin = $_SESSION['admin_impersonating'];
+securityLog('log', (string) $admin['user_id'], 'admin_impersonation_end', ['target_user' => $_SESSION['user_id']]);
 
 // Restore admin session
 $_SESSION['user_id']    = $admin['user_id'];
 $_SESSION['user_email'] = $admin['user_email'];
 $_SESSION['user_role']  = $admin['user_role'];
 $_SESSION['user_name']  = $admin['user_name'];
+$_SESSION['auth_fp']    = $admin['auth_fp'] ?? null;
+if ($_SESSION['auth_fp'] === null) unset($_SESSION['auth_fp']);
 unset($_SESSION['admin_impersonating']);
 
 echo json_encode(['success' => true, 'redirect' => '/admin/users']);

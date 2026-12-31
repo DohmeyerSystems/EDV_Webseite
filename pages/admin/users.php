@@ -32,6 +32,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             try {
                 $result = $twoFactorAuth->adminToggleTwoFactor($userId, $enabled);
+                if ($result) {
+                    securityLog('log', (string) $userId, $enabled ? '2fa_enabled' : '2fa_disabled', ['by_admin' => $_SESSION['user_id']]);
+                }
                 echo json_encode(['success' => $result]);
             } catch (Exception $e) {
                 echo json_encode(['success' => false, 'error' => $e->getMessage()]);
@@ -44,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 // Disable 2FA and remove secret
                 $db->execute("DELETE FROM two_factor_auth WHERE user_id = ?", [$userId]);
+                securityLog('log', (string) $userId, 'admin_2fa_reset', ['by_admin' => $_SESSION['user_id']]);
                 echo json_encode(['success' => true]);
             } catch (Exception $e) {
                 echo json_encode(['success' => false, 'error' => $e->getMessage()]);
@@ -56,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 echo json_encode(['success' => false, 'error' => 'Ungültige Benutzer-ID']);
                 exit;
             }
-            $target = $db->fetch("SELECT id, email, first_name, last_name, role FROM users WHERE id = ?", [$targetId]);
+            $target = $db->fetch("SELECT id, email, first_name, last_name, role, hashed_password FROM users WHERE id = ?", [$targetId]);
             if (!$target) {
                 echo json_encode(['success' => false, 'error' => 'Benutzer nicht gefunden']);
                 exit;
@@ -65,51 +69,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 echo json_encode(['success' => false, 'error' => 'Admins können nicht imitiert werden.']);
                 exit;
             }
+            // Im Protokoll des Kunden sichtbar (Kundenbereich → Sicherheitsprotokoll) und im eigenen
+            securityLog('log', (string) $target['id'], 'admin_impersonation', ['by_admin' => $_SESSION['user_id']]);
+            securityLog('log', (string) $_SESSION['user_id'], 'admin_impersonation_start', ['target_user' => $target['id']]);
             // Store original admin session
             $_SESSION['admin_impersonating'] = [
                 'user_id'    => $_SESSION['user_id'],
                 'user_email' => $_SESSION['user_email'],
                 'user_role'  => $_SESSION['user_role'],
                 'user_name'  => $_SESSION['user_name'],
+                'auth_fp'    => $_SESSION['auth_fp'] ?? null,
             ];
             // Switch session to target user
             $_SESSION['user_id']    = $target['id'];
             $_SESSION['user_email'] = $target['email'];
             $_SESSION['user_role']  = $target['role'];
             $_SESSION['user_name']  = trim($target['first_name'] . ' ' . $target['last_name']);
+            $_SESSION['auth_fp']    = authFingerprint((string) $target['hashed_password']);
             echo json_encode(['success' => true, 'redirect' => '/dashboard']);
             exit;
 
         case 'stop_impersonate':
             if (!empty($_SESSION['admin_impersonating'])) {
                 $admin = $_SESSION['admin_impersonating'];
+                securityLog('log', (string) $admin['user_id'], 'admin_impersonation_end', ['target_user' => $_SESSION['user_id']]);
                 $_SESSION['user_id']    = $admin['user_id'];
                 $_SESSION['user_email'] = $admin['user_email'];
                 $_SESSION['user_role']  = $admin['user_role'];
                 $_SESSION['user_name']  = $admin['user_name'];
+                $_SESSION['auth_fp']    = $admin['auth_fp'] ?? null;
+                if ($_SESSION['auth_fp'] === null) unset($_SESSION['auth_fp']);
                 unset($_SESSION['admin_impersonating']);
             }
             echo json_encode(['success' => true, 'redirect' => '/admin/users']);
             exit;
 
         case 'update_role':
-            $userId = $_POST['user_id'] ?? 0;
-            $role = $_POST['role'] ?? 'user';
-
-            error_log("update_role: user_id=$userId, role=$role");
+            $userId = (string) ($_POST['user_id'] ?? '');
+            $role = (string) ($_POST['role'] ?? '');
+            if (!in_array($role, ['user', 'project_manager', 'admin'], true)) {
+                echo json_encode(['success' => false, 'error' => 'Unbekannte Rolle.']);
+                exit;
+            }
+            if ($userId === (string) $_SESSION['user_id'] && $role !== 'admin') {
+                echo json_encode(['success' => false, 'error' => 'Die eigene Admin-Rolle lässt sich hier nicht entfernen.']);
+                exit;
+            }
 
             try {
-                $rowsAffected = $db->execute("UPDATE users SET role = ? WHERE id = ?", [$role, $userId]);
-                error_log("update_role: Rows affected: $rowsAffected");
-
-                if ($rowsAffected > 0) {
-                    echo json_encode(['success' => true, 'debug' => "Updated $rowsAffected rows"]);
-                } else {
-                    echo json_encode(['success' => false, 'error' => 'Keine Zeilen aktualisiert - User ID nicht gefunden?']);
+                $old = $db->fetch("SELECT role FROM users WHERE id = ?", [$userId]);
+                if (!$old) {
+                    echo json_encode(['success' => false, 'error' => 'Benutzer nicht gefunden.']);
+                    exit;
                 }
+                $db->execute("UPDATE users SET role = ? WHERE id = ?", [$role, $userId]);
+                securityLog('log', $userId, 'role_change', ['from' => $old['role'], 'to' => $role, 'by_admin' => $_SESSION['user_id']]);
+                echo json_encode(['success' => true]);
             } catch (Exception $e) {
-                error_log("update_role ERROR: " . $e->getMessage());
-                echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+                error_log('update_role: ' . $e->getMessage());
+                echo json_encode(['success' => false, 'error' => 'Die Rolle konnte nicht gespeichert werden.']);
             }
             exit;
     }
@@ -218,7 +236,7 @@ ob_start();
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <select onchange="updateUserRole('<?= $user['id'] ?>', this.value, this)" data-original="<?= $user['role'] ?>"
+                                <select onchange="updateUserRole(<?= jsAttr((string) $user['id']) ?>, this.value, this)" data-original="<?= htmlspecialchars($user['role']) ?>"
                                         class="text-sm border border-gray-300 rounded-md px-2 py-1 <?php
                                             if ($user['role'] === 'admin') {
                                                 echo 'bg-red-50 text-red-800';

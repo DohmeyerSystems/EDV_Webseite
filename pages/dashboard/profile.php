@@ -115,8 +115,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = t('profile.current_password_wrong');
         } else {
             try {
-                $db->execute("UPDATE users SET hashed_password = ? WHERE id = ?", [password_hash($newPassword, PASSWORD_DEFAULT), $uid]);
+                $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
+                $db->execute("UPDATE users SET hashed_password = ? WHERE id = ?", [$newHash, $uid]);
                 securityLog('logPasswordChange', $uid);
+                authSessionAfterPasswordChange((string) $uid, $newHash);
                 $success = t('profile.password_changed');
             } catch (Exception $e) {
                 error_log('Passwort ändern: ' . $e->getMessage());

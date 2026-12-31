@@ -42,6 +42,13 @@ function securityLogAction(string $action): array {
         'profile_update'      => ['Kontaktdaten geändert', 'fa-user-pen', false],
         'order_placed'        => ['Anfrage gesendet', 'fa-paper-plane', false],
         'suspicious_activity' => ['Ungewöhnliche Aktivität', 'fa-circle-exclamation', true],
+        'email_changed'       => ['E-Mail-Adresse geändert', 'fa-envelope', true],
+        'admin_impersonation' => ['Support hat sich in Ihrem Konto angemeldet', 'fa-user-shield', true],
+        'admin_impersonation_start' => ['Als Kunde angemeldet', 'fa-user-shield', false],
+        'admin_impersonation_end'   => ['Kundenansicht beendet', 'fa-user-shield', false],
+        'admin_2fa_reset'     => ['Zwei-Faktor-Anmeldung vom Support zurückgesetzt', 'fa-shield-halved', true],
+        'role_change'         => ['Rolle geändert', 'fa-user-gear', true],
+        'sessions_revoked'    => ['Andere Sitzungen abgemeldet', 'fa-right-from-bracket', false],
     ];
     [$label, $icon, $warn] = $map[$action] ?? ['Ereignis', 'fa-circle-info', false];
     return ['label' => $label, 'icon' => $icon, 'warn' => $warn];

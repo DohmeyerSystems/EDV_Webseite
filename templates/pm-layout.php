@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo formatPageTitle($pageTitle ?? 'Projekt-Manager'); ?></title>
     <meta name="description" content="<?php echo $pageDescription ?? 'Projekt Manager Dashboard.'; ?>">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/assets/js/vendor/tailwindcss-play-3.4.17.js"></script>
     <script>
         tailwind.config = {
             theme: { extend: { colors: {

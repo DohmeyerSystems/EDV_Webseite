@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo formatPageTitle($pageTitle ?? 'Admin'); ?></title>
     <meta name="description" content="<?php echo $pageDescription ?? 'Admin Dashboard.'; ?>">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/assets/js/vendor/tailwindcss-play-3.4.17.js"></script>
     <script>
         tailwind.config = {
             theme: {

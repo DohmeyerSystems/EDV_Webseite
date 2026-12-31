@@ -1,13 +1,16 @@
 <?php
 /**
- * Tests zu den Sicherheitskorrekturen der OWASP-Prüfung (Etappe 1).
+ * Tests zu den Sicherheitskorrekturen der OWASP-Prüfung (Etappe 1 und 2).
  *
  *   php tests/security/run.php
- *       Ohne Datenbank: Sprach-Cookie, Checkout-Regeln, jsAttr, Backup-ID, Upload-Allowlist, Modal-Escaping.
+ *       Ohne Datenbank: Sprach-Cookie, Checkout-Regeln, jsAttr, Backup-ID, Upload-Allowlist, Modal-Escaping,
+ *       Verschlüsselung (secret-box), Ersatzcodes, Mail-Links, Protokoll-IP, keine fremden Skripte im Admin.
  *
  *   SECURITY_TEST_DB=1 MYSQL_HOST=127.0.0.1 MYSQL_PORT=3399 MYSQL_DATABASE=edv_security_test MYSQL_USER=… MYSQL_PASSWORD=… php tests/security/run.php
  *       Zusätzlich gegen eine leere Testdatenbank (Name muss auf _test enden; Tabellen werden angelegt und geleert):
- *       Begrenzung der Anmeldung und des 2FA-Codes, E-Mail-Wechsel mit Bestätigung, Unterzahlung einer Bestellung.
+ *       Begrenzung der Anmeldung und des 2FA-Codes, E-Mail-Wechsel mit Bestätigung, Unterzahlung einer Bestellung,
+ *       Abmelden nach Passwortwechsel, Rolle aus der Datenbank, Projektmanager nur für zugewiesene Aufträge,
+ *       verschlüsselte 2FA-Schlüssel und Panel-Passwörter.
  *       Nie gegen eine Datenbank mit echten Daten.
  */
 
@@ -36,6 +39,10 @@ require_once 'includes/PterodactylService.php';
 require_once 'includes/upload-guard.php';
 require_once 'includes/email-change.php';
 require_once 'includes/auth-throttle.php';
+require_once 'includes/secret-box.php';
+require_once 'includes/SecurityLogger.php';
+require_once 'includes/ProjectManager.php';
+require_once 'includes/TwoFactorAuthExtended.php';
 
 $failures = 0;
 $passed   = 0;
@@ -133,6 +140,55 @@ check('/api/auth/login und /api/auth/register entfernt', strpos($router, "case '
 check('Ticket-Referenz nur mit E-Mail', strpos($router, 'ticket_ref = UPPER(?) AND LOWER(email) = LOWER(?)') !== false);
 check('Standard-Projektmanager nicht mehr im SQL', strpos(file_get_contents('database/project-management-system.sql'), "VALUES\n    ('pm-001'") === false);
 
+echo "Verschlüsselung in der Datenbank (secret-box)\n";
+$_ENV['DATA_ENCRYPTION_KEY'] = '';
+check('ohne Schlüssel bleibt der Klartext', secretSeal('geheim') === 'geheim');
+$keyA = str_repeat('a1', 32);
+$_ENV['DATA_ENCRYPTION_KEY'] = $keyA;
+$sealed = secretSeal('Pa$$wört-123');
+check('mit Schlüssel verschlüsselt (enc:v1:)', str_starts_with((string) $sealed, 'enc:v1:') && strpos($sealed, 'Pa$$') === false);
+check('zweimal verschlüsselt ergibt verschiedene Werte (zufälliger IV)', $sealed !== secretSeal('Pa$$wört-123'));
+check('Entschlüsseln ergibt den Klartext', secretOpen($sealed) === 'Pa$$wört-123');
+check('alter Klartextwert wird unverändert gelesen', secretOpen('altes-passwort') === 'altes-passwort');
+check('bereits verschlüsselt wird nicht doppelt verschlüsselt', secretSeal($sealed) === $sealed);
+check('leer und null bleiben', secretSeal('') === '' && secretSeal(null) === null);
+$tampered = substr($sealed, 0, -2) . (substr($sealed, -2) === 'AA' ? 'BB' : 'AA');
+check('veränderter Wert lässt sich nicht öffnen', secretOpen($tampered) === '');
+$_ENV['DATA_ENCRYPTION_KEY'] = str_repeat('b2', 32);
+check('anderer Schlüssel öffnet nicht', secretOpen($sealed) === '');
+$_ENV['DATA_ENCRYPTION_KEY'] = 'zu-kurz';
+check('ungültiger Schlüssel: Klartext statt Fehler', secretSeal('x') === 'x');
+$_ENV['DATA_ENCRYPTION_KEY'] = $keyA;
+
+echo "Ersatzcodes der 2FA\n";
+$h = backupCodeHash('ab12cd34');
+check('gespeichert als bcrypt, nicht im Klartext', str_starts_with($h, 'b:') && stripos($h, 'AB12CD34') === false);
+check('passt (Groß/klein egal)', backupCodeMatches('AB12CD34', $h) && backupCodeMatches(' ab12cd34 ', $h));
+check('anderer Code passt nicht', !backupCodeMatches('AB12CD35', $h));
+check('alter Klartext: "123456" trifft "00123456" nicht', !backupCodeMatches('123456', '00123456') && backupCodeMatches('00123456', '00123456'));
+check('leere Eingabe passt nie', !backupCodeMatches('', $h) && !backupCodeMatches('', ''));
+
+echo "Mail-Links und Protokoll\n";
+check('EmailService baut keine Links aus dem Host-Header', strpos(file_get_contents('includes/EmailService.php'), 'HTTP_HOST') === false);
+$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.99';
+$_SERVER['HTTP_CLIENT_IP'] = '198.51.100.98';
+$ipMethod = new ReflectionMethod(SecurityLogger::class, 'getClientIP');
+$ipMethod->setAccessible(true);
+check('Sicherheitsprotokoll nimmt REMOTE_ADDR, nicht X-Forwarded-For', $ipMethod->invoke(new SecurityLogger(null)) === '203.0.113.7');
+unset($_SERVER['HTTP_X_FORWARDED_FOR'], $_SERVER['HTTP_CLIENT_IP']);
+
+echo "Fremde Skripte und Header\n";
+$cdn = [];
+foreach (array_merge(glob('pages/admin/*.php'), glob('pages/pm/*.php'), glob('templates/*.php')) as $f) {
+    if (preg_match('#<script[^>]+src="https?://(cdn\.tailwindcss\.com|cdn\.jsdelivr\.net|unpkg\.com)#', file_get_contents($f))) $cdn[] = $f;
+}
+check('Admin und Projektverwaltung laden Tailwind/Chart.js lokal', $cdn === [], implode(', ', $cdn));
+check('lokale Skripte vorhanden', is_file('assets/js/vendor/tailwindcss-play-3.4.17.js') && is_file('assets/js/vendor/chart-4.6.4.umd.min.js'));
+$cfg = file_get_contents('config/config.php');
+check('Header: frame-ancestors, nosniff, HSTS', strpos($cfg, "frame-ancestors 'self'") !== false && strpos($cfg, 'nosniff') !== false && strpos($cfg, 'Strict-Transport-Security') !== false);
+check('Gast-Tickets: Limit je IP und Turnstile', isset(AUTH_THROTTLE_LIMITS['ticket_create_ip']) && strpos($router, "verifyTurnstile((string) (\$src['cf-turnstile-response']") !== false);
+check('höchstens 5 Anhänge je Ticket', TICKET_MAX_ATTACHMENTS === 5 && substr_count($router, 'array_slice($normalized, 0, TICKET_MAX_ATTACHMENTS)') === 2);
+
 if ($withDb) {
     $db = getDB();
     foreach (['users', 'two_factor_auth', 'security_logs', 'orders', 'customer_info', 'services', 'email_changes', 'auth_throttle', 'email_notifications'] as $t) {
@@ -214,7 +270,81 @@ if ($withDb) {
     $row = $db->fetch("SELECT status, payment_status FROM orders WHERE order_id = 'QUOTE_x'");
     check('500 € statt 4.000 €: nicht als bezahlt gebucht', $row['status'] === 'payment_pending' && $row['payment_status'] === null, $msg);
 
-    foreach (['users', 'two_factor_auth', 'security_logs', 'orders', 'customer_info', 'services', 'email_changes', 'auth_throttle', 'email_notifications'] as $t) {
+    echo "Sitzung nach Passwortwechsel und Rollenwechsel\n";
+    $db->execute("DELETE FROM auth_throttle");
+    $db->execute("UPDATE users SET email = 'bert@example.test', hashed_password = ?, role = 'user' WHERE id = 'USER_b'", [$hash]);
+    $_SESSION = [];
+    check('Anmeldung setzt die Kennung des Passworts', login('bert@example.test', 'richtig-geheim') === true && !empty($_SESSION['auth_fp']));
+    check('Sitzung gilt', isLoggedIn() && authSessionValid(true));
+    $db->execute("UPDATE users SET role = 'project_manager' WHERE id = 'USER_b'");
+    authSessionValid(true);
+    check('neue Rolle gilt sofort, ohne neue Anmeldung', $_SESSION['user_role'] === 'project_manager');
+    $db->execute("UPDATE users SET role = 'user' WHERE id = 'USER_b'");
+    authSessionValid(true);
+    check('Herabstufung gilt sofort', $_SESSION['user_role'] === 'user');
+    $other = $_SESSION;                                   // „anderes Gerät“ mit derselben Anmeldung
+    $newHash = password_hash('neues-geheim-1', PASSWORD_DEFAULT);
+    $db->execute("UPDATE users SET hashed_password = ? WHERE id = 'USER_b'", [$newHash]);
+    authSessionAfterPasswordChange('USER_b', $newHash);
+    check('diese Sitzung bleibt nach dem Passwortwechsel angemeldet', authSessionValid(true) && ($_SESSION['user_id'] ?? '') === 'USER_b');
+    $_SESSION = $other;
+    check('andere Sitzung ist danach abgemeldet', !authSessionValid(true) && empty($_SESSION['user_id']));
+    $_SESSION = ['user_id' => 'USER_b'];                  // Sitzung von vor der Prüfung (ohne auth_fp)
+    check('alte Sitzung ohne Kennung übernimmt sie einmal', authSessionValid(true) && $_SESSION['auth_fp'] === authFingerprint($newHash));
+    $_SESSION = ['user_id' => 'USER_gibtsnicht', 'auth_fp' => 'x'];
+    check('gelöschtes Konto: abgemeldet', !authSessionValid(true));
+    $_SESSION = [];
+
+    echo "Projektmanager nur für zugewiesene Aufträge\n";
+    $db->execute("DROP TABLE IF EXISTS project_manager_assignments");
+    $db->execute("CREATE TABLE project_manager_assignments (id INT AUTO_INCREMENT PRIMARY KEY, order_id INT, project_manager_id VARCHAR(64))");
+    $db->execute("INSERT INTO project_manager_assignments (order_id, project_manager_id) VALUES (11, 'PM_1')");
+    $pm = new ProjectManager($db->getConnection());
+    check('zugewiesener Auftrag: ja', $pm->canAccessOrder(11, 'PM_1', 'project_manager'));
+    check('fremder Auftrag: nein', !$pm->canAccessOrder(12, 'PM_1', 'project_manager'));
+    check('anderer Projektmanager: nein', !$pm->canAccessOrder(11, 'PM_2', 'project_manager'));
+    check('Kunde mit Rolle user: nein', !$pm->canAccessOrder(11, 'PM_1', 'user'));
+    check('Admin: ja', $pm->canAccessOrder(12, 'ADMIN', 'admin'));
+    $pmSrc = file_get_contents('pages/pm/projects.php');
+    check('PM-Seite prüft vor jeder Aktion', strpos($pmSrc, 'canAccessOrder($targetOrderId') !== false);
+    foreach (['api/download-file.php', 'api/download-attachment.php', 'api/upload-project-file.php'] as $f) {
+        check("$f: Rolle project_manager allein reicht nicht", strpos(file_get_contents($f), "['admin', 'project_manager']") === false);
+    }
+
+    echo "2FA-Schlüssel verschlüsselt\n";
+    $db->execute("DELETE FROM two_factor_auth");          // Tabelle mit kurzer Spalte secret VARCHAR(64) wie oben
+    $tfa = new TwoFactorAuthExtended($db->getConnection());
+    $setup = $tfa->setupTwoFactor('USER_a');
+    $raw = $db->fetch("SELECT secret, backup_codes FROM two_factor_auth WHERE user_id = 'USER_a'");
+    check('Schlüssel liegt verschlüsselt in der Datenbank', str_starts_with($raw['secret'], 'enc:v1:') && strpos($raw['secret'], $setup['secret']) === false);
+    check('Ersatzcodes liegen als Hash in der Datenbank', strpos($raw['backup_codes'], $setup['backup_codes'][0]) === false && strpos($raw['backup_codes'], 'b:') !== false);
+    check('getUserTwoFactor liefert den Klartext-Schlüssel', $tfa->getUserTwoFactor('USER_a')['secret'] === $setup['secret']);
+    check('Ersatzcode meldet an und gilt nur einmal', $tfa->verifyBackupCode('USER_a', strtolower($setup['backup_codes'][2])) && !$tfa->verifyBackupCode('USER_a', $setup['backup_codes'][2]));
+    $fresh = $tfa->regenerateBackupCodes('USER_a');
+    check('neue Ersatzcodes ebenfalls gehasht', strpos($db->fetch("SELECT backup_codes FROM two_factor_auth WHERE user_id = 'USER_a'")['backup_codes'], $fresh[0]) === false
+        && $tfa->verifyBackupCode('USER_a', $fresh[0]));
+    $db->execute("UPDATE two_factor_auth SET is_enabled = 1 WHERE user_id = 'USER_a'");
+    $db->execute("DELETE FROM auth_throttle");
+    $_SESSION = [];
+    $step1 = login($db->fetch("SELECT email FROM users WHERE id = 'USER_a'")['email'], 'richtig-geheim'); // Adresse oben geändert
+    $totp = new ReflectionMethod(TwoFactorAuth::class, 'generateTOTP');
+    $totp->setAccessible(true);
+    $code = $totp->invoke($tfa, $setup['secret'], floor(time() / 30));
+    $step2 = completeTwoFactorLogin($code);
+    check('Anmeldung mit App-Code über den verschlüsselten Schlüssel', $step1 === 'require_2fa' && $step2 === true, var_export([$step1, $step2, $code], true));
+    $_SESSION = [];
+
+    echo "Panel-Passwörter verschlüsselt\n";
+    $db->execute("DROP TABLE IF EXISTS pterodactyl_users");
+    $db->execute("CREATE TABLE pterodactyl_users (user_id VARCHAR(64) PRIMARY KEY, pterodactyl_password VARCHAR(32))");
+    $sealedPw = secretSealFor($db->getConnection(), 'pterodactyl_users', 'pterodactyl_password', 'PanelPass-42');
+    $len = (int) $db->fetch("SELECT CHARACTER_MAXIMUM_LENGTH AS n FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pterodactyl_users' AND COLUMN_NAME = 'pterodactyl_password'")['n'];
+    check('zu kurze Spalte wird auf 255 erweitert', $len === 255);
+    $db->execute("INSERT INTO pterodactyl_users VALUES ('USER_a', ?)", [$sealedPw]);
+    check('gespeichert verschlüsselt, gelesen im Klartext', str_starts_with($db->fetch("SELECT pterodactyl_password AS p FROM pterodactyl_users")['p'], 'enc:v1:')
+        && secretOpen($db->fetch("SELECT pterodactyl_password AS p FROM pterodactyl_users")['p']) === 'PanelPass-42');
+
+    foreach (['users', 'two_factor_auth', 'security_logs', 'orders', 'customer_info', 'services', 'email_changes', 'auth_throttle', 'email_notifications', 'project_manager_assignments', 'pterodactyl_users'] as $t) {
         $db->execute("DROP TABLE IF EXISTS `$t`");
     }
 } else {

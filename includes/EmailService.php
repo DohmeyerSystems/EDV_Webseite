@@ -241,7 +241,7 @@ class EmailService {
      */
     private function getTicketConfirmationTemplate($name, $ticketData) {
         $ticketId = ($ticketData['ticket_ref'] ?? strtoupper(substr($ticketData['ticket_hash'], 0, 8)));
-        $ticketUrl = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'dohmeyer-systems.de') . '/ticket?hash=' . $ticketData['ticket_hash'];
+        $ticketUrl = rtrim(SITE_URL, '/') . '/ticket?hash=' . $ticketData['ticket_hash'];
         $priorityLabels = ['low' => 'Niedrig', 'medium' => 'Mittel', 'high' => 'Hoch', 'urgent' => 'Dringend'];
         $priorityLabel = $priorityLabels[$ticketData['priority']] ?? $ticketData['priority'];
 
@@ -358,7 +358,7 @@ class EmailService {
                 </div>
 
                 <p style='color: #6b7280; font-size: 13px;'>
-                    Ticket verwalten: <a href='https://" . ($_SERVER['HTTP_HOST'] ?? 'dohmeyer-systems.de') . "/admin/tickets'>Admin-Bereich öffnen</a>
+                    Ticket verwalten: <a href='" . rtrim(SITE_URL, '/') . "/admin/tickets'>Admin-Bereich öffnen</a>
                 </p>
             </div>
         </body>
@@ -371,7 +371,7 @@ class EmailService {
     public function sendTicketReplyNotification($toEmail, $name, $ticketData, $replyMessage, $guestId) {
         $ticketId  = ($ticketData['ticket_ref'] ?? strtoupper(substr($ticketData['ticket_hash'], 0, 8)));
         $subject   = 'Antwort auf Ihr Ticket #' . $ticketId . ' - ' . $ticketData['subject'];
-        $ticketUrl = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'dohmeyer-systems.de') . '/ticket?hash=' . $ticketData['ticket_hash'];
+        $ticketUrl = rtrim(SITE_URL, '/') . '/ticket?hash=' . $ticketData['ticket_hash'];
 
         $html = "<!DOCTYPE html><html><head><meta charset='UTF-8'></head>
         <body style='font-family:Arial,sans-serif;line-height:1.6;color:#333;background:#f8fafc;'>
@@ -401,7 +401,7 @@ class EmailService {
      */
     public function sendTicketStatusChangeNotification($ticketData, $oldStatus, $newStatus) {
         $ticketId  = ($ticketData['ticket_ref'] ?? strtoupper(substr($ticketData['ticket_hash'], 0, 8)));
-        $ticketUrl = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'dohmeyer-systems.de') . '/ticket?hash=' . $ticketData['ticket_hash'];
+        $ticketUrl = rtrim(SITE_URL, '/') . '/ticket?hash=' . $ticketData['ticket_hash'];
         $guestId   = 'guest:' . substr($ticketData['ticket_hash'], 0, 16);
 
         $statusLabels = [
@@ -474,7 +474,7 @@ class EmailService {
             <div style='background:#fef3c7;border-left:4px solid #f59e0b;padding:16px;border-radius:0 8px 8px 0;margin:16px 0;'>
                 <p style='margin:0;white-space:pre-line;'>" . htmlspecialchars($replyMessage) . "</p>
             </div>
-            <p><a href='https://" . ($_SERVER['HTTP_HOST'] ?? 'dohmeyer-systems.de') . "/admin/tickets'>Im Admin-Bereich ansehen</a></p>
+            <p><a href='" . rtrim(SITE_URL, '/') . "/admin/tickets'>Im Admin-Bereich ansehen</a></p>
         </div></body></html>";
 
         return $this->sendEmail($guestId, $adminEmail, $subject, $html, 'ticket_customer_reply');
@@ -741,7 +741,7 @@ class EmailService {
      */
     private function getVerificationEmailTemplate($userName, $verificationToken, ?string $redirect = null) {
         // Ziel nach der Anmeldung (z. B. das Paket, das gebucht werden sollte) reist im Link mit
-        $verificationUrl = "https://" . $_SERVER['HTTP_HOST'] . "/verify-email?token=" . $verificationToken
+        $verificationUrl = rtrim(SITE_URL, '/') . "/verify-email?token=" . $verificationToken
             . ($redirect ? '&weiter=' . rawurlencode($redirect) : '');
         
         return "
@@ -971,7 +971,7 @@ class EmailService {
      * Password reset email template
      */
     private function getPasswordResetTemplate($userName, $resetToken) {
-        $resetUrl = "https://" . ($_SERVER['HTTP_HOST'] ?? 'dohmeyer-systems.de') . "/reset-password?token=" . $resetToken;
+        $resetUrl = rtrim(SITE_URL, '/') . "/reset-password?token=" . $resetToken;
 
         return "
         <!DOCTYPE html>

@@ -4,7 +4,7 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/functions.php';
 require_once __DIR__ . '/../../includes/ProjectManager.php';
 
-if (!isLoggedIn() || !in_array($_SESSION['user_role'], ['admin', 'project_manager'])) {
+if (!isLoggedIn() || ($_SESSION['user_role'] ?? '') !== 'admin') { // Projektmanager: /pm/projects
     header('Location: /login');
     exit;
 }
