@@ -45,6 +45,9 @@ if (file_exists($pleskConfigFile)) {
 define('PLESK_SERVER_IP',          (string) ($pleskConfig['server_ip'] ?? $_ENV['PLESK_SERVER_IP'] ?? ''));
 define('HOSTDESK_PLESK_PLAN',      (string) ($pleskConfig['hostdesk_plan'] ?? $_ENV['HOSTDESK_PLESK_PLAN'] ?? 'HostDesk'));
 define('HOSTDESK_AUTO_PROVISION',  (bool) ($pleskConfig['hostdesk_auto'] ?? filter_var($_ENV['HOSTDESK_AUTO_PROVISION'] ?? true, FILTER_VALIDATE_BOOLEAN)));
+// TLS-Zertifikat von Plesk prüfen (Standard). Nur abschalten, wenn Plesk ein selbst signiertes Zertifikat hat:
+// Ohne Prüfung kann sich jemand im Netz dazwischen setzen und den API-Schlüssel (Admin-Rechte auf Plesk) mitlesen.
+define('PLESK_VERIFY_TLS',         filter_var($pleskConfig['verify_tls'] ?? $_ENV['PLESK_VERIFY_TLS'] ?? true, FILTER_VALIDATE_BOOLEAN));
 
 // Site configuration
 define('SITE_NAME', 'Dohmeyer Systems');
@@ -121,6 +124,8 @@ define('PTERODACTYL_API_KEY', $_ENV['PTERODACTYL_API_KEY'] ?? ''); // Applicatio
 define('PTERODACTYL_CLIENT_API_KEY', $_ENV['PTERODACTYL_CLIENT_API_KEY'] ?? ''); // Client API key (optional)
 define('PTERODACTYL_DEFAULT_LOCATION_ID', $_ENV['PTERODACTYL_DEFAULT_LOCATION_ID'] ?? 1);
 define('PTERODACTYL_DEFAULT_NEST_ID', $_ENV['PTERODACTYL_DEFAULT_NEST_ID'] ?? 5); // Nest ID for bot eggs
+// TLS-Zertifikat der Wings-Knoten beim Datei-Upload prüfen; nur bei selbst signiertem Zertifikat abschalten
+define('PTERODACTYL_WINGS_VERIFY_TLS', filter_var($_ENV['PTERODACTYL_WINGS_VERIFY_TLS'] ?? true, FILTER_VALIDATE_BOOLEAN));
 
 // SMTP Email configuration
 // Load from JSON file if exists (Admin Panel settings), otherwise use .env

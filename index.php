@@ -413,14 +413,6 @@ switch($route) {
             require_once 'pages/admin/orders.php';
         } elseif ($route === 'api/tickets' || $route === 'api/tickets/lookup' || $route === 'api/tickets/admin') {
             require_once 'api/tickets.php';
-        } elseif (strpos($route, 'api/order/') === 0) {
-            require_once 'api/order.php';
-        } elseif (strpos($route, 'api/download/plugin/') === 0) {
-            require_once 'api/download.php';
-        } elseif (strpos($route, 'api/invoice/') === 0 && strpos($route, '/pdf') !== false) {
-            require_once 'api/invoice-pdf.php';
-        } elseif (strpos($route, 'api/invoice/') === 0) {
-            require_once 'api/invoice.php';
         } elseif (strpos($route, 'projekt/') === 0) {
             // Extract slug from route (projekt/{slug})
             $slug = substr($route, 8); // Remove 'projekt/' prefix

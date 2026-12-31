@@ -37,8 +37,8 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 - **MySQL/MariaDB** über PDO (`config/database.php`, Singleton `Database`)
 - **Apache** mit `mod_rewrite` – `.htaccess` leitet alle Anfragen auf `index.php`
 - PHP-Erweiterungen: `pdo_mysql`, `curl`, `openssl`, `mbstring`
-- Mitgeliefert: PHPMailer (`includes/PHPMailer/`)
-- Frontend: serverseitig gerenderte Templates (`templates/`), eigenes CSS/JS in `assets/`; Schriften (`assets/fonts/`, `assets/css/fonts.css`) und Font Awesome 6.5.1 (`assets/vendor/fontawesome/`) liegen lokal, damit öffentliche Seiten nichts von Google oder cdnjs laden (Datenschutz). Nur der Adminbereich nutzt noch CDNs (Tailwind-Play, Chart.js).
+- Mitgeliefert: PHPMailer 7.5.3 (`includes/PHPMailer/`, unverändert aus dem Upstream-Archiv `src/`, LGPL-2.1). Zum Aktualisieren die Dateien aus `src/` des neuen Release ersetzen und eine Test-Mail unter Admin → E-Mail-Einstellungen senden.
+- Frontend: serverseitig gerenderte Templates (`templates/`), eigenes CSS/JS in `assets/`; Schriften (`assets/fonts/`, `assets/css/fonts.css`) und Font Awesome 6.5.1 (`assets/vendor/fontawesome/`) liegen lokal, damit öffentliche Seiten nichts von Google oder cdnjs laden (Datenschutz). Auch Admin und Projektverwaltung laden Tailwind-Play und Chart.js aus `assets/js/vendor/`.
 - **Tailwind CSS** vorab gebaut nach `assets/css/tailwind.css` (eingecheckt, der Server braucht kein Node).
   Konfiguration mit den Navy-&-Gold-Farben in `tools/tailwind/tailwind.config.js`. Nach neuen oder geänderten
   Klassen in PHP/JS neu bauen, sonst fehlen sie auf der Seite:
@@ -85,6 +85,7 @@ Test: `php tests/csrf/run.php`.
 - **Projektmanager** sehen und bearbeiten nur Aufträge, die ihnen zugewiesen sind (`project_manager_assignments`, `ProjectManager::canAccessOrder`); `/admin/projects` ist nur für Admins.
 - **Geheimnisse in der Datenbank** (`includes/secret-box.php`): 2FA-Schlüssel und Panel-Passwörter (Pterodactyl, Plesk) werden mit AES-256-GCM und `DATA_ENCRYPTION_KEY` aus der `.env` verschlüsselt, Ersatzcodes als bcrypt-Hash gespeichert. Alte Klartextwerte bleiben lesbar und werden beim nächsten Schreiben verschlüsselt. Ohne Schlüssel bleibt alles im Klartext. Den Schlüssel nie ändern: sonst 2FA im Admin zurücksetzen und Panel-Passwörter neu setzen.
 - **Header** (`config/config.php`, für statische Dateien `.htaccess`): `X-Frame-Options`/`frame-ancestors 'self'`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, über HTTPS `Strict-Transport-Security`. Keine `script-src`-Regel, weil viele Seiten Inline-Skripte haben.
+- **TLS zu Plesk und Pterodactyl-Wings** wird geprüft. Nur bei einem selbst signierten Zertifikat abschalten: `PLESK_VERIFY_TLS=false` (bzw. `"verify_tls": false` in `config/plesk-config.json`) oder `PTERODACTYL_WINGS_VERIFY_TLS=false`. Sonst könnte jemand im Netz den Plesk-API-Schlüssel mitlesen. SMTP prüft das Zertifikat, solange `ENVIRONMENT=production` gesetzt ist.
 - **Mail-Links** entstehen aus `SITE_URL`, nie aus dem `Host`-Header der Anfrage.
 - **Admin und Projektverwaltung** laden Tailwind (Play-Skript 3.4.17) und Chart.js 4.6.4 aus `assets/js/vendor/`, nicht von fremden Servern.
 - **E-Mail-Adresse ändern** (`includes/email-change.php`, Seite `/email-bestaetigen`): verlangt das aktuelle Passwort; die neue Adresse gilt erst, wenn der Link aus der Mail an sie geöffnet wird (24 Stunden gültig, in der Tabelle `email_changes` liegt nur der Hash). Die alte Adresse bekommt einen Hinweis. Rechnungen, Kündigungen und HostDesk-Abos werden nur dann über die E-Mail-Adresse zugeordnet, wenn sie keinem Konto gehören.

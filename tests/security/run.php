@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests zu den Sicherheitskorrekturen der OWASP-Prüfung (Etappe 1 und 2).
+ * Tests zu den Sicherheitskorrekturen der OWASP-Prüfung (Etappe 1 bis 3).
  *
  *   php tests/security/run.php
  *       Ohne Datenbank: Sprach-Cookie, Checkout-Regeln, jsAttr, Backup-ID, Upload-Allowlist, Modal-Escaping,
@@ -136,6 +136,22 @@ foreach (['api/send-message.php', 'api/upload-project-file.php'] as $f) {
 echo "Toter Zugang über die API\n";
 $router = file_get_contents('api/router.php');
 check('POST /api/orders (Betrag vom Client) entfernt', strpos($router, 'createOrderRecord') === false && !function_exists('createOrderRecord'));
+
+echo "Toter Code, TLS, PHPMailer (Etappe 3)\n";
+$dead = array_filter(['api/webhook/order-created.php', 'api/download.php', 'api/download-plugin.php', 'api/order.php',
+    'api/invoice.php', 'api/invoice-pdf.php', 'api/invoice-html.php'], 'file_exists');
+check('ungeschützte bzw. tote Skripte entfernt', $dead === [], implode(', ', $dead));
+$index = file_get_contents('index.php');
+check('keine Routen mehr auf entfernte Skripte', strpos($index, "api/download.php") === false && strpos($index, "api/invoice-pdf.php") === false && strpos($index, "api/order.php") === false);
+check('Kundenbereich verlinkt kein Demo-Plugin mehr', strpos(file_get_contents('pages/dashboard/orders.php'), 'download-plugin') === false);
+$noVerify = [];
+foreach (['includes/PleskService.php', 'api/discord-bot-upload.php'] as $f) {
+    if (preg_match('/CURLOPT_SSL_VERIFY(PEER|HOST)\s*(=>|,)\s*(false|0)\b/', file_get_contents($f))) $noVerify[] = $f;
+}
+check('Plesk und Wings: TLS-Prüfung nicht fest abgeschaltet', $noVerify === [], implode(', ', $noVerify));
+check('TLS-Prüfung standardmäßig an', PLESK_VERIFY_TLS === true && PTERODACTYL_WINGS_VERIFY_TLS === true);
+require_once 'includes/PHPMailer/PHPMailer.php';
+check('PHPMailer ≥ 7.4 (Lücken bis 7.3.0 behoben)', version_compare(PHPMailer\PHPMailer\PHPMailer::VERSION, '7.4.0', '>='), PHPMailer\PHPMailer\PHPMailer::VERSION);
 check('/api/auth/login und /api/auth/register entfernt', strpos($router, "case 'auth/login'") === false && strpos($router, "case 'auth/register'") === false);
 check('Ticket-Referenz nur mit E-Mail', strpos($router, 'ticket_ref = UPPER(?) AND LOWER(email) = LOWER(?)') !== false);
 check('Standard-Projektmanager nicht mehr im SQL', strpos(file_get_contents('database/project-management-system.sql'), "VALUES\n    ('pm-001'") === false);

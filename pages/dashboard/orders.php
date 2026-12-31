@@ -275,8 +275,9 @@ ob_start();
             } elseif ($st === 'pending') {
                 $payUrl = '/checkout?order=' . urlencode($order['order_id']);
             }
-            $plugin = $order['service_category'] === 'minecraft' && $st === 'completed'
-                ? ($order['download_link'] ?? '') ?: '/api/download-plugin.php?order_id=' . $id : null;
+            // Plugin-Download nur mit hinterlegtem Link (früher ein erzeugtes Demo-JAR ohne Inhalt)
+            $plugin = $order['service_category'] === 'minecraft' && $st === 'completed' && !empty($order['download_link'])
+                ? $order['download_link'] : null;
         ?>
             <li class="p-5 sm:px-6 flex flex-col md:flex-row md:items-center gap-4" style="border-color:var(--ds-border)">
                 <div class="min-w-0 flex-1">

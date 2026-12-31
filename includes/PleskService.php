@@ -10,6 +10,12 @@ class PleskService
         $this->apiKey = defined('PLESK_API_KEY') ? PLESK_API_KEY : '';
     }
 
+    /** Zertifikat prüfen, außer PLESK_VERIFY_TLS ist ausdrücklich aus (selbst signiertes Zertifikat) */
+    private static function verifyTls(): bool
+    {
+        return !defined('PLESK_VERIFY_TLS') || PLESK_VERIFY_TLS;
+    }
+
     public function isConfigured(): bool
     {
         return !empty($this->host) && !empty($this->apiKey);
@@ -26,8 +32,8 @@ class PleskService
 
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => false,
+            CURLOPT_SSL_VERIFYPEER => self::verifyTls(),
+            CURLOPT_SSL_VERIFYHOST => self::verifyTls() ? 2 : 0,
             CURLOPT_TIMEOUT        => $timeout,
             CURLOPT_CUSTOMREQUEST  => $method,
             CURLOPT_HTTPHEADER     => [

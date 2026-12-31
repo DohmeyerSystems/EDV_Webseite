@@ -113,7 +113,9 @@ try {
     curl_setopt($ch, CURLOPT_POSTFIELDS, ['files' => $cfile]);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_TIMEOUT, 120);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); // Wings might have self-signed cert
+    $verifyTls = !defined('PTERODACTYL_WINGS_VERIFY_TLS') || PTERODACTYL_WINGS_VERIFY_TLS; // aus nur bei selbst signiertem Zertifikat
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verifyTls);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $verifyTls ? 2 : 0);
 
     $response = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
