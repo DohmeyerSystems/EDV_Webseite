@@ -69,6 +69,7 @@
     // Nur Produktarten, die der Kunde nutzt (oder deren Seite gerade offen ist)
     $usage = customerProductUsage((string) ($_SESSION['user_id'] ?? ''));
     $products = array_values(array_filter([
+        ['/dashboard/domains', 'fas fa-globe', 'Domains', false],
         ['/dashboard/webspaces', 'fas fa-server', 'Webspaces', false],
         ['/dashboard/discord-bots', 'fab fa-discord', 'Discord-Bots', false],
         ['/dashboard/licenses', 'fas fa-key', 'Lizenzen', false],

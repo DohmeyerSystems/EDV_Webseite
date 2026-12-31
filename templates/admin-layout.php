@@ -142,6 +142,9 @@
         <a href="/admin/webspace" class="nav-item <?= adminNavActive('/admin/webspace') ?>">
             <i class="icon fas fa-server"></i> Webspace
         </a>
+        <a href="/admin/domains" class="nav-item <?= adminNavActive('/admin/domains') ?>">
+            <i class="icon fas fa-globe"></i> Domains
+        </a>
         <a href="/admin/discord-bots" class="nav-item <?= adminNavActive('/admin/discord-bots') ?>">
             <i class="icon fab fa-discord"></i> Discord Bots
         </a>

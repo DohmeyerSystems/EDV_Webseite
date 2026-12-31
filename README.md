@@ -16,10 +16,11 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 | **Bestellungen & Projekte** | Service-Anfrage, Angebote (Mail aus Haben, Annahme im Kundenbereich, Rechnung per Mail), Projektstatus, Nachrichten, Dateiversionen | `pages/order.php`, `pages/admin/quotes.php`, `pages/dashboard/orders.php`, `includes/quote-mail.php`, `includes/ProjectManager.php` |
 | **Zahlungen & Rechnungen** | **Stripe**: Einmalzahlungen über Stripe Checkout, Abos über Stripe Billing; Angebote und Rechnungen (Nummer, PDF, E-Rechnung) aus der Buchhaltung **Haben** | `includes/StripeService.php`, `includes/payments.php`, `includes/subscriptions.php`, `api/webhook/stripe.php`, `includes/HabenService.php`, `api/haben-pdf.php` |
 | **Webspace** | Webspace-Abos, Provisionierung über Plesk; Reselling läuft auf dohmeyer-reseller.de (`/reselling/webspace` leitet per 301 dorthin) | `includes/PleskService.php`, `pages/webspace.php` |
+| **Domains** | Suche, Bestellung (neu oder Umzug mit Auth-Code), Freigabe durch den Admin vor der Zahlung, Jahresabo über Stripe, Registrierung bei Skrime nach der Zahlung, DNS, Nameserver und Auth-Code im Kundenbereich, Kündigung zum Ende des bezahlten Jahres | `includes/SkrimeService.php`, `includes/domains.php`, `includes/domain-lifecycle.php`, `pages/domains.php`, `pages/dashboard/domain-*.php`, `pages/admin/domains.php` |
 | **Discord-Bot-Hosting** | Bot-Server bestellen/verwalten, Provisionierung über Pterodactyl, Planwechsel | `includes/PterodactylService.php`, `includes/DiscordService.php`, `pages/dashboard/discord-bot-*.php` |
 | **HostDesk & Lizenzen** | Produktseite HostDesk mit zwei Paketen (HostDesk 30 €, HostDesk + Statusseite 45 €; Preise in `includes/products.php`), Lizenzverwaltung mit RSA-signierten Lizenzen, Abo-Abrechnung. Beim Paket mit Statusseite legt die Zahlung auch die Lizenz der Statusseite an. Bereitstellung und Kunden-Mails in `includes/hostdesk-provisioning.php`, automatische Bereitstellung auf Plesk in `includes/hostdesk-instance.php` | `pages/hostdesk.php`, `includes/hostdesk-provisioning.php`, `includes/hostdesk-instance.php`, `includes/LicenseService.php`, `includes/LicenseCrypto.php`, `client/dohmeyer-license.php` |
 | **Software-Lizenzen im Abo** | Statusseiten-Software als Monatsabo: Verkaufsseite `/statusseite` mit Bildern aus Beispieldaten und Link zur Live-Statusseite, Bestellung über Stripe, Schlüssel, Bindung und Download im Kundenbereich, Updates nur mit gültiger Lizenz, Sperre nach Ablauf | `pages/license-product.php`, `pages/license-products/` (Verkaufsteil je Produkt), `assets/img/statusseite/`, `includes/license-subscriptions.php`, `pages/dashboard/licenses.php`, `pages/admin/license-releases.php` |
-| **Verträge & Kündigung** | Kundenbereich „Verträge“ mit allen Abos (Service, Lizenz, HostDesk, Webspace, Discord-Bot): Preis, Laufzeit, Ende, geltende Bedingungen. Kündigungsbutton nach § 312k BGB unter `/kuendigen` (Fußzeile „Verträge hier kündigen“, ohne Anmeldung): speichert die Erklärung, zeigt sie mit Eingangszeit zum Speichern, schickt sofort eine Eingangsbestätigung. Ohne Anmeldung schützen Cloudflare Turnstile, ein verstecktes Feld und Grenzen (5 je IP und Stunde, IP nur als HMAC und 7 Tage; 3 je Empfängeradresse und Tag); doppelt Abgeschicktes zeigt die erste Erklärung. Angemeldet, eigener Vertrag, ordentlich zum nächstmöglichen Termin: gleich zum Periodenende gekündigt. Alles andere unter `/admin/kuendigungen` von Hand ausführen und das Ende bestätigen | `includes/contracts.php`, `pages/kuendigen.php`, `pages/dashboard/vertraege.php`, `pages/admin/kuendigungen.php` |
+| **Verträge & Kündigung** | Kundenbereich „Verträge“ mit allen Abos (Service, Lizenz, HostDesk, Webspace, Discord-Bot, Domain): Preis, Laufzeit, Ende, geltende Bedingungen. Kündigungsbutton nach § 312k BGB unter `/kuendigen` (Fußzeile „Verträge hier kündigen“, ohne Anmeldung): speichert die Erklärung, zeigt sie mit Eingangszeit zum Speichern, schickt sofort eine Eingangsbestätigung. Ohne Anmeldung schützen Cloudflare Turnstile, ein verstecktes Feld und Grenzen (5 je IP und Stunde, IP nur als HMAC und 7 Tage; 3 je Empfängeradresse und Tag); doppelt Abgeschicktes zeigt die erste Erklärung. Angemeldet, eigener Vertrag, ordentlich zum nächstmöglichen Termin: gleich zum Periodenende gekündigt. Alles andere unter `/admin/kuendigungen` von Hand ausführen und das Ende bestätigen | `includes/contracts.php`, `pages/kuendigen.php`, `pages/dashboard/vertraege.php`, `pages/admin/kuendigungen.php` |
 | **Support** | Ticketsystem mit Anhängen (auch ohne Login per Ticket-Lookup) | `pages/ticket.php`, `pages/admin/tickets.php`, `api/tickets.php` |
 | **Status** | läuft nicht mehr in der Website, sondern mit der Statusseiten-Software auf status.dohmeyer-systems.de; `/status` und `/admin/status` leiten dorthin um. Die alten Tabellen `status_*` bleiben in der Datenbank, nichts liest sie mehr | `includes/products.php` (`STATUS_PAGE_URL`) |
 | **Admin** | Benutzer, Bestellungen, Rechnungen, Angebote, Services, Portfolio, Jobs, Banner, Stripe-Monitor | `pages/admin/`, `templates/admin-layout.php` |
@@ -182,6 +183,7 @@ Die monatliche Abbuchung der Abos übernimmt Stripe Billing selbst, dafür gibt 
 | Haben (eigene Buchhaltung) | Kontakte, Angebote, Rechnungen, Bankabgleich | `HABEN_API_URL`, `HABEN_API_TOKEN`, `HABEN_TAX_RATE` |
 | Plesk | Webspace-Provisionierung | `PLESK_*` bzw. `config/plesk-config.json` |
 | Pterodactyl | Discord-Bot-Server | `PTERODACTYL_*` |
+| Skrime | Domains: Verfügbarkeit, Preisliste, Registrierung, DNS, Nameserver, Auth-Code | `SKRIME_API_KEY`, optional `SKRIME_API_URL` |
 | Discord | Admin-Benachrichtigungen per Webhook, nur Titel, Referenz, Betrag und Link (`DiscordService::SAFE_FIELDS`); Namen, E-Mail-Adressen und Nachrichten gehen nur per Mail an `ADMIN_EMAIL` | `DISCORD_WEBHOOK_URL` |
 | SMTP (Office 365) | E-Mail-Versand | `SMTP_*` bzw. `config/smtp-config.json` |
 | Cloudflare Turnstile | Bot-Schutz Login/Registrierung | `TURNSTILE_*` |
@@ -294,8 +296,8 @@ Mollie ist vollständig ersetzt. Einmalzahlungen (Bestellung, offene Rechnung) l
 
 | Vorgang | Stripe | Website |
 | --- | --- | --- |
-| Bestellung, offene Rechnung | Checkout (Modus payment) | `checkout.session.completed` bzw. bei SEPA `…async_payment_succeeded`: bezahlt, Rechnung in Haben, Domain registrieren |
-| Neues Abo | Checkout (Modus subscription) | `invoice.paid` (erste Periode): Zahlung, Rechnung, bereitstellen (Pterodactyl, Plesk, Lizenz) |
+| Bestellung, offene Rechnung | Checkout (Modus payment) | `checkout.session.completed` bzw. bei SEPA `…async_payment_succeeded`: bezahlt, Rechnung in Haben |
+| Neues Abo | Checkout (Modus subscription) | `invoice.paid` (erste Periode): Zahlung, Rechnung, bereitstellen (Pterodactyl, Plesk, Lizenz, Domain bei Skrime) |
 | Folgemonat | Stripe bucht ab | `invoice.paid`: Zahlung, Rechnung, verlängern; gesperrter Server wird entsperrt |
 | Upgrade Discord-Bot | Preis sofort, Anteil sofort abgebucht | Ressourcen sofort, anteilige Rechnung über `invoice.paid` |
 | Downgrade Discord-Bot | neuer Preis ab nächster Periode | Ressourcen zum Periodenende (`cron/process-plan-downgrades.php`) |
@@ -375,6 +377,47 @@ Die Software bindet `client/dohmeyer-license.php` ein (Produkt-Slug `statuspage`
 | `GET /api/licenses/download?token=…` | die Datei; prüft beim Abruf noch einmal, ob die Lizenz gilt |
 
 Der alte Abrechnungs-Cron (`cron/license-subscription-billing.php`) lässt Lizenzen aus, die Stripe abbucht (Lizenz-Abos und HostDesk).
+
+## Domains (Skrime)
+
+Domains laufen als Jahresabo (Abo-Typ `domain` in `includes/subscriptions.php`). Die Tabellen `domain_tlds`,
+`domain_subscriptions` und `domain_subscription_payments` legt `domainsEnsureTables()` beim ersten Aufruf an; fehlende
+Spalten einer alten `domain_tlds` ergänzt es. Die alte Tabelle `domain_orders` liest nichts mehr.
+
+### Einrichtung
+
+1. `SKRIME_API_KEY` in der `.env` setzen (Skrime-Konto → API). Ohne Schlüssel zeigt **Admin → Domains** eine Warnung.
+2. Unter **Admin → Domains → Preise** die Endungen mit Verkaufspreis im Jahr anlegen. Die Tabelle zeigt den Einkauf bei
+   Skrime (Neu und Verlängerung) und markiert Preise unter dem Einkauf. Nur aktive Endungen mit Preis sind bestellbar.
+3. Im Skrime-Konto Guthaben bzw. Zahlungsmittel hinterlegen; Bestellungen und Verlängerungen bucht Skrime davon ab.
+
+### Ablauf
+
+| Schritt | Was passiert |
+| --- | --- |
+| Bestellen | Kunde wählt im Kundenbereich Neu oder Umzug, gibt Telefon (und optional Bundesland) an, stimmt AGB und frühem Beginn zu. Inhaber sind die Daten aus dem Konto. Status `pending_approval`, Mail an den Admin |
+| Freigeben / Ablehnen | **Admin → Domains**: Freigabe prüft die Verfügbarkeit noch einmal und schickt dem Kunden einen Bezahl-Link; Ablehnung mit Grund löscht den Auth-Code. Nichts ist bezahlt, also nichts zu erstatten |
+| Bezahlen | Stripe-Abo mit `interval=year`. Die Zahlung legt die Rechnung in Haben an (Position „Psch.“, Leistungszeitraum ein Jahr) und registriert bei Skrime |
+| Fehlschlag | Status `failed`, Fehlertext von Skrime im Admin, Mail an den Admin; „Registrierung wiederholen“ im Admin. Lässt es sich nicht lösen: in Stripe erstatten und das Abo beenden |
+| Verlängerung | Stripe bucht jährlich ab, die Website legt die Rechnung an und meldet die Verlängerung dem Admin. Bei Skrime verlängert die Domain über deren Auto-Renew |
+| Kündigung | Kundenbereich oder `/kuendigen`: Stripe endet zum Periodenende, der Admin bekommt eine Mail, **bei Skrime das Auto-Renew von Hand auszuschalten**. Am Ende Status `cancelled` |
+
+Von Hand bleibt, weil die Skrime-Schnittstelle dafür nichts Belegtes bietet: Auto-Renew ausschalten, Domains löschen,
+Erstattungen in Stripe. Mit Absicht nicht verwendet: der Endpunkt zum Löschen.
+
+### Tests
+
+```bash
+php tests/domains/run.php
+DOMAINS_TEST_DB=1 MYSQL_HOST=127.0.0.1 MYSQL_DATABASE=edv_domains_test MYSQL_USER=… MYSQL_PASSWORD=… php tests/domains/run.php
+```
+
+Ohne Datenbank prüft das den `SkrimeService` gegen eine Attrappe (Anfragen, Fehler, kein Protokoll von Kontaktdaten),
+Domainnamen, Straße/Hausnummer, Telefonnummern, DNS-Prüfung und den jährlichen Checkout. Mit Testdatenbank (Name endet auf
+`_test`, Tabellen werden geleert) den ganzen Ablauf von der Bestellung bis zum Ende des Abos, mit Attrappen für Skrime,
+Stripe und Haben. Nie gegen das echte Skrime-Konto.
+
+Rechtstexte: Entwurf in `docs/ENTWURF-domains-rechtstexte.md`, noch nicht in Datenschutz und AGB übernommen.
 
 ## Nicht im Repository
 

@@ -192,7 +192,7 @@ ob_start();
                                 <span class="block font-semibold"><?= htmlspecialchars($c['title']) ?></span>
                                 <span class="block text-sm" style="color:var(--ds-muted)">
                                     <?= htmlspecialchars(contractKindLabel($c['kind'])) ?><?= $c['detail'] ? ' · ' . htmlspecialchars($c['detail']) : '' ?>
-                                    <?= $c['price'] !== null ? ' · ' . $euro($c['price']) . ' im Monat' : '' ?>
+                                    <?= $c['price'] !== null ? ' · ' . $euro($c['price']) . (($c['period'] ?? 'month') === 'year' ? ' im Jahr' : ' im Monat') : '' ?>
                                     <?= $c['paid_until'] ? ' · bezahlt bis ' . $date($c['paid_until']) : '' ?>
                                 </span>
                             </span>

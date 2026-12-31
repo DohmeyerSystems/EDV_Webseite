@@ -15,7 +15,7 @@
 require_once __DIR__ . '/subscriptions.php';
 require_once __DIR__ . '/maintenance-terms.php';
 
-const CONTRACT_KINDS = ['service', 'license', 'hostdesk', 'webspace', 'discord_bot'];
+const CONTRACT_KINDS = ['service', 'license', 'hostdesk', 'webspace', 'discord_bot', 'domain'];
 
 /** Bezeichnung der Vertragsart für Listen, Formular und Mails */
 function contractKindLabel(string $kind): string
@@ -26,6 +26,7 @@ function contractKindLabel(string $kind): string
         'hostdesk'    => 'HostDesk',
         'webspace'    => 'Webspace',
         'discord_bot' => 'Discord-Bot-Hosting',
+        'domain'      => 'Domain',
     ][$kind] ?? 'Vertrag';
 }
 
@@ -33,7 +34,7 @@ function contractKindLabel(string $kind): string
  * Alle Verträge eines Kunden, laufende zuerst. Jede Art für sich: Fehlt eine Tabelle (Migration nie gelaufen),
  * fehlt nur diese Art.
  *
- * Ein Eintrag: key (art:id), kind, id, title, detail, price (Monatspreis oder null), billing, since,
+ * Ein Eintrag: key (art:id), kind, id, title, detail, price (Preis je Abrechnung oder null), period (month|year), billing, since,
  * state (active|past_due|suspended|ending|ended), paid_until, end_date, cancellable, manage_url, terms ([Text, URL]…).
  */
 function contractsForUser(string $userId, string $email = ''): array
@@ -158,6 +159,26 @@ function contractsForUser(string $userId, string $email = ''): array
         return $out;
     });
 
+    $load('domain', function () use ($db, $userId, $agb) {
+        require_once __DIR__ . '/domains.php';
+        domainsEnsureTables();
+        $out = [];
+        // Nur bezahlte Domains sind Verträge; offene Bestellungen zieht der Kunde im Kundenbereich zurück
+        foreach ($db->fetchAll("SELECT * FROM domain_subscriptions WHERE user_id = ? AND stripe_subscription_id IS NOT NULL ORDER BY created_at DESC", [$userId]) as $r) {
+            $out[] = contractRow($r, [
+                'title'      => 'Domain ' . $r['domain'],
+                'detail'     => $r['action'] === 'transfer' ? 'Umzug zu mir' : 'Registrierung',
+                'price'      => (float) $r['yearly_price'],
+                'period'     => 'year',
+                'billing'    => 'jährlich im Voraus, zum Ende des bezahlten Jahres kündbar',
+                'state'      => contractState(in_array($r['status'], ['failed', 'registering'], true) ? 'active' : $r['status'], !empty($r['cancel_at_period_end'])),
+                'paid_until' => $r['current_period_end'] ?: $r['next_billing_date'],
+                'manage_url' => '/dashboard/domains/manage?id=' . (int) $r['id'],
+                'terms'      => [$agb],
+            ]);
+        }
+        return $out;
+    });
 
     // Laufende vor gekündigten vor beendeten, darin die neuesten zuerst
     $rank = ['past_due' => 0, 'suspended' => 0, 'active' => 1, 'ending' => 2, 'ended' => 3];
@@ -172,6 +193,7 @@ function contractRow(array $r, array $c): array
         'id'          => (int) $r['id'],
         'since'       => $r['created_at'] ?? null,
         'billing'     => 'monatlich, zum Ende des Abrechnungsmonats kündbar',
+        'period'      => 'month',
         'end_date'    => null,
         'cancellable' => null,
         'row'         => $r,
@@ -275,6 +297,10 @@ function contractCancel(array $c, string $reason = 'Über den Kündigungsbutton 
         case 'discord_bot':
             $res = discordBotSubscriptionCancel($row, $reason);
             return $res['success'] ? ['success' => true, 'error' => null, 'end' => $c['paid_until']] : $fail($retry);
+        case 'domain':
+            require_once __DIR__ . '/domains.php';
+            $res = domainCancel($row);
+            return $res['success'] ? ['success' => true, 'error' => null, 'end' => $res['end']] : $fail($retry);
     }
     return $fail('Diesen Vertrag kann ich nicht automatisch kündigen. Ihre Erklärung ist eingegangen, ich bearbeite sie von Hand.');
 }

@@ -117,6 +117,10 @@ switch($route) {
     case 'webspace':
         require_once 'pages/webspace.php';
         break;
+
+    case 'domains':   // Domains über Skrime im Jahresabo (includes/domains.php)
+        require_once 'pages/domains.php';
+        break;
 		
     case 'reselling/webspace':
         // Webspace-Reselling hat eine eigene Seite: dauerhaft dorthin umleiten
@@ -211,6 +215,21 @@ switch($route) {
         require_once 'pages/dashboard/abos.php';
         break;
 		
+    case 'dashboard/domains':
+        requireAuth();
+        require_once 'pages/dashboard/domains.php';
+        break;
+
+    case 'dashboard/domains/order':
+        requireAuth();
+        require_once 'pages/dashboard/domain-order.php';
+        break;
+
+    case 'dashboard/domains/manage':
+        requireAuth();
+        require_once 'pages/dashboard/domain-manage.php';
+        break;
+
     case 'dashboard/webspaces':
         requireAuth();
         require_once 'pages/dashboard/webspaces.php';
@@ -345,6 +364,12 @@ switch($route) {
         requireAuth();
         requireRole('admin');
         require_once 'pages/admin/webspace.php';
+        break;
+
+    case 'admin/domains':
+        requireAuth();
+        requireRole('admin');
+        require_once 'pages/admin/domains.php';
         break;
 		
 		

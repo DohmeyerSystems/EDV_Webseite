@@ -1390,6 +1390,7 @@ function customerProductUsage(string $userId): array {
         'discord-bots' => "SELECT COUNT(*) AS c FROM discord_bot_servers WHERE user_id = ?",
         'licenses'     => "SELECT COUNT(*) AS c FROM licenses WHERE user_id = ?",
         'abos'         => "SELECT COUNT(*) AS c FROM service_subscriptions WHERE user_id = ?",
+        'domains'      => "SELECT COUNT(*) AS c FROM domain_subscriptions WHERE user_id = ? AND status <> 'withdrawn'",
     ] as $key => $sql) {
         // Eine fehlende Tabelle zählt als „nicht genutzt“, nicht als Fehler
         try { $usage[$key] = (int) ($db->fetch($sql, [$userId])['c'] ?? 0); } catch (Throwable $e) { $usage[$key] = 0; }

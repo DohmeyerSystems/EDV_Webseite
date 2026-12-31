@@ -3,7 +3,7 @@
  * Zahlungen über Stripe (ersetzt Mollie): Kunden, Checkout für Einmalzahlungen und Abos (Stripe Billing),
  * signierte Zahlungslinks für E-Mails.
  *
- * Einmalzahlung (Bestellung, Rechnung, Domain): Checkout im Modus payment. Bestätigt wird über den Webhook
+ * Einmalzahlung (Bestellung, Rechnung): Checkout im Modus payment. Bestätigt wird über den Webhook
  * (api/webhook/stripe.php, checkout.session.completed bzw. …async_payment_succeeded bei SEPA).
  *
  * Abo (Discord-Bot, Webspace, HostDesk): Checkout im Modus subscription. Stripe bucht danach monatlich selbst ab;
@@ -126,9 +126,9 @@ function stripeCheckoutPayment(array $opts): array
 }
 
 /**
- * Checkout für ein Abo (Stripe Billing), monatlich.
+ * Checkout für ein Abo (Stripe Billing), monatlich oder mit interval 'year' jährlich.
  *
- * $opts: customer (Pflicht), amount (Euro je Monat), name, description, metadata (type + local_id; landet am Abo und
+ * $opts: customer (Pflicht), amount (Euro je Periode), interval (month|year, Vorgabe month), name, description, metadata (type + local_id; landet am Abo und
  * damit an jeder Stripe-Rechnung), success_url, cancel_url, trial_end (Unix-Zeit: erste Abbuchung erst dann, etwa
  * für ein Altabo bis zum Ende der schon bezahlten Periode), idempotency
  */
@@ -154,7 +154,7 @@ function stripeCheckoutSubscription(array $opts): array
             'price_data' => [
                 'currency'     => 'eur',
                 'unit_amount'  => stripeCents($opts['amount']),
-                'recurring'    => ['interval' => 'month'],
+                'recurring'    => ['interval' => ($opts['interval'] ?? 'month') === 'year' ? 'year' : 'month'],
                 'product_data' => array_filter([
                     'name'        => mb_substr((string) $opts['name'], 0, 250),
                     'description' => !empty($opts['description']) ? mb_substr((string) $opts['description'], 0, 500) : null,

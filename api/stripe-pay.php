@@ -42,6 +42,10 @@ if (!$row) {
 if ($row['status'] === 'cancelled') {
     stripePayError(410, 'Dieses Abo ist gekündigt. Bitte bestelle neu oder melde dich bei uns.');
 }
+// Domains erst nach der Freigabe im Admin bezahlen (includes/domains.php)
+if ($type === 'domain' && $row['status'] !== 'approved') {
+    stripePayError(409, 'Diese Domain-Bestellung ist nicht zur Zahlung freigegeben.');
+}
 
 $checkout = subscriptionStartCheckout($type, (int) $id);
 if (!$checkout['success']) {

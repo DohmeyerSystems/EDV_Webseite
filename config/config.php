@@ -96,6 +96,11 @@ define('HABEN_PRICE_MODE', ($_ENV['HABEN_PRICE_MODE'] ?? 'netto') === 'brutto' ?
 // Standard-Stundensatz in Euro für Angebote (im Formular vorbelegt, je Angebot änderbar); netto oder brutto wie HABEN_PRICE_MODE
 define('QUOTE_HOURLY_RATE', (float) str_replace(',', '.', $_ENV['QUOTE_HOURLY_RATE'] ?? '0'));
 
+// Domains über Skrime (includes/SkrimeService.php, includes/domains.php): API-Schlüssel aus dem Skrime-Konto.
+// Ohne Schlüssel funktionieren nur Suche und Preise; bestellt wird erst nach der Freigabe im Admin.
+define('SKRIME_API_KEY', $_ENV['SKRIME_API_KEY'] ?? '');
+define('SKRIME_API_URL', rtrim($_ENV['SKRIME_API_URL'] ?? 'https://skrime.eu/api', '/'));
+
 // Verträge zum Unterschreiben über DocuSeal (selbst betrieben) – siehe includes/contract-documents.php und tools/docuseal/README.md
 // DOCUSEAL_URL: z. B. https://sign.dohmeyer-systems.de · DOCUSEAL_API_TOKEN: unter /settings/api in DocuSeal
 // DOCUSEAL_TEMPLATE_ID: ID der Vorlage „Wartungsvertrag“ (Zahl in der Adresse der Vorlage)

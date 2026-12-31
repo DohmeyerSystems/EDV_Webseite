@@ -47,7 +47,7 @@ $sent  = 0;
 $failed = 0;
 
 // Service- und Lizenz-Abos gibt es erst seit Stripe; nur die Abo-Arten aus der Mollie-Zeit
-foreach (array_diff(SUBSCRIPTION_TYPES, ['service', 'license']) as $type) {
+foreach (array_diff(SUBSCRIPTION_TYPES, ['service', 'license', 'domain']) as $type) {
     [$table] = subscriptionTables($type);
     $recipient = $type === 'hostdesk'
         ? "s.email AS recipient_email, s.name AS recipient_name, s.user_id"

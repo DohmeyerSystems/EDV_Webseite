@@ -3,7 +3,7 @@ require_once __DIR__ . '/secret-box.php'; // Plesk-Passwörter verschlüsselt sp
 /**
  * Abos über Stripe Billing: Discord-Bot-Hosting, Webspace, HostDesk, Monats-Pakete aus dem Service-Katalog
  * (Wartung, Managed Minecraft, Plugin-Flat, Technik-Sparring; includes/service-catalog.php) und Software-Lizenzen im
- * Monatsabo (Statusseite; includes/license-subscriptions.php).
+ * Monatsabo (Statusseite; includes/license-subscriptions.php) sowie Domains im Jahresabo (includes/domains.php).
  *
  * Ablauf:
  *  1. Die Website legt das Abo lokal an (Status pending) und startet subscriptionStartCheckout().
@@ -21,8 +21,9 @@ require_once __DIR__ . '/payments.php';
 require_once __DIR__ . '/haben.php';
 require_once __DIR__ . '/products.php';
 require_once __DIR__ . '/license-subscriptions.php';
+require_once __DIR__ . '/domains.php';
 
-const SUBSCRIPTION_TYPES = ['discord_bot', 'webspace', 'hostdesk', 'service', 'license'];
+const SUBSCRIPTION_TYPES = ['discord_bot', 'webspace', 'hostdesk', 'service', 'license', 'domain'];
 
 /** Tabelle des lokalen Abos und seiner Zahlungen je Typ */
 function subscriptionTables(string $type): array
@@ -33,11 +34,13 @@ function subscriptionTables(string $type): array
         'hostdesk'    => ['hostdesk_subscriptions', 'hostdesk_payments'],
         'service'     => ['service_subscriptions', 'service_subscription_payments'],
         'license'     => ['license_subscriptions', 'license_subscription_payments'],
+        'domain'      => ['domain_subscriptions', 'domain_subscription_payments'],
     ][$type] ?? throw new InvalidArgumentException("Unbekannter Abo-Typ $type");
 }
 
 /**
- * Was Stripe zu einem lokalen Abo wissen muss: Kunde, Monatsbetrag, Bezeichnung, Rücksprung.
+ * Was Stripe zu einem lokalen Abo wissen muss: Kunde, Betrag je Periode, Bezeichnung, Rücksprung; interval (month,
+ * Vorgabe) und unit (Einheit der Rechnungsposition in Haben, Vorgabe Monat) nur, wo sie abweichen.
  * Liefert null, wenn das Abo fehlt.
  */
 function subscriptionDescriptor(string $type, int $localId): ?array
@@ -101,6 +104,22 @@ function subscriptionDescriptor(string $type, int $localId): ?array
             'cancel_url'  => SITE_URL . '/' . licenseProductPath($row['product_slug']) . '?payment=cancelled',
         ];
     }
+    if ($type === 'domain') {
+        domainsEnsureTables();
+        $row = $db->fetch("SELECT * FROM domain_subscriptions WHERE id = ?", [$localId]);
+        if (!$row) return null;
+        return [
+            'row'         => $row,
+            'user_id'     => $row['user_id'],
+            'amount'      => (float) $row['yearly_price'],
+            'interval'    => 'year',
+            'unit'        => 'Psch.',
+            'name'        => 'Domain ' . $row['domain'] . ' (jährlich)',
+            'description' => ($row['action'] === 'transfer' ? 'Umzug und Registrierung' : 'Registrierung') . ' für ein Jahr, jährlich kündbar zum Ende des Jahres',
+            'success_url' => stripeReturnUrl('/dashboard/domains', ['payment' => 'success', 'domain' => $localId]),
+            'cancel_url'  => SITE_URL . '/dashboard/domains?payment=cancelled',
+        ];
+    }
     $row = $db->fetch("SELECT * FROM hostdesk_subscriptions WHERE id = ?", [$localId]);
     if (!$row) return null;
     return [
@@ -160,6 +179,7 @@ function subscriptionStartCheckout(string $type, int $localId): array
     return stripeCheckoutSubscription([
         'customer'    => $customer,
         'amount'      => $descriptor['amount'],
+        'interval'    => $descriptor['interval'] ?? 'month',
         'name'        => $descriptor['name'],
         'description' => $descriptor['description'],
         'metadata'    => ['type' => $type, 'local_id' => $localId, 'user_id' => $descriptor['user_id'] ?? ''],
@@ -258,7 +278,7 @@ function subscriptionPeriodPaid(array $invoice): string
             'name'        => $isProration ? $descriptor['name'] . ' (Planwechsel, anteilig)' : $descriptor['name'],
             'description' => $descriptor['description'] ?? '',
             'quantity'    => 1,
-            'unit'        => $isProration ? 'Psch.' : 'Monat',
+            'unit'        => $isProration ? 'Psch.' : ($descriptor['unit'] ?? 'Monat'),
             'price'       => $amount,
         ]],
         'service_from' => $period['from'],
@@ -268,7 +288,7 @@ function subscriptionPeriodPaid(array $invoice): string
         $db->execute("UPDATE $payTable SET haben_invoice_id = ?, haben_invoice_number = ? WHERE id = ?",
             [$habenResult['invoice_id'], $habenResult['invoice_number'], $paymentId]);
         // Beleg-Link: Discord-Bot-Zahlungen führen ihn in receipt_link, HostDesk in pdf_url; Webspace zeigt die Rechnung über Haben
-        $linkColumn = ['discord_bot' => 'receipt_link', 'hostdesk' => 'pdf_url', 'service' => 'receipt_link', 'license' => 'receipt_link'][$type] ?? null;
+        $linkColumn = ['discord_bot' => 'receipt_link', 'hostdesk' => 'pdf_url', 'service' => 'receipt_link', 'license' => 'receipt_link', 'domain' => 'receipt_link'][$type] ?? null;
         if ($linkColumn && !empty($habenResult['receipt_link'])) {
             $db->execute("UPDATE $payTable SET $linkColumn = ? WHERE id = ?", [$habenResult['receipt_link'], $paymentId]);
         }
@@ -282,6 +302,7 @@ function subscriptionPeriodPaid(array $invoice): string
             'hostdesk'    => hostdeskPeriodPaid($descriptor['row'], $isFirst, $amount, $period, $habenResult['invoice_number'] ?? null),
             'service'     => servicePeriodPaid($descriptor['row'], $isFirst),
             'license'     => licenseSubscriptionPeriodPaid($descriptor['row'], $isFirst, $period),
+            'domain'      => domainPeriodPaid($descriptor['row'], $isFirst, $period),
         };
     }
 
@@ -369,6 +390,9 @@ function subscriptionChanged(array $subscription, string $eventType): string
     if ($type === 'license') {
         licenseSubscriptionChanged($row, $subscription);
     }
+    if ($type === 'domain') {
+        domainSubscriptionChanged($row, $subscription);
+    }
     if ($type === 'discord_bot') {
         if (!empty($subscription['cancel_at_period_end']) && empty($row['cancelled_at'])) {
             $db->execute("UPDATE discord_bot_subscriptions SET cancelled_at = NOW(), cancel_reason = 'Über Stripe gekündigt' WHERE id = ?", [$localId]);
@@ -427,6 +451,9 @@ function subscriptionEnded(string $type, array $row): string
     }
     if ($type === 'license') {
         return ($row['status'] ?? '') === 'cancelled' ? "license {$row['id']}: schon beendet" : licenseSubscriptionEnd($row);
+    }
+    if ($type === 'domain') {
+        return domainSubscriptionEnd($row);
     }
     if (($row['status'] ?? '') === 'cancelled') {
         return "hostdesk {$row['id']}: schon beendet";

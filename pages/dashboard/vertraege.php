@@ -14,7 +14,8 @@ $documents     = contractDocsForUser((string) $user['id']);
 $toSign        = array_values(array_filter($documents, fn($d) => in_array($d['status'], ['sent', 'opened'], true) && $d['signing_url']));
 $running       = array_values(array_filter($contracts, fn($c) => $c['state'] !== 'ended'));
 $ended         = array_values(array_filter($contracts, fn($c) => $c['state'] === 'ended'));
-$monthly       = array_sum(array_map(fn($c) => $c['state'] === 'ending' || $c['price'] === null ? 0 : $c['price'], $running));
+// Monatlich gerechnet; Jahresverträge (Domains) mit einem Zwölftel
+$monthly       = array_sum(array_map(fn($c) => $c['state'] === 'ending' || $c['price'] === null ? 0 : $c['price'] / (($c['period'] ?? 'month') === 'year' ? 12 : 1), $running));
 $date          = fn($d) => $d ? date('d.m.Y', strtotime((string) $d)) : '–';
 $euro          = fn($v) => number_format((float) $v, 2, ',', '.') . ' €';
 
@@ -41,7 +42,7 @@ $card = function (array $c, bool $muted = false) use ($date, $euro) {
             <span class="ds-status <?= $stClass ?>"><?= htmlspecialchars($stLabel) ?></span>
         </div>
         <dl class="grid gap-x-6 gap-y-3 grid-cols-2 md:grid-cols-4 text-sm">
-            <div><dt class="text-xs" style="color:var(--ds-muted)">Preis</dt><dd class="font-semibold tabular-nums"><?= $c['price'] !== null ? $euro($c['price']) . ' / Monat' : '–' ?></dd></div>
+            <div><dt class="text-xs" style="color:var(--ds-muted)">Preis</dt><dd class="font-semibold tabular-nums"><?= $c['price'] !== null ? $euro($c['price']) . (($c['period'] ?? 'month') === 'year' ? ' / Jahr' : ' / Monat') : '–' ?></dd></div>
             <div><dt class="text-xs" style="color:var(--ds-muted)">Seit</dt><dd class="tabular-nums"><?= $date($c['since']) ?></dd></div>
             <div><dt class="text-xs" style="color:var(--ds-muted)"><?= $endLabel ?></dt><dd class="tabular-nums"><?= $date($c['state'] === 'ending' || $c['state'] === 'ended' ? $c['end_date'] : $c['paid_until']) ?></dd></div>
             <div class="col-span-2 md:col-span-1"><dt class="text-xs" style="color:var(--ds-muted)">Laufzeit</dt><dd><?= htmlspecialchars(ucfirst($c['billing'])) ?></dd></div>
