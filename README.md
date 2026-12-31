@@ -22,7 +22,7 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 | **Verträge & Kündigung** | Kundenbereich „Verträge“ mit allen Abos (Service, Lizenz, HostDesk, Webspace, Discord-Bot): Preis, Laufzeit, Ende, geltende Bedingungen. Kündigungsbutton nach § 312k BGB unter `/kuendigen` (Fußzeile „Verträge hier kündigen“, ohne Anmeldung): speichert die Erklärung, zeigt sie mit Eingangszeit zum Speichern, schickt sofort eine Eingangsbestätigung. Ohne Anmeldung schützen Cloudflare Turnstile, ein verstecktes Feld und Grenzen (5 je IP und Stunde, IP nur als HMAC und 7 Tage; 3 je Empfängeradresse und Tag); doppelt Abgeschicktes zeigt die erste Erklärung. Angemeldet, eigener Vertrag, ordentlich zum nächstmöglichen Termin: gleich zum Periodenende gekündigt. Alles andere unter `/admin/kuendigungen` von Hand ausführen und das Ende bestätigen | `includes/contracts.php`, `pages/kuendigen.php`, `pages/dashboard/vertraege.php`, `pages/admin/kuendigungen.php` |
 | **Support** | Ticketsystem mit Anhängen (auch ohne Login per Ticket-Lookup) | `pages/ticket.php`, `pages/admin/tickets.php`, `api/tickets.php` |
 | **Status** | läuft nicht mehr in der Website, sondern mit der Statusseiten-Software auf status.dohmeyer-systems.de; `/status` und `/admin/status` leiten dorthin um. Die alten Tabellen `status_*` bleiben in der Datenbank, nichts liest sie mehr | `includes/products.php` (`STATUS_PAGE_URL`) |
-| **Admin** | Benutzer, Bestellungen, Rechnungen, Angebote, Services, Portfolio, Jobs, Banner, E-Mail-Einstellungen, Stripe-Monitor | `pages/admin/`, `templates/admin-layout.php` |
+| **Admin** | Benutzer, Bestellungen, Rechnungen, Angebote, Services, Portfolio, Jobs, Banner, Stripe-Monitor | `pages/admin/`, `templates/admin-layout.php` |
 | **Mehrsprachigkeit** | Deutsch / Englisch | `includes/language.php`, `lang/` |
 
 ### Rollen
@@ -37,7 +37,7 @@ PHP-Webanwendung von **Dohmeyer Systems** (dohmeyer-systems.de): öffentliche Fi
 - **MySQL/MariaDB** über PDO (`config/database.php`, Singleton `Database`)
 - **Apache** mit `mod_rewrite` – `.htaccess` leitet alle Anfragen auf `index.php`
 - PHP-Erweiterungen: `pdo_mysql`, `curl`, `openssl`, `mbstring`
-- Mitgeliefert: PHPMailer 7.5.3 (`includes/PHPMailer/`, unverändert aus dem Upstream-Archiv `src/`, LGPL-2.1). Zum Aktualisieren die Dateien aus `src/` des neuen Release ersetzen und eine Test-Mail unter Admin → E-Mail-Einstellungen senden.
+- Mitgeliefert: PHPMailer 7.5.3 (`includes/PHPMailer/`, unverändert aus dem Upstream-Archiv `src/`, LGPL-2.1). Zum Aktualisieren die Dateien aus `src/` des neuen Release ersetzen und eine Test-Mail senden, z. B. „Passwort vergessen“ für das eigene Konto. SMTP-Zugang steht in `.env` (`SMTP_*`) oder `config/smtp-config.json`, eine Admin-Seite dafür gibt es nicht.
 - Frontend: serverseitig gerenderte Templates (`templates/`), eigenes CSS/JS in `assets/`; Schriften (`assets/fonts/`, `assets/css/fonts.css`) und Font Awesome 6.5.1 (`assets/vendor/fontawesome/`) liegen lokal, damit öffentliche Seiten nichts von Google oder cdnjs laden (Datenschutz). Auch Admin und Projektverwaltung laden Tailwind-Play und Chart.js aus `assets/js/vendor/`.
 - **Tailwind CSS** vorab gebaut nach `assets/css/tailwind.css` (eingecheckt, der Server braucht kein Node).
   Konfiguration mit den Navy-&-Gold-Farben in `tools/tailwind/tailwind.config.js`. Nach neuen oder geänderten

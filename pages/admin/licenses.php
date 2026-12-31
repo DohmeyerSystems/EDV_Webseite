@@ -446,7 +446,6 @@ $pageTitle = 'Lizenzen – Admin';
 </head>
 <body class="bg-gray-50 min-h-screen">
 
-<?php if (file_exists(__DIR__ . '/../components/admin-nav.php')) require_once __DIR__ . '/../components/admin-nav.php'; ?>
 
 <div class="max-w-7xl mx-auto px-4 py-8">
 

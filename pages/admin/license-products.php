@@ -25,7 +25,6 @@ $pageTitle = 'Lizenz-Produkte – Admin';
 </head>
 <body class="bg-gray-50 min-h-screen">
 
-<?php if (file_exists(__DIR__ . '/../components/admin-nav.php')) require_once __DIR__ . '/../components/admin-nav.php'; ?>
 
 <div class="max-w-5xl mx-auto px-4 py-8">
     <div class="flex items-center justify-between mb-6">

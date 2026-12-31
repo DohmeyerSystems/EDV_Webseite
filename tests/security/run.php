@@ -143,6 +143,7 @@ $dead = array_filter(['api/webhook/order-created.php', 'api/download.php', 'api/
 check('ungeschützte bzw. tote Skripte entfernt', $dead === [], implode(', ', $dead));
 $index = file_get_contents('index.php');
 check('keine Routen mehr auf entfernte Skripte', strpos($index, "api/download.php") === false && strpos($index, "api/invoice-pdf.php") === false && strpos($index, "api/order.php") === false);
+check('verwaiste SMTP-Seite (Passwort im Klartext, SMTP-Protokoll im Browser) entfernt', !file_exists('pages/admin/email-settings.php') && !file_exists('includes/admin-nav.php'));
 check('Kundenbereich verlinkt kein Demo-Plugin mehr', strpos(file_get_contents('pages/dashboard/orders.php'), 'download-plugin') === false);
 $noVerify = [];
 foreach (['includes/PleskService.php', 'api/discord-bot-upload.php'] as $f) {
