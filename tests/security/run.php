@@ -361,6 +361,29 @@ if ($withDb) {
     check('gespeichert verschlüsselt, gelesen im Klartext', str_starts_with($db->fetch("SELECT pterodactyl_password AS p FROM pterodactyl_users")['p'], 'enc:v1:')
         && secretOpen($db->fetch("SELECT pterodactyl_password AS p FROM pterodactyl_users")['p']) === 'PanelPass-42');
 
+    echo "Konto von Hand anlegen (ohne Mail)\n";
+    require_once 'includes/admin-users.php';
+    $db->execute("DELETE FROM auth_throttle");
+    $r = adminCreateUser(['first_name' => 'Carla', 'last_name' => 'Neu', 'email' => 'carla@example.test', 'role' => 'user', 'password' => ''], 'ADMIN_1');
+    check('Konto angelegt, Passwort erzeugt (16 Zeichen)', $r['ok'] && strlen((string) $r['password']) === 16, json_encode($r));
+    $row = $db->fetch("SELECT email_verified, role, hashed_password FROM users WHERE id = ?", [$r['id'] ?? '']);
+    check('sofort bestätigt, Rolle user, Passwort nur als Hash', $row && (int) $row['email_verified'] === 1 && $row['role'] === 'user' && $row['hashed_password'] !== $r['password']);
+    $noMail = '/EmailService|PHPMailer|\bmail\s*\(|sendVerification|email_verification/';
+    check('kein Mailversand im Ablauf (admin-users.php, admin/users.php)', !preg_match($noMail, file_get_contents('includes/admin-users.php')) && !preg_match($noMail, file_get_contents('pages/admin/users.php')));
+    $_SESSION = [];
+    check('Anmeldung mit dem erzeugten Passwort klappt', login('carla@example.test', $r['password']) === true);
+    $_SESSION = [];
+    check('im Protokoll beim Konto und beim Admin', (int) $db->fetch("SELECT COUNT(*) AS n FROM security_logs WHERE (user_id = ? AND action = 'account_created_by_admin') OR (user_id = 'ADMIN_1' AND action = 'admin_created_account')", [$r['id']])['n'] === 2);
+    $dup = adminCreateUser(['first_name' => 'C', 'last_name' => 'N', 'email' => 'CARLA@example.test', 'role' => 'user'], 'ADMIN_1');
+    check('dieselbe Adresse (Groß/klein egal) wird abgelehnt', !$dup['ok']);
+    $own = adminCreateUser(['first_name' => 'Dora', 'last_name' => 'Pm', 'email' => 'dora@example.test', 'role' => 'project_manager', 'password' => 'eigenes-pass-1'], 'ADMIN_1');
+    $_SESSION = [];
+    check('eigenes Passwort und Rolle Projektmanager', $own['ok'] && $own['password'] === null && login('dora@example.test', 'eigenes-pass-1') === true && $_SESSION['user_role'] === 'project_manager');
+    $_SESSION = [];
+    check('zu kurzes Passwort abgelehnt', !adminCreateUser(['first_name' => 'E', 'last_name' => 'F', 'email' => 'e@example.test', 'password' => 'kurz'], 'ADMIN_1')['ok']);
+    check('unbekannte Rolle abgelehnt', !adminCreateUser(['first_name' => 'E', 'last_name' => 'F', 'email' => 'e@example.test', 'role' => 'superadmin'], 'ADMIN_1')['ok']);
+    check('ungültige Adresse abgelehnt', !adminCreateUser(['first_name' => 'E', 'last_name' => 'F', 'email' => 'keine-adresse'], 'ADMIN_1')['ok']);
+
     foreach (['users', 'two_factor_auth', 'security_logs', 'orders', 'customer_info', 'services', 'email_changes', 'auth_throttle', 'email_notifications', 'project_manager_assignments', 'pterodactyl_users'] as $t) {
         $db->execute("DROP TABLE IF EXISTS `$t`");
     }

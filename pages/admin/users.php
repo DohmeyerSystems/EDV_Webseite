@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/functions.php';
 require_once __DIR__ . '/../../includes/TwoFactorAuthExtended.php';
+require_once __DIR__ . '/../../includes/admin-users.php';
 
 if (!isLoggedIn() || $_SESSION['user_role'] !== 'admin') {
     header('Location: /login');
@@ -19,8 +20,28 @@ $twoFactorAuth = new TwoFactorAuthExtended($db->getConnection());
 $message = '';
 $error = '';
 
+// Konto von Hand anlegen (normales Formular, keine Mail): Ergebnis einmal über die Sitzung anzeigen, damit
+// Neuladen das Formular nicht erneut abschickt und das erzeugte Passwort nicht in der Adresse steht
+$createForm = ['first_name' => '', 'last_name' => '', 'email' => '', 'role' => 'user'];
+$createError = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'create_user') {
+    $result = adminCreateUser($_POST, (string) $_SESSION['user_id']);
+    if ($result['ok']) {
+        $_SESSION['admin_user_created'] = ['email' => $result['email'], 'password' => $result['password']];
+        header('Location: /admin/users');
+        exit;
+    }
+    $createError = $result['error'];
+    $createForm = array_intersect_key($_POST, $createForm) + $createForm;
+}
+$created = $_SESSION['admin_user_created'] ?? null;
+unset($_SESSION['admin_user_created']);
+if ($created) {
+    header('Cache-Control: no-store'); // erzeugtes Passwort nicht im Browser-Cache
+}
+
 // Handle AJAX requests
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'create_user') {
     header('Content-Type: application/json');
     
     $action = $_POST['action'] ?? '';
@@ -179,6 +200,66 @@ ob_start();
             </div>
         </div>
     <?php endif; ?>
+
+    <?php if ($created): ?>
+        <div class="mb-6 p-4 bg-green-50 border border-green-200 rounded-md" role="status">
+            <p class="text-sm font-medium text-green-800">
+                Konto für <?= htmlspecialchars($created['email']) ?> angelegt. Es ging keine Mail hinaus.
+            </p>
+            <?php if (!empty($created['password'])): ?>
+                <p class="mt-2 text-sm text-green-800">Erzeugtes Passwort, wird nur jetzt angezeigt:</p>
+                <div class="mt-1 flex items-center gap-2">
+                    <input id="createdPassword" type="text" readonly value="<?= htmlspecialchars($created['password']) ?>"
+                           class="font-mono text-sm px-3 py-2 border border-green-300 rounded-md bg-white w-64" aria-label="Erzeugtes Passwort">
+                    <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('createdPassword').value).then(() => { this.textContent = 'Kopiert'; })"
+                            class="px-3 py-2 text-sm font-medium text-green-800 border border-green-300 rounded-md hover:bg-green-100">Kopieren</button>
+                </div>
+            <?php else: ?>
+                <p class="mt-1 text-sm text-green-800">Mit dem eingegebenen Passwort kann sich die Person sofort anmelden.</p>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+    <details class="mb-6 bg-white shadow rounded-lg"<?= $createError !== '' ? ' open' : '' ?>>
+        <summary class="p-4 cursor-pointer text-lg font-medium text-gray-900 select-none">
+            <i class="fas fa-user-plus mr-2 text-gray-500" aria-hidden="true"></i>Benutzer anlegen
+        </summary>
+        <form method="POST" action="/admin/users" class="p-4 pt-0 grid gap-4 sm:grid-cols-2" autocomplete="off">
+            <input type="hidden" name="action" value="create_user">
+            <p class="sm:col-span-2 text-sm text-gray-600">
+                Das Konto ist sofort aktiv und bestätigt. Es wird <strong>keine E-Mail</strong> verschickt; geben Sie die Zugangsdaten selbst weiter.
+            </p>
+            <?php if ($createError !== ''): ?>
+                <p class="sm:col-span-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md p-3" role="alert"><?= htmlspecialchars($createError) ?></p>
+            <?php endif; ?>
+            <label class="block text-sm font-medium text-gray-700">Vorname
+                <input name="first_name" required maxlength="100" value="<?= htmlspecialchars($createForm['first_name']) ?>"
+                       class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+            </label>
+            <label class="block text-sm font-medium text-gray-700">Nachname
+                <input name="last_name" required maxlength="100" value="<?= htmlspecialchars($createForm['last_name']) ?>"
+                       class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+            </label>
+            <label class="block text-sm font-medium text-gray-700">E-Mail-Adresse
+                <input name="email" type="email" required maxlength="255" value="<?= htmlspecialchars($createForm['email']) ?>"
+                       class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+            </label>
+            <label class="block text-sm font-medium text-gray-700">Rolle
+                <select name="role" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md">
+                    <?php foreach (['user' => 'Benutzer', 'project_manager' => 'Projektmanager', 'admin' => 'Administrator'] as $value => $label): ?>
+                        <option value="<?= $value ?>"<?= $createForm['role'] === $value ? ' selected' : '' ?>><?= $label ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label class="block text-sm font-medium text-gray-700 sm:col-span-2">Passwort <span class="font-normal text-gray-500">(leer lassen = zufällig erzeugen, mindestens <?= PASSWORD_MIN_LENGTH ?> Zeichen)</span>
+                <input name="password" type="text" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" spellcheck="false"
+                       class="mt-1 block w-full sm:w-1/2 px-3 py-2 border border-gray-300 rounded-md font-mono">
+            </label>
+            <div class="sm:col-span-2">
+                <button type="submit" class="px-4 py-2 bg-orange-600 text-white text-sm font-medium rounded-md hover:bg-orange-700">Konto anlegen</button>
+            </div>
+        </form>
+    </details>
 
     <!-- Users Table -->
     <div class="bg-white shadow rounded-lg overflow-hidden">

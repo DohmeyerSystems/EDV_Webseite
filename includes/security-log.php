@@ -49,6 +49,8 @@ function securityLogAction(string $action): array {
         'admin_2fa_reset'     => ['Zwei-Faktor-Anmeldung vom Support zurückgesetzt', 'fa-shield-halved', true],
         'role_change'         => ['Rolle geändert', 'fa-user-gear', true],
         'sessions_revoked'    => ['Andere Sitzungen abgemeldet', 'fa-right-from-bracket', false],
+        'account_created_by_admin' => ['Konto vom Support angelegt', 'fa-user-plus', false],
+        'admin_created_account'    => ['Konto für jemand anderen angelegt', 'fa-user-plus', false],
     ];
     [$label, $icon, $warn] = $map[$action] ?? ['Ereignis', 'fa-circle-info', false];
     return ['label' => $label, 'icon' => $icon, 'warn' => $warn];
