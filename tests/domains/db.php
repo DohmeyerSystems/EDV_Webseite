@@ -14,10 +14,10 @@ $db->execute("CREATE TABLE user_billing_addresses (user_id VARCHAR(64) PRIMARY K
 $db->execute("CREATE TABLE security_logs (id INT AUTO_INCREMENT PRIMARY KEY, user_id VARCHAR(64), action VARCHAR(64), ip_address VARCHAR(64), user_agent TEXT, details TEXT, created_at DATETIME)");
 $db->execute("INSERT INTO users (id, email, first_name, last_name, customer_type) VALUES
               ('USER_firma', 'eva@firma.test', 'Eva', 'Muster', 'business'), ('USER_ohne', 'otto@example.test', 'Otto', 'Ohne', 'private'),
-              ('USER_privat', 'paul@example.test', 'Paul', 'Privat', 'private')");
+              ('USER_privat', 'paul@example.test', 'Paul', 'Privat', 'private'), ('USER_ch', 'heidi@example.test', 'Heidi', 'Berg', 'private')");
 $db->execute("INSERT INTO user_billing_addresses (user_id, company, vat_id, street, zip, city, country) VALUES
               ('USER_firma', 'Muster GmbH', 'DE123456789', 'Hauptstr. 12a', '33602', 'Bielefeld', 'DE'),
-              ('USER_privat', 'Alte Firma', NULL, 'Am Weg 3', '1010', 'Wien', 'AT')");
+              ('USER_privat', 'Alte Firma', NULL, 'Am Weg 3', '1010', 'Wien', 'AT'), ('USER_ch', NULL, NULL, 'Bahnhofstr. 1', '8001', 'Zürich', 'CH')");
 
 $mails = [];
 domainOutbox(function ($to, $subject, $body) use (&$mails) { $mails[] = ['to' => $to, 'subject' => $subject, 'body' => $body]; });
@@ -34,7 +34,7 @@ domainSkrime(skrimeFake([
             $failOnce[$b['domain']] = false;
             return ['status' => 422, 'body' => json_encode(['state' => 'error', 'response' => 'Contact phone invalid'])];
         }
-        return ok(['id' => 1000 + count($orderCalls), 'state' => 'active', 'expireAt' => '2027-12-31 10:00:00', 'autoRenew' => true]);
+        return ok(['id' => 'prod-' . (1000 + count($orderCalls)), 'state' => 'active', 'expireAt' => '2027-12-31 10:00:00', 'autoRenew' => false]);
     },
 ]));
 
@@ -63,15 +63,17 @@ haben(new HabenService('http://haben.test/api/v1', 'hb_test', function ($method,
 echo "Endungen und Preise (Datenbank)\n";
 check('ungültige Endung', !domainTldSave(['tld' => 'de!', 'price_yearly' => '9'])['success']);
 check('Preis 0 abgelehnt', !domainTldSave(['tld' => 'de', 'price_yearly' => '0'])['success']);
+check('.it abgelehnt (Skrime verlangt regCode)', str_contains((string) domainTldSave(['tld' => 'it', 'price_yearly' => '9'])['error'], 'regCode'));
 domainTldSave(['tld' => '.DE', 'price_yearly' => '9,90', 'popular' => 1, 'active' => 1, 'description' => 'Deutschland']);
 domainTldSave(['tld' => 'com', 'price_yearly' => '15.90', 'active' => 0]);
 domainTldSave(['tld' => 'at', 'price_yearly' => '19.90', 'active' => 1]);
-check('aktiv nur mit Preis, Komma als Dezimalzeichen', array_keys(domainActiveTlds()) === ['de', 'at'] && domainYearlyPrice('de') === 9.9 && domainYearlyPrice('com') === null);
+domainTldSave(['tld' => 'eu', 'price_yearly' => '7.90', 'active' => 1]);
+check('aktiv nur mit Preis, Komma als Dezimalzeichen', array_keys(domainActiveTlds()) === ['de', 'at', 'eu'] && domainYearlyPrice('de') === 9.9 && domainYearlyPrice('com') === null);
 
 echo "Suche (Datenbank)\n";
 $_SESSION['domain_checks'] = [];
 $res = domainSearch('freiname');
-check('ohne Endung: aktive Standard-Endungen', array_column($res['results'], 'domain') === ['freiname.de', 'freiname.at'] && $res['results'][0]['price'] === 9.9);
+check('ohne Endung: aktive Standard-Endungen', array_column($res['results'], 'domain') === ['freiname.de', 'freiname.eu', 'freiname.at'] && $res['results'][0]['price'] === 9.9);
 $res = domainSearch('vergeben.com');
 check('nicht angebotene Endung: nicht bestellbar', $res['results'][0]['orderable'] === false && $res['results'][0]['available'] === false);
 $_SESSION['domain_checks'] = array_fill(0, DOMAIN_SEARCH_LIMIT, time());
@@ -102,6 +104,9 @@ $r = domainCreateOrder('USER_privat', ['domain' => 'frei-wien.at', 'phone' => '0
 $owner = json_decode($db->fetch("SELECT owner_json FROM domain_subscriptions WHERE id = ?", [$r['id']])['owner_json'], true);
 check('Privatperson: keine Firma, Vorwahl des Landes, Ort als Bundesland', $owner['company'] === '' && $owner['phone'] === '+43.12345678' && $owner['state'] === 'Wien');
 $withdrawId = $r['id'];
+$r = domainCreateOrder('USER_ch', ['domain' => 'frei-berg.eu', 'phone' => '044 1234567'] + $accept);
+check('.eu mit Inhaber in der Schweiz abgelehnt', str_contains($r['errors']['domain'] ?? '', 'EU oder im EWR'));
+check('.de mit Inhaber in der Schweiz möglich, Vorwahl 41', domainCreateOrder('USER_ch', ['domain' => 'frei-berg.de', 'phone' => '044 1234567'] + $accept)['success']);
 $r = domainCreateOrder('USER_firma', ['domain' => 'frei-umzug.de', 'action' => 'transfer', 'auth_code' => 'X'] + ['phone' => '0521 1234567'] + $accept);
 check('Umzug einer freien Domain abgelehnt', str_contains($r['errors']['domain'] ?? '', 'noch frei'));
 $r = domainCreateOrder('USER_firma', ['domain' => 'meine-alte.de', 'action' => 'transfer', 'phone' => '0521 1234567'] + $accept);
@@ -141,6 +146,8 @@ $msg = subscriptionPeriodPaid($invoice('in_1', $firstId, 'subscription_create'))
 $row = $db->fetch("SELECT * FROM domain_subscriptions WHERE id = ?", [$firstId]);
 check('registriert bei Skrime mit den Inhaberdaten', $row['status'] === 'active' && $row['skrime_order_id'] !== null && $row['expires_at'] === '2027-12-31'
     && end($orderCalls)['contact']['company'] === 'Muster GmbH' && !isset(end($orderCalls)['authCode']), $msg);
+check('Auto-Renew bei Skrime aus: vermerkt, Admin erinnert', (int) $row['skrime_auto_renew'] === 0
+    && (bool) array_filter($mails, fn($m) => $m['to'] === 'admin' && str_contains($m['subject'], 'Auto-Renew') && str_contains($m['body'], '31.12.2027')));
 check('Periode ein Jahr', $row['current_period_start'] === '2027-01-05' && $row['next_billing_date'] === '2028-01-05');
 $pay = $db->fetch("SELECT * FROM domain_subscription_payments WHERE subscription_id = ?", [$firstId]);
 $invoiceBody = null;

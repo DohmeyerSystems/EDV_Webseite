@@ -390,6 +390,12 @@ Spalten einer alten `domain_tlds` ergänzt es. Die alte Tabelle `domain_orders` 
 2. Unter **Admin → Domains → Preise** die Endungen mit Verkaufspreis im Jahr anlegen. Die Tabelle zeigt den Einkauf bei
    Skrime (Neu und Verlängerung) und markiert Preise unter dem Einkauf. Nur aktive Endungen mit Preis sind bestellbar.
 3. Im Skrime-Konto Guthaben bzw. Zahlungsmittel hinterlegen; Bestellungen und Verlängerungen bucht Skrime davon ab.
+4. Vor dem ersten echten Kunden gegen die Sandbox von Skrime prüfen (kostet nichts, legt keine echte Domain an):
+   `php scripts/skrime-sandbox-check.php` liest Preisliste und Verfügbarkeit, mit `--order test-123.de` zusätzlich
+   Testbestellung, DNS setzen und zurücklesen (zeigt, wie ein MX-Eintrag zurückkommt), Nameserver und Auth-Code.
+
+Endungen: `.it` lässt der Admin nicht zu (Skrime verlangt dafür eine Steuer- oder Ausweisnummer, `regCode`). `.eu` nimmt
+die Bestellung nur von Inhabern in der EU oder im EWR an, also nicht aus der Schweiz.
 
 ### Ablauf
 
@@ -399,11 +405,13 @@ Spalten einer alten `domain_tlds` ergänzt es. Die alte Tabelle `domain_orders` 
 | Freigeben / Ablehnen | **Admin → Domains**: Freigabe prüft die Verfügbarkeit noch einmal und schickt dem Kunden einen Bezahl-Link; Ablehnung mit Grund löscht den Auth-Code. Nichts ist bezahlt, also nichts zu erstatten |
 | Bezahlen | Stripe-Abo mit `interval=year`. Die Zahlung legt die Rechnung in Haben an (Position „Psch.“, Leistungszeitraum ein Jahr) und registriert bei Skrime |
 | Fehlschlag | Status `failed`, Fehlertext von Skrime im Admin, Mail an den Admin; „Registrierung wiederholen“ im Admin. Lässt es sich nicht lösen: in Stripe erstatten und das Abo beenden |
+| Auto-Renew | Skrime legt Domains mit `autoRenew = false` an, ein Endpunkt zum Einschalten ist nicht dokumentiert. Nach der Registrierung bekommt der Admin eine Mail; **im Skrime-Kundenbereich einschalten** und unter **Admin → Domains** „Ist eingeschaltet“ klicken. Bis dahin steht die Domain unter den offenen Bestellungen |
 | Verlängerung | Stripe bucht jährlich ab, die Website legt die Rechnung an und meldet die Verlängerung dem Admin. Bei Skrime verlängert die Domain über deren Auto-Renew |
 | Kündigung | Kundenbereich oder `/kuendigen`: Stripe endet zum Periodenende, der Admin bekommt eine Mail, **bei Skrime das Auto-Renew von Hand auszuschalten**. Am Ende Status `cancelled` |
 
-Von Hand bleibt, weil die Skrime-Schnittstelle dafür nichts Belegtes bietet: Auto-Renew ausschalten, Domains löschen,
-Erstattungen in Stripe. Mit Absicht nicht verwendet: der Endpunkt zum Löschen.
+Von Hand bleibt, weil die Skrime-Schnittstelle dafür nichts dokumentiert: Auto-Renew ein- und ausschalten, Domains
+löschen, Erstattungen in Stripe. DNS-Einträge gehen wie in der Skrime-Doku mit `@` für die Domain selbst; die MX-Priorität
+steht im Wert („10 mail.example.de“), das ist nicht dokumentiert und mit dem Sandbox-Skript zu prüfen.
 
 ### Tests
 

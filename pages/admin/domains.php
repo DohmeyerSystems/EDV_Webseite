@@ -31,6 +31,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $row = getDB()->fetch("SELECT status, last_error FROM domain_subscriptions WHERE id = ?", [$id]);
             ($row['status'] ?? '') === 'active' ? $flash = $msg : $flashError = $msg;
             break;
+        case 'autorenew':
+            $done = getDB()->execute("UPDATE domain_subscriptions SET skrime_auto_renew = 1 WHERE id = ? AND status IN ('active','past_due')", [$id]);
+            securityLog('log', $adminId, 'domain_autorenew_confirmed', json_encode(['id' => $id]));
+            $done ? $flash = 'Vermerkt: Auto-Renew ist bei Skrime eingeschaltet.' : $flashError = 'Diese Domain ist nicht aktiv.';
+            break;
         case 'tld':
             $tab = 'preise';
             $res = domainTldSave($_POST);
@@ -43,7 +48,8 @@ $h = fn($v) => htmlspecialchars((string) $v);
 $date = fn($d) => $d ? date('d.m.Y', strtotime((string) $d)) : '–';
 domainsEnsureTables();
 $db = getDB();
-$openCount = (int) ($db->fetch("SELECT COUNT(*) AS n FROM domain_subscriptions WHERE status IN ('pending_approval','failed')")['n'] ?? 0);
+$openCount = (int) ($db->fetch("SELECT COUNT(*) AS n FROM domain_subscriptions WHERE status IN ('pending_approval','failed')
+                                  OR (status IN ('active','past_due') AND skrime_auto_renew = 0 AND cancel_at_period_end = 0)")['n'] ?? 0);
 $statusClass = ['pending_approval' => 'bg-amber-100 text-amber-800', 'approved' => 'bg-blue-100 text-blue-800', 'failed' => 'bg-red-100 text-red-800',
                 'registering' => 'bg-blue-100 text-blue-800', 'active' => 'bg-green-100 text-green-800', 'past_due' => 'bg-amber-100 text-amber-800'];
 
@@ -68,7 +74,8 @@ ob_start();
 <?php if ($tab === 'bestellungen'):
     $filter = ($_GET['status'] ?? 'open') === 'all' ? 'all' : 'open';
     $rows = $db->fetchAll("SELECT d.*, u.email, u.first_name, u.last_name FROM domain_subscriptions d LEFT JOIN users u ON u.id = d.user_id
-                           " . ($filter === 'open' ? "WHERE d.status IN ('pending_approval','approved','failed','registering')" : '') . "
+                           " . ($filter === 'open' ? "WHERE d.status IN ('pending_approval','approved','failed','registering')
+                                  OR (d.status IN ('active','past_due') AND d.skrime_auto_renew = 0 AND d.cancel_at_period_end = 0)" : '') . "
                            ORDER BY FIELD(d.status, 'failed','pending_approval','registering','approved') DESC, d.created_at DESC LIMIT 300");
 ?>
     <div class="flex gap-2 text-sm mb-4">
@@ -110,6 +117,12 @@ ob_start();
                 <form method="POST"><input type="hidden" name="action" value="retry"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
                     <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Registrierung wiederholen</button></form>
                 <p class="text-xs text-gray-500">Bezahlt. Klappt es nicht, mit dem Kunden klären; zum Erstatten im Stripe-Dashboard das Abo kündigen und die Zahlung erstatten, in Haben eine Gutschrift.</p>
+            </div>
+            <?php elseif (in_array($r['status'], ['active', 'past_due'], true) && !$r['skrime_auto_renew'] && !$r['cancel_at_period_end']): ?>
+            <div class="mt-4 pt-4 border-t flex flex-wrap gap-3 items-center">
+                <p class="text-sm text-amber-800"><strong>Auto-Renew offen:</strong> Skrime legt Domains ohne automatische Verlängerung an. Im Skrime-Kundenbereich einschalten, sonst läuft die Domain aus, obwohl Stripe weiter abbucht.</p>
+                <form method="POST"><input type="hidden" name="action" value="autorenew"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                    <button type="submit" class="bg-white border px-4 py-2 rounded-lg hover:bg-gray-50">Ist eingeschaltet</button></form>
             </div>
             <?php endif; ?>
         </article>

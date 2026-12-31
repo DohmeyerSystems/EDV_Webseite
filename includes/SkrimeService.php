@@ -17,7 +17,8 @@ class SkrimeService
     /** Nameserver von Skrime, wenn bei der Bestellung keine eigenen angegeben sind */
     public const DEFAULT_NAMESERVERS = ['nameserver01.eu', 'nameserver02.eu', 'nameserver03.eu', 'nameserver04.eu', 'nameserver05.eu', 'nameserver06.eu'];
     /** DNS-Eintragstypen, die der Kundenbereich anbietet */
-    public const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'SRV', 'CAA', 'NS'];
+    /** Typen, die der Kunde setzen darf (Skrime kennt laut Doku außerdem PTR, DS und DNSKEY; NS gibt es dort nicht) */
+    public const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'ALIAS', 'MX', 'TXT', 'SRV', 'CAA', 'TLSA'];
 
     private string $baseUrl;
     private string $apiKey;
@@ -131,7 +132,7 @@ class SkrimeService
      */
     public function pricelist(): array
     {
-        $cacheFile = $this->cacheDir ? $this->cacheDir . '/skrime-pricelist.json' : null;
+        $cacheFile = $this->cacheDir ? $this->cacheDir . '/skrime-pricelist-' . substr(md5($this->baseUrl), 0, 8) . '.json' : null;
         if ($cacheFile && is_file($cacheFile) && filemtime($cacheFile) > time() - 6 * 3600) {
             $cached = json_decode((string) file_get_contents($cacheFile), true);
             if (is_array($cached)) {
@@ -221,11 +222,6 @@ class SkrimeService
 
     // ── Verwaltung ────────────────────────────────────────────────────────────
 
-    /** Angaben zur Domain bei Skrime (POST /domain/info): success, data */
-    public function info(string $domain): array
-    {
-        return $this->request('POST', '/domain/info', ['domain' => self::normalizeDomain($domain)]);
-    }
 
     /** DNS-Einträge (GET /domain/dns mit JSON-Körper): success, records: [{name, type, data}] */
     public function dnsRecords(string $domain): array
@@ -285,10 +281,4 @@ class SkrimeService
         return ['success' => $code !== null && $code !== '', 'auth_code' => $code, 'error' => $code ? null : 'Skrime lieferte keinen Auth-Code.', 'code' => $code ? null : 'empty'];
     }
 
-    /** Domains im Skrime-Konto (GET /domain/list) */
-    public function domains(): array
-    {
-        $result = $this->request('GET', '/domain/list');
-        return $result['success'] ? ['success' => true, 'domains' => (array) $result['data'], 'error' => null, 'code' => null] : $result + ['domains' => []];
-    }
 }

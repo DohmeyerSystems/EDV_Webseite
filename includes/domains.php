@@ -37,6 +37,9 @@ const DOMAIN_STATUSES = [
 /** Länder, für die die Website Inhaberdaten annimmt, mit Ländervorwahl für die Telefonnummer im Format von Skrime */
 const DOMAIN_OWNER_COUNTRIES = ['DE' => '49', 'AT' => '43', 'CH' => '41', 'LU' => '352', 'NL' => '31', 'BE' => '32'];
 /** Endungen, die die Suche ohne eigene Endung prüft (sofern im Admin aktiv) */
+/** EU und EWR: nur deren Einwohner und Firmen dürfen .eu halten (Skrime lehnt sonst mit 400 ab) */
+const DOMAIN_EU_EEA = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT',
+                       'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'IS', 'LI', 'NO'];
 const DOMAIN_SEARCH_DEFAULT_TLDS = ['de', 'com', 'eu', 'net', 'org', 'at', 'ch', 'info'];
 /** Verfügbarkeitsprüfungen je Sitzung in 10 Minuten */
 const DOMAIN_SEARCH_LIMIT = 40;
@@ -97,6 +100,7 @@ function domainsEnsureTables(): void
         registered_at DATETIME NULL,
         expires_at DATE NULL,
         last_error VARCHAR(500) NULL,
+        skrime_auto_renew TINYINT(1) NOT NULL DEFAULT 0,
         stripe_subscription_id VARCHAR(64) NULL,
         stripe_customer_id VARCHAR(64) NULL,
         current_period_start DATE NULL,
@@ -110,6 +114,12 @@ function domainsEnsureTables(): void
         INDEX idx_domain (domain),
         INDEX idx_status (status)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Spalten, die nach dem ersten Hochladen dazugekommen sind
+    $have = array_column(getDB()->fetchAll("SELECT COLUMN_NAME FROM information_schema.COLUMNS
+                                            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'domain_subscriptions'"), 'COLUMN_NAME');
+    if ($have && !in_array('skrime_auto_renew', $have, true)) {
+        $pdo->exec("ALTER TABLE domain_subscriptions ADD COLUMN skrime_auto_renew TINYINT(1) NOT NULL DEFAULT 0 AFTER last_error");
+    }
     $pdo->exec("CREATE TABLE IF NOT EXISTS domain_subscription_payments (
         id INT AUTO_INCREMENT PRIMARY KEY,
         subscription_id INT NOT NULL,
@@ -329,6 +339,9 @@ function domainCreateOrder(string $userId, array $in): array
     }
     if (empty($in['accept_start'])) {
         $errors['accept_start'] = 'Ohne diese Bestätigung kann ich die Domain erst nach 14 Tagen registrieren. Bitte bestätigen Sie den früheren Beginn.';
+    }
+    if ($tld === 'eu' && !in_array($owner['contact']['country'], DOMAIN_EU_EEA, true)) {
+        $errors['domain'] = 'Eine .eu-Domain dürfen nur Inhaber mit Sitz in der EU oder im EWR halten; Ihr Konto hat ein anderes Land.';
     }
     if ($owner['missing']) {
         $errors['owner'] = 'Im Konto fehlt: ' . implode(', ', $owner['missing']) . '. Bitte im Profil ergänzen.';

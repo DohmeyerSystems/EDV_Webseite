@@ -79,7 +79,8 @@ $s = skrimeFake([
     'POST /api/domain/check' => fn($b) => ok(['domain' => $b['domain'], 'available' => $b['domain'] === 'frei.de', 'premium' => false]),
     'GET /api/domain/pricelist' => ok([['tld' => 'de', 'create' => '3.99', 'renew' => '2.99', 'transfer' => '2.99', 'restore' => '30.99', 'offer' => false, 'offerTypes' => []],
                                        ['tld' => 'info', 'create' => '4.99', 'renew' => '30.99', 'transfer' => '30.99', 'restore' => '0', 'offer' => true]]),
-    'POST /api/domain/order' => ok(['id' => 4711, 'state' => 'pending', 'price' => '3.99', 'expireAt' => '2027-12-31 10:00:00', 'autoRenew' => true]),
+    'POST /api/domain/order' => ok(['id' => 'a1b2c3d4-0000-4000-8000-000000004711', 'type' => 'domain', 'state' => 'active', 'price' => '3.99', 'duration' => '12',
+                                    'expireAt' => '2027-12-31 10:00:00', 'autoRenew' => false]),
     'GET /api/domain/dns' => ok(['records' => [['name' => '', 'type' => 'a', 'data' => '203.0.113.10']]]),
     'GET /api/domain/authcode' => ok(['authcode' => 'Abc-123']),
 ]);
@@ -92,7 +93,8 @@ check('Preisliste: Euro als Zahl, Angebot erkannt', $prices['prices']['de']['ren
 $order = $s->order('neu.de', ['company' => '', 'firstname' => 'Eva', 'lastname' => 'Muster', 'street' => 'Hauptstr.', 'number' => '1',
     'postcode' => '33602', 'city' => 'Bielefeld', 'state' => 'NRW', 'country' => 'DE', 'email' => 'eva@example.test', 'phone' => '+49.5211234']);
 $body = end($GLOBALS['skrimeCalls'])['body'];
-check('Bestellung: Auftragsnummer, Ablauf', $order['success'] && $order['order_id'] === '4711' && $order['expires_at'] === '2027-12-31 10:00:00');
+check('Bestellung: Produkt-ID, Ablauf, Auto-Renew wie in der Doku-Antwort', $order['success'] && $order['order_id'] === 'a1b2c3d4-0000-4000-8000-000000004711'
+    && $order['expires_at'] === '2027-12-31 10:00:00' && $order['auto_renew'] === false);
 check('Bestellung: Kontakt ohne leere Firma, Standard-Nameserver, AGB bestätigt, kein Auth-Code',
     !isset($body['contact']['company']) && $body['contact']['phone'] === '+49.5211234' && $body['nameserver'] === SkrimeService::DEFAULT_NAMESERVERS
     && $body['tos'] === true && $body['cancellation'] === true && !isset($body['authCode']), json_encode($body));
@@ -133,7 +135,10 @@ $v = domainValidateDnsRecords([
     ['name' => '', 'type' => 'TXT', 'data' => 'v=spf1 include:_spf.example.com ~all'],
     ['name' => '', 'type' => 'A', 'data' => ''],
 ]);
-check('gültige Einträge, leere Zeile übersprungen, @ wird leer', !$v['errors'] && count($v['records']) === 4 && $v['records'][0]['name'] === '');
+check('gültige Einträge, leere Zeile übersprungen, Domain selbst als @ wie in der Skrime-Doku', !$v['errors'] && count($v['records']) === 4
+    && $v['records'][0]['name'] === '@' && $v['records'][2]['name'] === '@');
+$v = domainValidateDnsRecords([['name' => '@', 'type' => 'ALIAS', 'data' => 'ziel.example.com'], ['name' => '', 'type' => 'NS', 'data' => 'ns1.example.com']]);
+check('ALIAS auf @ erlaubt, NS nicht (kennt Skrime nicht)', count($v['records']) === 1 && array_keys($v['errors']) === [2]);
 $v = domainValidateDnsRecords([
     ['name' => '', 'type' => 'A', 'data' => '999.1.1.1'],
     ['name' => '', 'type' => 'CNAME', 'data' => 'ziel.example.com'],

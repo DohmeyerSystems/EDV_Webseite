@@ -140,14 +140,21 @@ function domainRegister(int $id): string
         return "Domain {$row['domain']}: Registrierung fehlgeschlagen ($error)";
     }
     $expires = !empty($result['expires_at']) && strtotime((string) $result['expires_at']) ? date('Y-m-d', strtotime((string) $result['expires_at'])) : null;
-    $db->execute("UPDATE domain_subscriptions SET status = 'active', skrime_order_id = ?, registered_at = NOW(), expires_at = ?, auth_code = NULL
-                  WHERE id = ?", [$result['order_id'] ?? 'ohne-id', $expires, $id]);
+    $autoRenew = !empty($result['auto_renew']);
+    $db->execute("UPDATE domain_subscriptions SET status = 'active', skrime_order_id = ?, registered_at = NOW(), expires_at = ?, auth_code = NULL,
+                         skrime_auto_renew = ? WHERE id = ?", [$result['order_id'] ?? 'ohne-id', $expires, $autoRenew ? 1 : 0, $id]);
+    if (!$autoRenew) {
+        // Skrime legt Domains laut Doku mit autoRenew = false an; ein Endpunkt zum Einschalten ist nicht dokumentiert
+        domainNotifyAdmin('Auto-Renew bei Skrime einschalten', "{$row['domain']} (Bestellung $id) ist bei Skrime ohne automatische Verlängerung angelegt. "
+            . 'Bitte im Skrime-Kundenbereich einschalten, sonst läuft die Domain' . ($expires ? ' am ' . date('d.m.Y', strtotime($expires)) : '')
+            . ' aus, obwohl Stripe weiter abbucht. Danach unter Admin → Domains abhaken.', SITE_URL . '/admin/domains');
+    }
     $h = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     $transfer = $row['action'] === 'transfer';
     domainMailCustomer($row, $transfer ? 'Der Umzug von ' . $row['domain'] . ' läuft' : 'Ihre Domain ' . $row['domain'] . ' ist registriert',
-        $transfer
+        ($transfer
             ? '<p>Die Zahlung ist eingegangen und der Umzug von <strong>' . $h($row['domain']) . '</strong> ist beauftragt. Je nach Endung dauert er einige Tage; bei manchen muss der bisherige Anbieter noch zustimmen.</p>'
-            : '<p>Die Zahlung ist eingegangen und <strong>' . $h($row['domain']) . '</strong> ist auf Sie registriert.</p>'
+            : '<p>Die Zahlung ist eingegangen und <strong>' . $h($row['domain']) . '</strong> ist auf Sie registriert.</p>')
             . '<p>DNS-Einträge und Nameserver stellen Sie im Kundenbereich ein. Die Rechnung finden Sie dort unter „Rechnungen“.</p>',
         'Domain verwalten', SITE_URL . '/dashboard/domains', 'domain_registered');
     return "Domain {$row['domain']}: " . ($transfer ? 'Umzug beauftragt' : 'registriert') . ' (Skrime ' . ($result['order_id'] ?? '?') . ')';
@@ -199,7 +206,8 @@ function domainSubscriptionEnd(array $row): string
 
 /**
  * DNS-Einträge aus dem Formular prüfen. Antwort: records (bereinigt), errors (Zeilennummer ab 1 => Text).
- * Name relativ zur Domain (@ oder leer = die Domain selbst), Daten je Typ.
+ * Name relativ zur Domain (@ oder leer = die Domain selbst; an Skrime geht @ wie in deren Doku), Daten je Typ.
+ * Die MX-Priorität steht im Wert („10 mail.example.de“); ein eigenes Feld dafür kennt die Skrime-Schnittstelle nicht.
  */
 function domainValidateDnsRecords(array $rows): array
 {
@@ -214,10 +222,10 @@ function domainValidateDnsRecords(array $rows): array
             continue;   // leere Zeile im Formular
         }
         $line = $i + 1;
-        if ($name === '@') $name = '';
+        if ($name === '') $name = '@';
         if (!in_array($type, SkrimeService::DNS_TYPES, true)) {
             $errors[$line] = 'Unbekannter Typ.';
-        } elseif ($name !== '' && !preg_match('/^(\*\.)?([a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?)(\.[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?)*$|^\*$/', $name)) {
+        } elseif ($name !== '@' && !preg_match('/^(\*\.)?([a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?)(\.[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?)*$|^\*$/', $name)) {
             $errors[$line] = 'Der Name darf nur Buchstaben, Ziffern, Bindestriche, Unterstriche und Punkte enthalten.';
         } elseif ($data === '' || mb_strlen($data) > 1024 || preg_match('/[\r\n]/', $data)) {
             $errors[$line] = 'Bitte einen Wert angeben (eine Zeile, höchstens 1024 Zeichen).';
@@ -225,10 +233,10 @@ function domainValidateDnsRecords(array $rows): array
             $errors[$line] = 'Ein A-Eintrag braucht eine IPv4-Adresse, z. B. 203.0.113.10.';
         } elseif ($type === 'AAAA' && !filter_var($data, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
             $errors[$line] = 'Ein AAAA-Eintrag braucht eine IPv6-Adresse.';
-        } elseif (in_array($type, ['CNAME', 'NS'], true) && !preg_match($host, $data)) {
+        } elseif (in_array($type, ['CNAME', 'ALIAS'], true) && !preg_match($host, $data)) {
             $errors[$line] = 'Bitte einen Hostnamen angeben, z. B. ziel.example.com.';
-        } elseif ($type === 'CNAME' && $name === '') {
-            $errors[$line] = 'Ein CNAME geht nicht auf der Domain selbst (@), nur auf Subdomains.';
+        } elseif ($type === 'CNAME' && $name === '@') {
+            $errors[$line] = 'Ein CNAME geht nicht auf der Domain selbst (@). Nehmen Sie dafür ALIAS.';
         } elseif ($type === 'MX' && !preg_match('/^\d{1,5}\s+\S+$/', $data)) {
             $errors[$line] = 'Ein MX-Eintrag braucht Priorität und Mailserver, z. B. „10 mail.example.de“.';
         }
@@ -254,6 +262,9 @@ function domainTldSave(array $in): array
     $tld = ltrim(strtolower(trim((string) ($in['tld'] ?? ''))), '.');
     if (!preg_match('/^[a-z0-9-]{2,63}(\.[a-z0-9-]{2,63})?$/', $tld)) {
         return ['success' => false, 'error' => 'Ungültige Endung, z. B. de oder co.uk.'];
+    }
+    if ($tld === 'it') {
+        return ['success' => false, 'error' => 'Für .it verlangt Skrime eine Steuer- oder Ausweisnummer des Inhabers (regCode); das fragt die Bestellung nicht ab.'];
     }
     $price = str_replace(',', '.', trim((string) ($in['price_yearly'] ?? '')));
     if (!is_numeric($price) || (float) $price <= 0 || (float) $price > 10000) {
